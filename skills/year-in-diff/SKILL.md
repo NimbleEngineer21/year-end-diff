@@ -34,6 +34,9 @@ Run the executable from the user's working directory so they can find the output
 2. For a personal recap, run `year-in-diff preflight`, then
    `year-in-diff live --year YEAR --summary-only`. To select sources, pass
    `--sources github,jira` (or the relevant names) to both commands.
+   For a separate GitHub.com work account, use the local CLI only. Pass
+   `--github-user WORK_LOGIN` to both commands. Follow the [SSO instructions](references/setup.md#work-accounts).
+   Do not paste private work data into chat or public sharing services.
    Add `--no-cache` to `live` to skip raw response storage.
    Use [references/setup.md](references/setup.md) for provider configuration.
 3. For curation, read only the resulting summary JSON. The executable determines

@@ -102,13 +102,14 @@ func names(value string) []string {
 func preflight(args []string, w io.Writer) error {
 	f := flag.NewFlagSet("preflight", flag.ContinueOnError)
 	only := f.String("sources", "", "Comma-separated source names")
+	user := accountFlag(f)
 	if err := f.Parse(args); err != nil {
 		return err
 	}
 	if f.NArg() != 0 {
 		return errors.New("unexpected preflight arguments")
 	}
-	sources, missing, err := detect(names(*only))
+	sources, missing, err := accountSources(names(*only), *user)
 	if err != nil {
 		return err
 	}
@@ -154,6 +155,7 @@ func live(args []string, w io.Writer) error {
 	output := f.String("output-dir", ".", "Deck output directory")
 	home := f.String("data-dir", baseDir(), "Private summary and cache directory")
 	noCache := f.Bool("no-cache", false, "Skip raw-response persistence")
+	user := accountFlag(f)
 	if err := f.Parse(args); err != nil {
 		return err
 	}
@@ -169,7 +171,7 @@ func live(args []string, w io.Writer) error {
 		}
 	}
 	requested := names(*selected)
-	sources, missing, err := detect(requested)
+	sources, missing, err := accountSources(requested, *user)
 	if err != nil {
 		return err
 	}
@@ -190,6 +192,13 @@ func live(args []string, w io.Writer) error {
 	dataDir, err := resolveDataDir(*home)
 	if err != nil {
 		return err
+	}
+	if *user != "" {
+		dataDir = accountDir(dataDir, *user)
+		*noCache = true
+		if *output == "." {
+			*output = filepath.Join(dataDir, fmt.Sprint(*year))
+		}
 	}
 	yearDir := filepath.Join(dataDir, fmt.Sprint(*year))
 	cacheDir := ""
