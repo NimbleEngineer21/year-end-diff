@@ -60,7 +60,9 @@
   .static-deck a { color: var(--card-accent); }
   .static-deck pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
   #stage > svg { display: block; inline-size: 100%; height: auto; }
-  #stage .github-profile { cursor: pointer; }
+  .github-profile { cursor: pointer; color: var(--card-accent); text-underline-offset: .17em; overflow-wrap: anywhere; }
+  .github-profile:hover { color: var(--ink); }
+  #stage .github-profile { text-decoration: none; }
   #stage .github-profile:is(:hover, :focus-visible) text { text-decoration: underline; }
   #stage [data-quiz-art] { visibility: hidden; }
   #quiz { position: absolute; inset: 34.5% 8.52% auto; display: grid; gap: max(5px, 1.7cqw); border: 0;
@@ -131,12 +133,26 @@
   .public-field button { min-height: 48px; }
   #public-status { margin: 8px 0 0; font-size: .87rem; max-inline-size: none; }
   #public-status:empty { display: none; }
-  #public-actions { margin-block: 13px 9px; }
+  #public-actions { margin-block: 13px 9px; max-width: 440px; }
+  #public-actions p { max-inline-size: none; }
+  #social-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 13px 0; }
+  #social-links a {
+    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+    color: var(--ink); border: 1px solid #e8ddff36; border-radius: 11px;
+    font-size: .83rem; font-weight: 600; text-decoration: none;
+  }
+  #social-links svg { color: var(--card-accent); }
+  #social-links a:is(:hover, :focus-visible) { background: #fff1; border-color: var(--card-accent); }
+  @media (max-width: 379px), (min-width: 760px) and (max-width: 880px) {
+    #social-links a { flex-direction: column; gap: 4px; min-height: 57px; font-size: .75rem; }
+  }
   #public-details, #public-duet-status, #remix-status { margin: 8px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
   #public-duet-status:empty { margin: 0; }
   .recap-options { margin-top: 8px; }
   #remix-status:empty { display: none; }
   #public-link { margin-block: 9px; }
+  #link-status { margin: 6px 0 0; color: var(--card-accent); font-size: .85rem; }
+  #link-status:empty { margin: 0; }
   #public-result-heading { overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: no-preference) {
     .showing-public #stage > svg { animation: card-reveal .32s ease-out both; }
@@ -175,6 +191,14 @@
     .web-demo .web-intro { max-inline-size: none; margin: clamp(54px, 14vh, 136px) 0 0; }
     .web-demo .deck-player { width: 100%; margin: 0; }
     .web-intro h1 { text-wrap: unset; }
+    .showing-public .web-intro { margin-top: clamp(18px, 6vh, 80px); min-width: 0; }
+    .web-intro #public-actions { margin-top: 22px; }
+    .web-intro .recap-options { margin-top: 16px; }
+  }
+  @media (min-width: 760px) and (max-width: 999px) {
+    .web-demo.showing-public { grid-template-columns: minmax(0, 1fr) min(49vw, 440px); column-gap: 4vw; }
+    .showing-public .web-intro { margin-top: 18px; }
+    #public-actions button { padding-inline: .65rem; }
   }
   @media (max-width: 759px) {
     .web-demo { width: calc(100% - 32px); }
@@ -252,11 +276,62 @@
     </div>
     <div id="public-actions" hidden>
       <div class="row">
-        <button class="primary" id="share-public">Share link</button>
+        <button class="primary" id="share-public"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align: -.22em"><path d="M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m-4-10 3-3a4 4 0 0 1 6 6l-3 3"/></svg> Share link</button>
         <button id="make-yours">Make yours</button>
         <button id="replay-public" hidden>Replay recap</button>
       </div>
       <input id="public-link" class="public-input" readonly aria-label="Public card link" hidden>
+      <p id="link-status" role="status"></p>
+<!-- Bootstrap Icons 1.13.1, https://icons.getbootstrap.com/
+The MIT License (MIT)
+
+Copyright (c) 2019-2024 The Bootstrap Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+      <nav id="social-links" aria-label="Share this recap" hidden>
+        <a id="share-linkedin" target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn">
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg>
+          LinkedIn
+        </a>
+        <a id="share-facebook" target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook">
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951"/></svg>
+          Facebook
+        </a>
+        <a id="share-x" target="_blank" rel="noopener noreferrer" aria-label="Share on X">
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865z"/></svg>
+          X
+        </a>
+        <a id="share-threads" target="_blank" rel="noopener noreferrer" aria-label="Share on Threads">
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M6.321 6.016c-.27-.18-1.166-.802-1.166-.802.756-1.081 1.753-1.502 3.132-1.502.975 0 1.803.327 2.394.948s.928 1.509 1.005 2.644q.492.207.905.484c1.109.745 1.719 1.86 1.719 3.137 0 2.716-2.226 5.075-6.256 5.075C4.594 16 1 13.987 1 7.994 1 2.034 4.482 0 8.044 0 9.69 0 13.55.243 15 5.036l-1.36.353C12.516 1.974 10.163 1.43 8.006 1.43c-3.565 0-5.582 2.171-5.582 6.79 0 4.143 2.254 6.343 5.63 6.343 2.777 0 4.847-1.443 4.847-3.556 0-1.438-1.208-2.127-1.27-2.127-.236 1.234-.868 3.31-3.644 3.31-1.618 0-3.013-1.118-3.013-2.582 0-2.09 1.984-2.847 3.55-2.847.586 0 1.294.04 1.663.114 0-.637-.54-1.728-1.9-1.728-1.25 0-1.566.405-1.967.868ZM8.716 8.19c-2.04 0-2.304.87-2.304 1.416 0 .878 1.043 1.168 1.6 1.168 1.02 0 2.067-.282 2.232-2.423a6.2 6.2 0 0 0-1.528-.161"/></svg>
+          Threads
+        </a>
+        <a id="share-bluesky" target="_blank" rel="noopener noreferrer" aria-label="Share on Bluesky">
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M3.468 1.948C5.303 3.325 7.276 6.118 8 7.616c.725-1.498 2.698-4.29 4.532-5.668C13.855.955 16 .186 16 2.632c0 .489-.28 4.105-.444 4.692-.572 2.04-2.653 2.561-4.504 2.246 3.236.551 4.06 2.375 2.281 4.2-3.376 3.464-4.852-.87-5.23-1.98-.07-.204-.103-.3-.103-.218 0-.081-.033.014-.102.218-.379 1.11-1.855 5.444-5.231 1.98-1.778-1.825-.955-3.65 2.28-4.2-1.85.315-3.932-.205-4.503-2.246C.28 6.737 0 3.12 0 2.632 0 .186 2.145.955 3.468 1.948"/></svg>
+          Bluesky
+        </a>
+        <a id="share-mastodon" target="_blank" rel="noopener noreferrer" aria-label="Share on Mastodon">
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M11.19 12.195c2.016-.24 3.77-1.475 3.99-2.603.348-1.778.32-4.339.32-4.339 0-3.47-2.286-4.488-2.286-4.488C12.062.238 10.083.017 8.027 0h-.05C5.92.017 3.942.238 2.79.765c0 0-2.285 1.017-2.285 4.488l-.002.662c-.004.64-.007 1.35.011 2.091.083 3.394.626 6.74 3.78 7.57 1.454.383 2.703.463 3.709.408 1.823-.1 2.847-.647 2.847-.647l-.06-1.317s-1.303.41-2.767.36c-1.45-.05-2.98-.156-3.215-1.928a4 4 0 0 1-.033-.496s1.424.346 3.228.428c1.103.05 2.137-.064 3.188-.189zm1.613-2.47H11.13v-4.08c0-.859-.364-1.295-1.091-1.295-.804 0-1.207.517-1.207 1.541v2.233H7.168V5.89c0-1.024-.403-1.541-1.207-1.541-.727 0-1.091.436-1.091 1.296v4.079H3.197V5.522q0-1.288.66-2.046c.456-.505 1.052-.764 1.793-.764.856 0 1.504.328 1.933.983L8 4.39l.417-.695c.429-.655 1.077-.983 1.934-.983.74 0 1.336.259 1.791.764q.662.757.661 2.046z"/></svg>
+          Mastodon
+        </a>
+      </nav>
+
       <p id="public-details"></p>
       <div class="row recap-options">
         <button id="public-duet" type="button" hidden>Find a review duet</button>
@@ -487,6 +562,16 @@ function motif(parent, code, accent) {
   }
 }
 
+// Only use validated GitHub logins, never arbitrary card or provider text.
+function githubProfile(link, login) {
+  link.setAttribute("class", "github-profile");
+  link.setAttribute("href", `https://github.com/${encodeURIComponent(login)}`);
+  link.setAttribute("target", "_blank");
+  link.setAttribute("rel", "noopener noreferrer");
+  link.setAttribute("aria-label", `Open @${login} on GitHub in a new tab`);
+  return link;
+}
+
 function background(root, card, base, color, accent) {
   const defs = svg(root, "defs");
   const gradient = svg(defs, "linearGradient", {id: "field", x1: 0, y1: 0, x2: 1, y2: 1});
@@ -499,11 +584,7 @@ function background(root, card, base, color, accent) {
   svg(root, "rect", {width: W, height: H, fill: "url(#field)"});
   svg(root, "rect", {width: W, height: H, fill: "url(#glow)"});
   motif(root, card.motif, accent);
-  const profile = publicRecap ? svg(root, "a", {
-    class: "github-profile", href: `https://github.com/${encodeURIComponent(publicRecap.login)}`,
-    target: "_blank", rel: "noopener noreferrer",
-    "aria-label": `Open @${publicRecap.login} on GitHub in a new tab`
-  }) : root;
+  const profile = publicRecap ? githubProfile(svg(root, "a"), publicRecap.login) : root;
   label(profile, publicRecap ? `@${publicRecap.login}` : "+ / −", 92, 122, publicRecap ? 896 : 180, 42,
         {mono: true, fill: accent, weight: 800});
   label(root, publicRecap ? "Year-End Diff · Public GitHub" : deck.mode === "demo" ? "Year-End Diff · Demo data" : "Year-End Diff",
@@ -639,7 +720,8 @@ function renderCard() {
     const top = Math.max(435, headlineY + 80);
     card.items.forEach(([name, value], i) => {
       const y = top + step * i;
-      label(root, name, X, y, 600, isShare ? 43 : 38, {weight: 550});
+      const row = publicRecap && card.id === "review-duet" ? githubProfile(svg(root, "a"), card.partner) : root;
+      label(row, name, X, y, 600, isShare ? 43 : 38, {weight: 550});
       label(root, typeof value === "number" ? decimal.format(value) : value,
             707, y, 281, isShare ? 58 : 42, {right: true, fill: accent, weight: 750});
       if (isBars) {
@@ -1200,6 +1282,17 @@ async function choosePublicCut(model, cards, signal, progress) {
   const player = $("deck-player");
   const formStatus = $("public-status");
   const shareInput = $("public-link");
+  const linkStatus = $("link-status");
+  const actions = $("public-actions");
+  const social = $("social-links");
+  // Keep one set of controls. On phones the intro is hidden during playback.
+  const wide = matchMedia("(min-width: 760px)");
+  function placeActions() {
+    if (wide.matches) $("public-result-intro").append(actions);
+    else $("encore").after(actions);
+  }
+  placeActions();
+  wide.addEventListener("change", placeActions);
   const duetButton = $("public-duet");
   const duetStatus = $("public-duet-status");
   const remixButton = $("remix");
@@ -1298,6 +1391,12 @@ async function choosePublicCut(model, cards, signal, progress) {
     return /^(?!.*--)[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(login) ? login : "";
   }
 
+  function mention(login) {
+    const link = githubProfile(document.createElement("a"), login);
+    link.textContent = `@${login}`;
+    return link;
+  }
+
   function cardURL(login, year, partner, cut) {
     const url = new URL(deck.betaPublicURL ?? location.href);
     url.search = "";
@@ -1309,6 +1408,40 @@ async function choosePublicCut(model, cards, signal, progress) {
       if (cut) url.searchParams.set("cut", cut.join("."));
     }
     return url;
+  }
+
+  // Plain composer links keep social scripts and pixels off the recap page.
+  // No @mentions in draft text: GitHub names may belong to someone else there.
+  const destinations = {
+    linkedin: url => `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+    facebook: url => `https://www.facebook.com/sharer/sharer.php?u=${url}`,
+    x: (url, text) => `https://x.com/intent/tweet?text=${text}&url=${url}`,
+    threads: (url, text) => `https://www.threads.com/intent/post?text=${text}&url=${url}`,
+    bluesky: (url, text) => `https://bsky.app/intent/compose?text=${text}%0A${url}`,
+    mastodon: (url, text) => `https://share.joinmastodon.org/#text=${text}%0A${url}`
+  };
+  for (const network of Object.keys(destinations)) {
+    $("share-" + network).addEventListener("click", () => {
+      const fields = {...playback(), network};
+      capture("share link clicked", fields);
+      capture("share link result", {...fields, outcome: "social"});
+    });
+  }
+
+  function updateShareLinks(rec) {
+    const link = cardURL(rec.login, rec.year, rec.partner, rec.cut);
+    shareInput.hidden = true;
+    linkStatus.textContent = "";
+    shareInput.value = link.href;
+    social.hidden = !["https:", "http:"].includes(link.protocol);
+    if (social.hidden) return;
+    const url = encodeURIComponent(link.href);
+    const finale = rec.cards.at(-1);
+    const caption = finale.title === `${rec.year} in diff` ? "" : `“${finale.title}” · `;
+    const text = encodeURIComponent(`${caption}${rec.year} on GitHub. What does your Year-End Diff say about you?`);
+    for (const [network, compose] of Object.entries(destinations)) {
+      $("share-" + network).href = compose(url, text);
+    }
   }
 
   class LookupError extends Error {
@@ -1595,9 +1728,12 @@ async function choosePublicCut(model, cards, signal, progress) {
     $("public-result-intro").hidden = false;
     $("public-actions").hidden = false;
     document.title = `@${rec.login} · ${rec.year} · Year-End Diff`;
-    $("public-details").textContent = rec.partial
-      ? "GitHub returned partial public results. Some activity may be missing."
-      : `@${rec.login} · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`;
+    if (rec.partial) {
+      $("public-details").textContent = "GitHub returned partial public results. Some activity may be missing.";
+    } else {
+      $("public-details").replaceChildren(mention(rec.login),
+        ` · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`);
+    }
     capture("recap ready", {...playback(), partial: rec.partial});
     presentRecap(rec, shared, curated);
     duetButton.hidden = Boolean(deck.betaPublicURL) || !rec.duetPulls.length && !partner;
@@ -1609,14 +1745,17 @@ async function choosePublicCut(model, cards, signal, progress) {
     seenCards.clear();
     lastCard = undefined;
     answers.clear();
-    shareInput.hidden = true;
-    shareInput.value = cardURL(rec.login, rec.year, rec.partner, rec.cut).href;
+    updateShareLinks(rec);
     $("source").textContent = curated ? "Curated by Copilot" : rec.cut ? "Three highlights" : "Public GitHub";
     $("public-result-heading").textContent = `${rec.year} in diff.`;
-    $("public-result-copy").textContent = shared
-      ? `Replay @${rec.login}’s ${rec.cut ? "highlights" : "year"} or make your own with a GitHub username.`
-      : rec.cut ? "Your browser picked three highlights. Share this mix or return to the full recap."
-      : "Step through your story. Choose Share card to jump to the finale.";
+    if (shared) {
+      $("public-result-copy").replaceChildren("Replay ", mention(rec.login),
+        `’s ${rec.cut ? "highlights" : "year"} or make your own with a GitHub username.`);
+    } else {
+      $("public-result-copy").textContent = rec.cut
+        ? "Your browser picked three highlights. Share this mix or return to the full recap."
+        : "Step through your story. Choose Share card to jump to the finale.";
+    }
     const story = activeDuet ? [...rec.cards.slice(0, -1), activeDuet, rec.cards.at(-1)] : rec.cards;
     setStory(story, shared ? story.length - 1 : 0);
     offerRemix(rec);
@@ -1707,8 +1846,8 @@ async function choosePublicCut(model, cards, signal, progress) {
     }
   });
 
-  function showDuetStatus(message) {
-    duetStatus.textContent = message;
+  function showDuetStatus(...parts) {
+    duetStatus.replaceChildren(...parts);
   }
 
   async function openDuet(partner) {
@@ -1734,15 +1873,15 @@ async function choosePublicCut(model, cards, signal, progress) {
       if (pendingDuet !== controller || publicRecap !== rec) return;
       if (!result) {
         capture("review duet result", {...duet, outcome: "none"});
-        showDuetStatus(partner ? `No two-way reviews with @${partner} showed up in the sampled public PRs.` :
-          "No two-way reviews showed up in the sampled public PRs.");
+        if (partner) showDuetStatus("No two-way reviews with ", mention(partner), " showed up in the sampled public PRs.");
+        else showDuetStatus("No two-way reviews showed up in the sampled public PRs.");
         return;
       }
       const teammate = `@${result.partner}`;
       capture("review duet result", {...duet, outcome: "found"});
       const theme = rec.cards.at(-2)?.theme === 1 ? 2 : 1;
       activeDuet = {
-        id: "review-duet", layout: "bars", title: "Review Duet",
+        id: "review-duet", partner: result.partner, layout: "bars", title: "Review Duet",
         items: [[`You reviewed ${teammate}`, result.given], [`${teammate} reviewed yours`, result.received]],
         unit: "Sampled public PRs with a verified review",
         quip: "A second pair of eyes, both ways.", theme, motif: 3
@@ -1753,10 +1892,10 @@ async function choosePublicCut(model, cards, signal, progress) {
       if (jump && !partner) player.focus();
       duetButton.textContent = "Show review duet";
       rec.partner = result.partner;
-      const url = cardURL(rec.login, rec.year, result.partner, rec.cut);
-      shareInput.value = url.href;
-      if (location.protocol !== "file:") history.replaceState(null, "", url);
-      showDuetStatus(jump ? "" : `Review Duet with ${teammate} is ready.`);
+      updateShareLinks(rec);
+      if (location.protocol !== "file:") history.replaceState(null, "", shareInput.value);
+      if (jump) showDuetStatus("");
+      else showDuetStatus("Review Duet with ", mention(result.partner), " is ready.");
     } catch (error) {
       if (pendingDuet !== controller || publicRecap !== rec) return;
       capture("review duet result", {...duet, outcome: "failed", reason: failureReason(error, controller.signal)});
@@ -1783,7 +1922,7 @@ async function choosePublicCut(model, cards, signal, progress) {
     const key = `${login.toLowerCase()}:${year}`;
     const timeout = setTimeout(() => controller.abort(), 12000);
     input.removeAttribute("aria-invalid");
-    formStatus.textContent = `Looking up @${login} on GitHub…`;
+    formStatus.replaceChildren("Looking up ", mention(login), " on GitHub…");
     setBusy(true, shared);
     try {
       const cached = sessionCards.get(key);
@@ -1845,8 +1984,9 @@ async function choosePublicCut(model, cards, signal, progress) {
   duetButton.addEventListener("click", () => openDuet(requestedDuet));
 
   $("share-public").addEventListener("click", async () => {
+    linkStatus.textContent = "";
     if (location.protocol === "file:") {
-      $("status").textContent = "Open the hosted page to share a link, or download the PNG here.";
+      linkStatus.textContent = "Open the hosted page to share a link, or download the PNG here.";
       return;
     }
     const share = playback();
@@ -1859,7 +1999,7 @@ async function choosePublicCut(model, cards, signal, progress) {
       } else {
         await navigator.clipboard.writeText(url);
         capture("share link result", {...share, outcome: "copied"});
-        $("status").textContent = "Link copied.";
+        linkStatus.textContent = "Link copied.";
       }
     } catch (error) {
       capture("share link result", {...share, outcome: error.name === "AbortError" ? "cancelled" : "manual"});
@@ -1867,7 +2007,7 @@ async function choosePublicCut(model, cards, signal, progress) {
       shareInput.hidden = false;
       shareInput.focus();
       shareInput.select();
-      $("status").textContent = "Copy the selected link to share the card.";
+      linkStatus.textContent = "Copy the selected link to share the card.";
     }
   });
 
@@ -1918,7 +2058,7 @@ async function choosePublicCut(model, cards, signal, progress) {
     const login = githubLogin(viewer.login);
     if (!login) return;
     publicLink.href = cardURL(login, deck.year);
-    status.textContent = `Signed in as @${login}.`;
+    status.replaceChildren("Signed in as ", mention(login), ".");
     generate.hidden = false;
     generate.addEventListener("click", async () => {
       generate.disabled = true;
