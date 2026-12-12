@@ -1,0 +1,16 @@
+{
+  "name": "year-end-diff-private",
+  "vars": {"ORIGIN":"https://year-end-diff-private.imagineer21.workers.dev"},
+  "build": {"command":"node build.mjs"},
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "logpush": false,
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  "upload_source_maps": false
+}

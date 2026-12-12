@@ -132,3 +132,23 @@ func TestLegacyRenderingInputs(t *testing.T) {
 		t.Fatalf("legacy coverless deck selection: %v, %v", got, err)
 	}
 }
+
+func TestPrivateEntry(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "page.html")
+	runWith := func(url string) error {
+		return run([]string{"web-demo", "--output", out, "--private-url", url}, strings.NewReader(""), os.Stdout)
+	}
+	for _, bad := range []string{"http://private.test/", "https://secret@private.test", "https://private.test/?token=test", "javascript:alert()"} {
+		if err := runWith(bad); err == nil {
+			t.Fatal("unexpected private destination")
+		}
+	}
+	if err := runWith("https://private.test/"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(out)
+	if err != nil || !strings.Contains(string(data), `href="https://private.test/" rel="noreferrer"`) ||
+		!strings.Contains(string(data), "Or use a public GitHub username") || strings.Contains(string(data), "@@PRIVATE_LINK@@") {
+		t.Fatal("missing private recap choice")
+	}
+}

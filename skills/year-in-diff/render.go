@@ -333,6 +333,7 @@ type postHogConfig struct {
 type webDeckOptions struct {
 	coffee        string
 	posthog       *postHogConfig
+	privateURL    string
 	copilotURL    string
 	betaPublicURL string
 }
@@ -360,6 +361,9 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	shareLinks := ""
 	coffeeSupport := ""
 	copilotLink := ""
+	privateLink := ""
+	usernameLabel := "GitHub username"
+	activityLabel := "public GitHub activity"
 	var fallback string
 	if web != nil {
 		if strings.EqualFold(filepath.Base(out), socialPreviewFilename) {
@@ -378,6 +382,12 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 			publicRemixScript, "const creditLine = new RegExp(" + strconv.Quote(creditPattern) + ", 'i');", publicRecapScript, "</script>"}, "\n")
 		previewTags = socialPreviewTags
 		shareLinks = socialLinks
+		if web.privateURL != "" {
+			usernameLabel = "Or use a public GitHub username"
+			activityLabel = "GitHub activity"
+			privateLink = `<div class="private-option"><a href="` + html.EscapeString(web.privateURL) +
+				`" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Sign in with GitHub</a><p>Include private PRs from repositories you select. Read-only access. No tracking in private recaps.</p></div>`
+		}
 		if web.copilotURL != "" {
 			copilotLink = `<div class="copilot-option"><a href="` + html.EscapeString(web.copilotURL) +
 				`" rel="noreferrer">Sign in with GitHub for a Copilot recap</a><p>Public activity. Uses your Copilot subscription.</p></div>`
@@ -393,7 +403,8 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	body := strings.NewReplacer("@@DATA@@", string(data), "@@FALLBACK@@", fallback,
 		"@@SHELL@@", pageClass, "@@PUBLIC_RECAP@@", publicScript,
 		"@@SOCIAL_LINKS@@", shareLinks, "@@SOCIAL_PREVIEW@@", previewTags,
-		"@@COFFEE_SUPPORT@@", coffeeSupport, "@@COPILOT_LINK@@", copilotLink).Replace(deckTemplate)
+		"@@USERNAME_LABEL@@", usernameLabel, "@@ACTIVITY_LABEL@@", activityLabel,
+		"@@COFFEE_SUPPORT@@", coffeeSupport, "@@PRIVATE_LINK@@", privateLink, "@@COPILOT_LINK@@", copilotLink).Replace(deckTemplate)
 	return writePrivate(out, []byte(body))
 }
 

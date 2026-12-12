@@ -110,6 +110,13 @@
   .intro-actions { margin-top: 24px; gap: 16px; }
   .intro-actions button { min-height: 46px; padding-inline: 1.24rem; }
   .intro-actions a { color: var(--ink); font-size: .86rem; text-underline-offset: .25em; }
+  .private-option { margin-top: 22px; }
+  .private-option a { display: inline-flex; align-items: center; gap: 10px; background: #baf4dc; color: #10241d;
+    font-weight: 720; text-decoration: none; padding: 14px 22px; border-radius: 30px; }
+  .private-option a:hover { background: #e3fff2; }
+  .web-intro .private-option p { font-size: .86rem; margin-top: 9px; max-inline-size: 44ch; }
+  .private-option + #public-form { border-top: 1px solid #e8ddff31; padding-top: 18px; margin-top: 20px; }
+  .private-option + #public-form .public-field label { color: var(--ink); }
   .copilot-option { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e8ddff29; }
   .copilot-option a { color: var(--ink); font-size: .88rem; text-underline-offset: .25em; }
   .web-intro .copilot-option p, #copilot-status { margin: 5px 0 0; font-size: .83rem; }
@@ -244,10 +251,11 @@
   <aside class="web-intro">
     <div id="public-entry">
       <h1>A year of<br>changes.</h1>
-      <p>Which repo got a second act? What day did you open the most PRs? Find the stories in your public GitHub activity.</p>
+      <p>Which repo got a second act? What day did you open the most PRs? Find the stories in your @@ACTIVITY_LABEL@@.</p>
+@@PRIVATE_LINK@@
       <form id="public-form" hidden>
         <div class="public-field">
-          <label for="github-username">GitHub username</label>
+          <label for="github-username">@@USERNAME_LABEL@@</label>
           <input id="github-username" class="public-input" name="username" type="text" placeholder="octocat" maxlength="40"
                  required autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="public-status">
           <button class="primary" id="create-card" type="submit">Make my recap</button>
@@ -555,10 +563,11 @@ function background(root, card, base, color, accent) {
   svg(root, "rect", {width: W, height: H, fill: "url(#field)"});
   svg(root, "rect", {width: W, height: H, fill: "url(#glow)"});
   motif(root, card.motif, accent);
-  const profile = publicRecap ? githubProfile(svg(root, "a"), publicRecap.login) : root;
-  label(profile, publicRecap ? `@${publicRecap.login}` : "+ / −", 92, 122, publicRecap ? 896 : 180, 42,
+  const named = publicRecap?.login;
+  const profile = named ? githubProfile(svg(root, "a"), publicRecap.login) : root;
+  label(profile, named ? `@${publicRecap.login}` : "+ / −", 92, 122, named ? 896 : 180, 42,
         {mono: true, fill: accent, weight: 800});
-  label(root, publicRecap ? "Year-End Diff · Public GitHub" : deck.mode === "demo" ? "Year-End Diff · Demo data" : "Year-End Diff",
+  label(root, deck.mode === "private" ? "Year-End Diff · Selected repos" : publicRecap ? "Year-End Diff · Public GitHub" : deck.mode === "demo" ? "Year-End Diff · Demo data" : "Year-End Diff",
         92, 1256, 540, 27, {fill: INK, weight: 650});
   if (publicRecap || card.private || card.layout === "share") {
     label(root, card.private ? "Private card" : String(publicRecap?.year ?? deck.year), 738, 1256, 250, 27,
@@ -613,7 +622,7 @@ function renderCard() {
   const family = motifs[card.motif % motifs.length];
   const variant = Math.floor(card.motif / motifs.length);
   const description = publicRecap
-    ? [card.title, `@${publicRecap.login}, ${publicRecap.year}`,
+    ? [card.title, publicRecap.login ? `@${publicRecap.login}, ${publicRecap.year}` : String(publicRecap.year),
         card.value == null ? card.unit : `${card.value} ${card.unit}`,
         ...(card.items ?? []).map(([name, value]) => `${name} ${value}`),
         ...(card.bins ?? []).map((value, i) => value
@@ -832,6 +841,7 @@ function show(to) {
 }
 
 function filename(card = cards[index]) {
+  if (deck.mode === "private") return `year-end-diff-${deck.year}-${card.id}.png`;
   if (publicRecap) {
     const suffix = card.layout === "share" ? "" : `-${card.id}`;
     return `year-end-diff-${publicRecap.login.toLowerCase()}-${publicRecap.year}${suffix}.png`;
@@ -948,7 +958,7 @@ $("start-demo").addEventListener("click", () => {
   if (matchMedia("(max-width: 759px)").matches) $("deck-player").scrollIntoView({block: "start"});
 });
 document.addEventListener("keydown", event => {
-  if (document.querySelector("dialog[open]") || event.altKey || event.metaKey || event.ctrlKey || event.repeat) return;
+  if (!cards.length || document.querySelector("dialog[open]") || event.altKey || event.metaKey || event.ctrlKey || event.repeat) return;
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
@@ -958,7 +968,7 @@ document.addEventListener("keydown", event => {
 progress.hidden = false;
 $("deck-controls").hidden = false;
 $("source").textContent = deck.mode === "demo" ? "Sample data" : String(deck.year);
-setStory(highlights, 0);
+if (highlights.length) setStory(highlights, 0);
 </script>
 @@PUBLIC_RECAP@@
 </body>

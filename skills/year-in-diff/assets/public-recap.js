@@ -46,7 +46,7 @@
     ? {source: "linkedin"} : {};
   const publicCardIDs = new Set([
     "opened", "merged", "repos", "months", "comeback", "public-repos", "review-duet", "public",
-    "streak", "burst", "weekend", "weekday-quiz", "hours", "timestamp", "quick-merge"
+    "streak", "burst", "weekend", "weekday-quiz", "hours", "timestamp", "quick-merge", "ai-credits"
   ]);
   const seenCards = new Set();
   let lastCard;

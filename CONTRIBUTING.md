@@ -33,6 +33,7 @@ npm install --no-save --package-lock=false playwright@1.58.2
 npx playwright install chromium
 node tests/browser.mjs output/decks
 node tests/review-duet.mjs output/decks/site.html
+node apps/private-recap/build.mjs
 node --test tests/*.test.mjs
 ```
 
@@ -41,6 +42,11 @@ builds per-platform bundles with a pinned toolchain and generates provenance att
 the browser test to export the synthetic README frames.
 
 ## Publish the static recap
+
+The hosted build adds `--private-url https://year-end-diff-private.imagineer21.workers.dev/`.
+This flag only adds a link. Follow the [Worker guide](apps/private-recap/README.md)
+to host the opt-in private flow separately.
+
 
 Build the public page from the source checkout.
 

@@ -49,6 +49,7 @@ func run(args []string, input io.Reader, output io.Writer) error {
 		coffee := f.String("ko-fi", "", "Ko-fi username to link below the final public recap card")
 		posthogToken := f.String("posthog-token", "", "Public PostHog project token for anonymous analytics")
 		posthogRegion := f.String("posthog-region", "us", "PostHog Cloud project region (us or eu)")
+		privateURL := f.String("private-url", "", "HTTPS entry point for GitHub App private recaps")
 		copilotURL := f.String("copilot-url", "", "HTTPS link that starts GitHub sign-in for the hosted Copilot beta")
 		publicURL := f.String("copilot-beta-public-url", "", "Public recap URL when building the hosted Copilot beta")
 		if err := f.Parse(args[1:]); err != nil {
@@ -61,19 +62,20 @@ func run(args []string, input io.Reader, output io.Writer) error {
 			return errors.New("provide a Ko-fi username with --ko-fi")
 		}
 		web := &webDeckOptions{coffee: *coffee}
-		if *copilotURL != "" && *publicURL != "" {
-			return errors.New("choose either the public recap or the Copilot beta build")
+		if (*copilotURL != "" && *publicURL != "") || (*privateURL != "" && (*copilotURL != "" || *publicURL != "")) {
+			return errors.New("choose only one of the private URL and Copilot beta options")
 		}
-		for _, raw := range []string{*copilotURL, *publicURL} {
+		for _, raw := range []string{*copilotURL, *publicURL, *privateURL} {
 			if raw == "" {
 				continue
 			}
 			parsed, err := url.Parse(raw)
 			if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil ||
 				parsed.RawQuery != "" || parsed.Fragment != "" {
-				return errors.New("use an absolute HTTPS URL without credentials, query, or fragment for the Copilot beta")
+				return errors.New("use an absolute HTTPS URL without credentials, query, or fragment for the linked recap")
 			}
 		}
+		web.privateURL = *privateURL
 		web.copilotURL, web.betaPublicURL = *copilotURL, *publicURL
 		if *publicURL != "" && *posthogToken != "" {
 			return errors.New("anonymous PostHog analytics are only available in the public recap build")

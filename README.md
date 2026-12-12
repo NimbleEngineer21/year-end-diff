@@ -212,12 +212,21 @@ Anything you paste or upload goes to that provider. Review the file first,
 follow your organization's rules and keep credentials and raw responses local.
 You can skip chat entirely and play the default deck.
 
+## Include private pull requests
+
+Choose **Sign in with GitHub** on the public site to open the separate
+[private recap](https://year-end-diff-private.imagineer21.workers.dev/).
+Install the GitHub App on selected repositories, then sign in. The recap
+covers your PRs across all accessible app installations. No private data
+is sent to analytics or AI. Private decks support masked PNG export only.
+Review counts and dates before posting. See [permissions, coverage and
+data handling](apps/private-recap/README.md).
+
 ## Work accounts behind SSO
 
 Use the [local work account guide](docs/work-account.md) with the
 [beta bundles](https://github.com/NimbleEngineer21/year-in-diff/releases/tag/v0.2.0-beta.1).
-GitHub Pages can only read public profiles. Use the local skill for your own
-authorized work and keep its files off public sharing services.
+The public username lookup can only read public profiles. If your employer restricts GitHub Apps, use the local skill with approved access. Keep work files off public sharing services.
 
 ## Make it yours
 

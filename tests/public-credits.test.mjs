@@ -66,6 +66,7 @@ test("public credits count distinct, explicitly credited sample records only", a
   const contents = await page.evaluate(() => [publicRecap, window.analytics, document.querySelector("#post-text").value]);
   assert.doesNotMatch(JSON.stringify(contents), /Private description|anthropic\.com|example\.org/);
   assert.doesNotMatch(JSON.stringify(contents[1]), /fox|Claude|Copilot|1 of 5/);
+  assert.equal(contents[1].filter(e => e.event.startsWith("recap card ")).at(-1).properties.cards_seen, total);
   assert.doesNotMatch(contents[2], /AI in the credits/);
   assert.deepEqual(errors, []);
 });
