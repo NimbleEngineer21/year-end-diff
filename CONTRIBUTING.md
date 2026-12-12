@@ -88,6 +88,43 @@ referrers, and person profiles are excluded.
 [PostHog IP data settings](https://posthog.com/docs/privacy/data-storage#discarding-ip-addresses-at-project-level) ·
 [PostHog funnels](https://posthog.com/docs/product-analytics/funnels)
 
+### Host the Copilot beta on Render
+
+Deploy the [Render Blueprint](render.yaml) from the branch containing the beta.
+It uses one Free Docker web service. Use a Render workspace without a payment
+method to keep bandwidth and build overages from incurring charges.
+
+1. Register a dedicated GitHub OAuth app. Use the Render service’s HTTPS
+   origin as the homepage and `<origin>/auth/callback` as the authorization
+   callback. Use the exact callback URL and enable expiring user access tokens.
+2. Set `YID_GITHUB_CLIENT_ID` and `YID_GITHUB_CLIENT_SECRET` in Render's
+   environment settings. If the Blueprint prompts for them before assigning
+   a hostname, use the planned hostname and verify it before testing sign-in.
+3. Open `<origin>/health` and confirm `signIn` is `true`. Test with a GitHub
+   account that has Copilot access. Generate a recap, download a card, and
+   verify the share link opens the public deck without signing in.
+4. Add `--copilot-url https://YOUR-SERVICE.onrender.com/auth/github` to the
+   public build command. Keep the Ko-fi and PostHog flags when rebuilding
+   GitHub Pages.
+
+The beta stores the visitor's OAuth token in server memory for one curation
+request or up to 15 minutes. Only the account login is returned to the browser.
+The browser reads public activity anonymously and submits enumerated card IDs
+and numeric facts for the Copilot prompt. The SDK uses the visitor's token and
+an empty tool allowlist. Reports link back to the public deck. The signed-in
+beta runs without the public analytics tracker.
+
+For local verification, use `npm ci --prefix apps/copilot-beta`, then run
+`npm test --prefix apps/copilot-beta`. Build the hosted page with the regular
+`web-demo` command, adding `--copilot-beta-public-url` with the public site URL.
+Set `RECAP_ASSET_DIR` to the absolute directory containing the resulting
+`index.html` and `social-preview.png`, then run `npm start --prefix apps/copilot-beta`.
+For live local OAuth, configure a separate GitHub app with the callback at
+`http://127.0.0.1:8080/auth/callback` and supply its credentials by environment.
+
+[Render free limits](https://render.com/docs/free) ·
+[GitHub Copilot OAuth setup](https://docs.github.com/en/copilot/how-tos/copilot-sdk/setup/github-oauth)
+
 ### Connect yearenddiff.com after registration
 
 1. In your GitHub account's **Settings → Pages**, add `yearenddiff.com` and

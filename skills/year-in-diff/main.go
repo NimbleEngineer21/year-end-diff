@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -48,6 +49,8 @@ func run(args []string, input io.Reader, output io.Writer) error {
 		coffee := f.String("ko-fi", "", "Ko-fi username to link below the final public recap card")
 		posthogToken := f.String("posthog-token", "", "Public PostHog project token for anonymous analytics")
 		posthogRegion := f.String("posthog-region", "us", "PostHog Cloud project region (us or eu)")
+		copilotURL := f.String("copilot-url", "", "HTTPS link that starts GitHub sign-in for the hosted Copilot beta")
+		publicURL := f.String("copilot-beta-public-url", "", "Public recap URL when building the hosted Copilot beta")
 		if err := f.Parse(args[1:]); err != nil {
 			return err
 		}
@@ -58,6 +61,23 @@ func run(args []string, input io.Reader, output io.Writer) error {
 			return errors.New("provide a Ko-fi username with --ko-fi")
 		}
 		web := &webDeckOptions{coffee: *coffee}
+		if *copilotURL != "" && *publicURL != "" {
+			return errors.New("choose either the public recap or the Copilot beta build")
+		}
+		for _, raw := range []string{*copilotURL, *publicURL} {
+			if raw == "" {
+				continue
+			}
+			parsed, err := url.Parse(raw)
+			if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil ||
+				parsed.RawQuery != "" || parsed.Fragment != "" {
+				return errors.New("use an absolute HTTPS URL without credentials, query, or fragment for the Copilot beta")
+			}
+		}
+		web.copilotURL, web.betaPublicURL = *copilotURL, *publicURL
+		if *publicURL != "" && *posthogToken != "" {
+			return errors.New("anonymous PostHog analytics are only available in the public recap build")
+		}
 		if *posthogToken != "" {
 			if !postHogProjectToken.MatchString(*posthogToken) {
 				return errors.New("provide the public PostHog project token (phc_) with --posthog-token")

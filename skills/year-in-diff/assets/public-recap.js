@@ -64,7 +64,7 @@
   }
 
   function cardURL(login, year, partner) {
-    const url = new URL(location.href);
+    const url = new URL(deck.betaPublicURL ?? location.href);
     url.search = "";
     url.hash = "";
     if (login) {
@@ -326,25 +326,26 @@
     }
   }
 
-  function showPublic(rec, shared, partner) {
+  function showPublic(rec, shared, partner, curated = false) {
     publicRecap = rec;
     entry = shared ? "shared" : "created";
     seenCards.clear();
     requestedDuet = partner ?? "";
     shell.classList.add("showing-public");
     $("public-entry").hidden = true;
+    $("copilot-entry").hidden = true;
     $("public-result-intro").hidden = false;
     $("public-actions").hidden = false;
     shareInput.hidden = true;
     shareInput.value = cardURL(rec.login, rec.year).href;
-    $("source").textContent = "Public GitHub";
+    $("source").textContent = curated ? "Curated by Copilot" : "Public GitHub";
     document.title = `@${rec.login} · ${rec.year} · Year-End Diff`;
     $("public-details").textContent = rec.partial
       ? "GitHub returned partial public results. Some activity may be missing."
       : `@${rec.login} · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`;
     capture("recap ready", {entry});
     setStory(rec.cards, shared ? rec.cards.length - 1 : 0);
-    duetButton.hidden = !rec.duetPulls.length && !partner;
+    duetButton.hidden = Boolean(deck.betaPublicURL) || !rec.duetPulls.length && !partner;
     if (partner) openDuet(partner);
     if (!shared) player.focus();
   }
@@ -460,6 +461,10 @@
   });
 
   $("make-yours").addEventListener("click", () => {
+    if (deck.betaPublicURL) {
+      location.assign(cardURL());
+      return;
+    }
     capture("make yours clicked", {entry});
     if (location.protocol !== "file:") history.pushState(null, "", cardURL());
     showLookup();
@@ -509,6 +514,90 @@
       return;
     }
     openPublic(login, year, true, partner.toLowerCase() === login.toLowerCase() ? "" : partner);
+  }
+
+  function copilotFacts(cards) {
+    const facts = [];
+    for (const card of cards) {
+      if (card.layout === "share") continue;
+      const values = card.bins ?? card.items?.map(pair => pair[1]) ?? [card.value];
+      if (values.every(Number.isSafeInteger)) facts.push({id: card.id, values});
+    }
+    return facts;
+  }
+
+  async function openCopilotBeta() {
+    $("public-entry").hidden = true;
+    $("copilot-entry").hidden = false;
+    const signIn = $("copilot-sign-in");
+    const generate = $("copilot-generate");
+    const status = $("copilot-status");
+    const publicLink = $("copilot-public");
+    publicLink.href = cardURL();
+    let viewer;
+    try {
+      const response = await fetch("/api/viewer", {cache: "no-store", signal: AbortSignal.timeout(8000)});
+      if (!response.ok) throw new Error("Sign-in check failed");
+      viewer = await response.json();
+    } catch {
+      status.textContent = "The Copilot beta is unavailable. You can still make a public recap.";
+      return;
+    }
+    if (!viewer.login) {
+      signIn.hidden = !viewer.enabled;
+      status.textContent = !viewer.enabled ? "GitHub sign-in isn’t available yet. You can still make a public recap." :
+        new URLSearchParams(location.search).has("auth")
+        ? "GitHub sign-in didn’t finish. Try again or make a public recap." : "";
+      return;
+    }
+    const login = githubLogin(viewer.login);
+    if (!login) return;
+    publicLink.href = cardURL(login, deck.year);
+    status.textContent = `Signed in as @${login}.`;
+    generate.hidden = false;
+    generate.addEventListener("click", async () => {
+      generate.disabled = true;
+      status.textContent = "Reading public activity from GitHub…";
+      let rec;
+      try {
+        rec = await loadPublicRecap(login, deck.year, AbortSignal.timeout(12000));
+      } catch {
+        status.textContent = "GitHub didn’t return a recap. Try again or open the public recap.";
+        generate.disabled = false;
+        return;
+      }
+      const candidates = copilotFacts(rec.cards);
+      if (!candidates.length) {
+        status.textContent = "There isn’t enough public activity for Copilot to curate. You can still open the public recap.";
+        return;
+      }
+      status.textContent = "Copilot is choosing your highlights…";
+      try {
+        const response = await fetch("/api/curate", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({cards: candidates}), signal: AbortSignal.timeout(65000)
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          status.textContent = result.message;
+          if (response.status === 429) generate.disabled = false;
+          else signIn.hidden = false;
+          return;
+        }
+        const originals = new Map(rec.cards.map(card => [card.id, card]));
+        rec.cards = result.cards.map(({id, caption}) => ({...originals.get(id), quip: caption}));
+        rec.cards.push(originals.get("public"));
+        showPublic(rec, false, undefined, true);
+      } catch {
+        status.textContent = "Copilot didn’t finish creating this recap. Sign in again or use the public recap.";
+        signIn.hidden = false;
+      }
+    });
+  }
+
+  if (deck.betaPublicURL) {
+    openCopilotBeta();
+    return;
   }
 
   form.hidden = false;

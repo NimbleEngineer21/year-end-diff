@@ -208,7 +208,7 @@ try {
   const publicCalls = [];
   const analyticsURL = "https://eu.i.posthog.com/i/v0/e/";
   const analytics = new Map();
-  async function openPublicSite(url, {track = false, gpc = false} = {}) {
+  async function openPublicSite(url, {track = false, gpc = false, beta = false} = {}) {
     const page = await freshPage();
     const events = [];
     analytics.set(page, events);
@@ -226,8 +226,19 @@ try {
         value: {writeText: async value => { window.copiedRecap = value; }}
       });
     });
-    const fixture = track ? "site-analytics.html" : "site.html";
+    const fixture = beta ? "site-beta.html" : track ? "site-analytics.html" : "site.html";
     await page.route(`${publicSite}**`, route => route.fulfill({path: path.join(folder, fixture), contentType: "text/html"}));
+    if (beta) {
+      await page.route(new URL("/api/viewer", url).href, route => route.fulfill({json: {enabled: true, login: "NimbleEngineer21"}}));
+      await page.route(new URL("/api/curate", url).href, route => {
+        assert.equal(route.request().method(), "POST");
+        assert.deepEqual(route.request().postDataJSON(), {cards: [
+          {id: "opened", values: [9]}, {id: "merged", values: [1]}, {id: "repos", values: [2, 1]},
+          {id: "months", values: [0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1]}, {id: "comeback", values: [131]}
+        ]});
+        return route.fulfill({json: {cards: [{id: "comeback", caption: "Coming back was worth it."}]}});
+      });
+    }
     await page.route("https://api.github.com/**", async route => {
       const request = route.request();
       assert.equal(request.headers().authorization, undefined);
@@ -263,6 +274,8 @@ try {
   }
 
   const creator = await openPublicSite(publicSite, {track: true});
+  assert.equal(await creator.getByRole("link", {name: "Sign in with GitHub for a Copilot recap"}).getAttribute("href"),
+    "https://beta.example.test/auth/github");
   const previewURL = await creator.locator('meta[property="og:image"]').getAttribute("content");
   assert.equal(previewURL, "https://nimbleengineer21.github.io/year-in-diff/social-preview.png");
   assert.equal(await creator.locator('meta[name="twitter:card"]').getAttribute("content"), "summary_large_image");
@@ -383,6 +396,18 @@ try {
     ["recap card viewed", {entry: "created", card: "public", position: 2, total_cards: 2}]
   ]);
   assert.notEqual(creatorVisit, recipientVisit);
+  const beta = await openPublicSite(publicSite, {beta: true});
+  await beta.getByRole("button", {name: "Generate with Copilot"}).click();
+  await beta.locator("#stage").getByRole("img", {name: "Back in the rotation"}).waitFor();
+  assert.equal(await beta.locator("#source").textContent(), "Curated by Copilot");
+  assert.ok(await beta.getByText("Coming back was worth it.", {exact: true}).isVisible());
+  assert.ok(await beta.locator("#stage").getByText("131", {exact: true}).isVisible());
+  assert.equal(await beta.locator("#counter").textContent(), "1 / 2");
+  await beta.getByRole("button", {name: "Share link"}).click();
+  await beta.waitForFunction(link => window.copiedRecap === link, sharedLink);
+  assert.equal(beta.url(), publicSite);
+  assert.deepEqual(analytics.get(beta), []);
+  await beta.close();
   const privateVisit = await openPublicSite(sharedLink, {track: true, gpc: true});
   await privateVisit.locator("#stage").getByRole("img", {name: "2026 in diff"}).waitFor();
   await privateVisit.getByRole("button", {name: "Make yours"}).click();

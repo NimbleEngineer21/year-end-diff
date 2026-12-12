@@ -32,7 +32,11 @@ func TestBrowserFixtures(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := run([]string{"web-demo", "--output", filepath.Join(dir, "site-analytics.html"), "--ko-fi", "fixture-support",
-		"--posthog-token", "phc_fixture", "--posthog-region", "eu"}, strings.NewReader(""), os.Stdout); err != nil {
+		"--posthog-token", "phc_fixture", "--posthog-region", "eu", "--copilot-url", "https://beta.example.test/auth/github"}, strings.NewReader(""), os.Stdout); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"web-demo", "--output", filepath.Join(dir, "site-beta.html"),
+		"--copilot-beta-public-url", "https://year-end-diff.test/project/"}, strings.NewReader(""), os.Stdout); err != nil {
 		t.Fatal(err)
 	}
 	base := s

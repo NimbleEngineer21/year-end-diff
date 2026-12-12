@@ -45,3 +45,7 @@ jobs:
         run: npx playwright install chromium
       - run: node tests/browser.mjs output/decks
       - run: node tests/review-duet.mjs output/decks/site.html
+      - if: runner.os == 'Linux'
+        run: npm ci --prefix apps/copilot-beta
+      - if: runner.os == 'Linux'
+        run: npm test --prefix apps/copilot-beta

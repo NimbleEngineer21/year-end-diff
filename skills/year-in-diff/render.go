@@ -316,20 +316,24 @@ type postHogConfig struct {
 }
 
 type webDeckOptions struct {
-	coffee  string
-	posthog *postHogConfig
+	coffee        string
+	posthog       *postHogConfig
+	copilotURL    string
+	betaPublicURL string
 }
 
 func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) error {
 	pageData := struct {
-		Year    int            `json:"year"`
-		Mode    string         `json:"mode"`
-		Cards   []card         `json:"cards"`
-		More    []card         `json:"more,omitempty"`
-		PostHog *postHogConfig `json:"posthog,omitempty"`
+		Year          int            `json:"year"`
+		Mode          string         `json:"mode"`
+		Cards         []card         `json:"cards"`
+		More          []card         `json:"more,omitempty"`
+		PostHog       *postHogConfig `json:"posthog,omitempty"`
+		BetaPublicURL string         `json:"betaPublicURL,omitempty"`
 	}{Year: s.Year, Mode: s.Mode, Cards: cards, More: more}
 	if web != nil {
 		pageData.PostHog = web.posthog
+		pageData.BetaPublicURL = web.betaPublicURL
 	}
 	data, err := json.Marshal(pageData)
 	if err != nil {
@@ -339,6 +343,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	publicScript := ""
 	previewTags := ""
 	coffeeSupport := ""
+	copilotLink := ""
 	if web != nil {
 		if strings.EqualFold(filepath.Base(out), socialPreviewFilename) {
 			return errors.New("web demo output path must differ from its social preview image")
@@ -349,6 +354,10 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 		pageClass += " web-demo"
 		publicScript = "<script>\n" + publicRecapScript + "\n</script>"
 		previewTags = socialPreviewTags
+		if web.copilotURL != "" {
+			copilotLink = `<div class="copilot-option"><a href="` + html.EscapeString(web.copilotURL) +
+				`" rel="noreferrer">Sign in with GitHub for a Copilot recap</a><p>Public activity. Uses your Copilot subscription.</p></div>`
+		}
 		if web.coffee != "" {
 			coffeeSupport = `<p id="coffee-support" hidden>Enjoyed your recap? <a href="https://ko-fi.com/` +
 				html.EscapeString(web.coffee) + `" rel="noreferrer">Buy me a coffee</a>.</p>`
@@ -357,7 +366,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	// Replacer performs one pass so markers inside descriptions are left as data.
 	body := strings.NewReplacer("@@DATA@@", string(data), "@@FALLBACK@@", staticDeck(s, cards),
 		"@@SHELL@@", pageClass, "@@PUBLIC_RECAP@@", publicScript,
-		"@@SOCIAL_PREVIEW@@", previewTags, "@@COFFEE_SUPPORT@@", coffeeSupport).Replace(deckTemplate)
+		"@@SOCIAL_PREVIEW@@", previewTags, "@@COFFEE_SUPPORT@@", coffeeSupport, "@@COPILOT_LINK@@", copilotLink).Replace(deckTemplate)
 	return writePrivate(out, []byte(body))
 }
 
