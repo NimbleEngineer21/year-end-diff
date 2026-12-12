@@ -30,6 +30,9 @@ var publicStoryScript string
 //go:embed assets/public-remix.js
 var publicRemixScript string
 
+//go:embed assets/social-links.html
+var socialLinks string
+
 //go:embed assets/social-preview.png
 var socialPreviewPNG []byte
 
@@ -351,6 +354,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	pageClass := "shell"
 	publicScript := ""
 	previewTags := ""
+	shareLinks := ""
 	coffeeSupport := ""
 	copilotLink := ""
 	var fallback string
@@ -370,6 +374,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 		publicScript = strings.Join([]string{"<script>", publicVarietyScript, publicStoryScript,
 			publicRemixScript, publicRecapScript, "</script>"}, "\n")
 		previewTags = socialPreviewTags
+		shareLinks = socialLinks
 		if web.copilotURL != "" {
 			copilotLink = `<div class="copilot-option"><a href="` + html.EscapeString(web.copilotURL) +
 				`" rel="noreferrer">Sign in with GitHub for a Copilot recap</a><p>Public activity. Uses your Copilot subscription.</p></div>`
@@ -384,7 +389,8 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	// Replacer performs one pass so markers inside descriptions are left as data.
 	body := strings.NewReplacer("@@DATA@@", string(data), "@@FALLBACK@@", fallback,
 		"@@SHELL@@", pageClass, "@@PUBLIC_RECAP@@", publicScript,
-		"@@SOCIAL_PREVIEW@@", previewTags, "@@COFFEE_SUPPORT@@", coffeeSupport, "@@COPILOT_LINK@@", copilotLink).Replace(deckTemplate)
+		"@@SOCIAL_LINKS@@", shareLinks, "@@SOCIAL_PREVIEW@@", previewTags,
+		"@@COFFEE_SUPPORT@@", coffeeSupport, "@@COPILOT_LINK@@", copilotLink).Replace(deckTemplate)
 	return writePrivate(out, []byte(body))
 }
 

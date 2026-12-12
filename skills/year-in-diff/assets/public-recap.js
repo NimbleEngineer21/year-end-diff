@@ -6,6 +6,17 @@
   const player = $("deck-player");
   const formStatus = $("public-status");
   const shareInput = $("public-link");
+  const linkStatus = $("link-status");
+  const actions = $("public-actions");
+  const social = $("social-links");
+  // Keep one set of controls. On phones the intro is hidden during playback.
+  const wide = matchMedia("(min-width: 760px)");
+  function placeActions() {
+    if (wide.matches) $("public-result-intro").append(actions);
+    else $("encore").after(actions);
+  }
+  placeActions();
+  wide.addEventListener("change", placeActions);
   const duetButton = $("public-duet");
   const duetStatus = $("public-duet-status");
   const remixButton = $("remix");
@@ -104,6 +115,12 @@
     return /^(?!.*--)[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(login) ? login : "";
   }
 
+  function mention(login) {
+    const link = githubProfile(document.createElement("a"), login);
+    link.textContent = `@${login}`;
+    return link;
+  }
+
   function cardURL(login, year, partner, cut) {
     const url = new URL(deck.betaPublicURL ?? location.href);
     url.search = "";
@@ -115,6 +132,40 @@
       if (cut) url.searchParams.set("cut", cut.join("."));
     }
     return url;
+  }
+
+  // Plain composer links keep social scripts and pixels off the recap page.
+  // No @mentions in draft text: GitHub names may belong to someone else there.
+  const destinations = {
+    linkedin: url => `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+    facebook: url => `https://www.facebook.com/sharer/sharer.php?u=${url}`,
+    x: (url, text) => `https://x.com/intent/tweet?text=${text}&url=${url}`,
+    threads: (url, text) => `https://www.threads.com/intent/post?text=${text}&url=${url}`,
+    bluesky: (url, text) => `https://bsky.app/intent/compose?text=${text}%0A${url}`,
+    mastodon: (url, text) => `https://share.joinmastodon.org/#text=${text}%0A${url}`
+  };
+  for (const network of Object.keys(destinations)) {
+    $("share-" + network).addEventListener("click", () => {
+      const fields = {...playback(), network};
+      capture("share link clicked", fields);
+      capture("share link result", {...fields, outcome: "social"});
+    });
+  }
+
+  function updateShareLinks(rec) {
+    const link = cardURL(rec.login, rec.year, rec.partner, rec.cut);
+    shareInput.hidden = true;
+    linkStatus.textContent = "";
+    shareInput.value = link.href;
+    social.hidden = !["https:", "http:"].includes(link.protocol);
+    if (social.hidden) return;
+    const url = encodeURIComponent(link.href);
+    const finale = rec.cards.at(-1);
+    const caption = finale.title === `${rec.year} in diff` ? "" : `“${finale.title}” · `;
+    const text = encodeURIComponent(`${caption}${rec.year} on GitHub. What does your Year-End Diff say about you?`);
+    for (const [network, compose] of Object.entries(destinations)) {
+      $("share-" + network).href = compose(url, text);
+    }
   }
 
   class LookupError extends Error {
@@ -401,9 +452,12 @@
     $("public-result-intro").hidden = false;
     $("public-actions").hidden = false;
     document.title = `@${rec.login} · ${rec.year} · Year-End Diff`;
-    $("public-details").textContent = rec.partial
-      ? "GitHub returned partial public results. Some activity may be missing."
-      : `@${rec.login} · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`;
+    if (rec.partial) {
+      $("public-details").textContent = "GitHub returned partial public results. Some activity may be missing.";
+    } else {
+      $("public-details").replaceChildren(mention(rec.login),
+        ` · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`);
+    }
     capture("recap ready", {...playback(), partial: rec.partial});
     presentRecap(rec, shared, curated);
     duetButton.hidden = Boolean(deck.betaPublicURL) || !rec.duetPulls.length && !partner;
@@ -415,14 +469,17 @@
     seenCards.clear();
     lastCard = undefined;
     answers.clear();
-    shareInput.hidden = true;
-    shareInput.value = cardURL(rec.login, rec.year, rec.partner, rec.cut).href;
+    updateShareLinks(rec);
     $("source").textContent = curated ? "Curated by Copilot" : rec.cut ? "Three highlights" : "Public GitHub";
     $("public-result-heading").textContent = `${rec.year} in diff.`;
-    $("public-result-copy").textContent = shared
-      ? `Replay @${rec.login}’s ${rec.cut ? "highlights" : "year"} or make your own with a GitHub username.`
-      : rec.cut ? "Your browser picked three highlights. Share this mix or return to the full recap."
-      : "Step through your story. Choose Share card to jump to the finale.";
+    if (shared) {
+      $("public-result-copy").replaceChildren("Replay ", mention(rec.login),
+        `’s ${rec.cut ? "highlights" : "year"} or make your own with a GitHub username.`);
+    } else {
+      $("public-result-copy").textContent = rec.cut
+        ? "Your browser picked three highlights. Share this mix or return to the full recap."
+        : "Step through your story. Choose Share card to jump to the finale.";
+    }
     const story = activeDuet ? [...rec.cards.slice(0, -1), activeDuet, rec.cards.at(-1)] : rec.cards;
     setStory(story, shared ? story.length - 1 : 0);
     offerRemix(rec);
@@ -513,8 +570,8 @@
     }
   });
 
-  function showDuetStatus(message) {
-    duetStatus.textContent = message;
+  function showDuetStatus(...parts) {
+    duetStatus.replaceChildren(...parts);
   }
 
   async function openDuet(partner) {
@@ -540,15 +597,15 @@
       if (pendingDuet !== controller || publicRecap !== rec) return;
       if (!result) {
         capture("review duet result", {...duet, outcome: "none"});
-        showDuetStatus(partner ? `No two-way reviews with @${partner} showed up in the sampled public PRs.` :
-          "No two-way reviews showed up in the sampled public PRs.");
+        if (partner) showDuetStatus("No two-way reviews with ", mention(partner), " showed up in the sampled public PRs.");
+        else showDuetStatus("No two-way reviews showed up in the sampled public PRs.");
         return;
       }
       const teammate = `@${result.partner}`;
       capture("review duet result", {...duet, outcome: "found"});
       const theme = rec.cards.at(-2)?.theme === 1 ? 2 : 1;
       activeDuet = {
-        id: "review-duet", layout: "bars", title: "Review Duet",
+        id: "review-duet", partner: result.partner, layout: "bars", title: "Review Duet",
         items: [[`You reviewed ${teammate}`, result.given], [`${teammate} reviewed yours`, result.received]],
         unit: "Sampled public PRs with a verified review",
         quip: "A second pair of eyes, both ways.", theme, motif: 3
@@ -559,10 +616,10 @@
       if (jump && !partner) player.focus();
       duetButton.textContent = "Show review duet";
       rec.partner = result.partner;
-      const url = cardURL(rec.login, rec.year, result.partner, rec.cut);
-      shareInput.value = url.href;
-      if (location.protocol !== "file:") history.replaceState(null, "", url);
-      showDuetStatus(jump ? "" : `Review Duet with ${teammate} is ready.`);
+      updateShareLinks(rec);
+      if (location.protocol !== "file:") history.replaceState(null, "", shareInput.value);
+      if (jump) showDuetStatus("");
+      else showDuetStatus("Review Duet with ", mention(result.partner), " is ready.");
     } catch (error) {
       if (pendingDuet !== controller || publicRecap !== rec) return;
       capture("review duet result", {...duet, outcome: "failed", reason: failureReason(error, controller.signal)});
@@ -589,7 +646,7 @@
     const key = `${login.toLowerCase()}:${year}`;
     const timeout = setTimeout(() => controller.abort(), 12000);
     input.removeAttribute("aria-invalid");
-    formStatus.textContent = `Looking up @${login} on GitHub…`;
+    formStatus.replaceChildren("Looking up ", mention(login), " on GitHub…");
     setBusy(true, shared);
     try {
       const cached = sessionCards.get(key);
@@ -651,8 +708,9 @@
   duetButton.addEventListener("click", () => openDuet(requestedDuet));
 
   $("share-public").addEventListener("click", async () => {
+    linkStatus.textContent = "";
     if (location.protocol === "file:") {
-      $("status").textContent = "Open the hosted page to share a link, or download the PNG here.";
+      linkStatus.textContent = "Open the hosted page to share a link, or download the PNG here.";
       return;
     }
     const share = playback();
@@ -665,7 +723,7 @@
       } else {
         await navigator.clipboard.writeText(url);
         capture("share link result", {...share, outcome: "copied"});
-        $("status").textContent = "Link copied.";
+        linkStatus.textContent = "Link copied.";
       }
     } catch (error) {
       capture("share link result", {...share, outcome: error.name === "AbortError" ? "cancelled" : "manual"});
@@ -673,7 +731,7 @@
       shareInput.hidden = false;
       shareInput.focus();
       shareInput.select();
-      $("status").textContent = "Copy the selected link to share the card.";
+      linkStatus.textContent = "Copy the selected link to share the card.";
     }
   });
 
@@ -724,7 +782,7 @@
     const login = githubLogin(viewer.login);
     if (!login) return;
     publicLink.href = cardURL(login, deck.year);
-    status.textContent = `Signed in as @${login}.`;
+    status.replaceChildren("Signed in as ", mention(login), ".");
     generate.hidden = false;
     generate.addEventListener("click", async () => {
       generate.disabled = true;

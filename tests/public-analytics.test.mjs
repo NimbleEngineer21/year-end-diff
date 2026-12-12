@@ -47,6 +47,27 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
   await page.locator("#public-duet-status").getByText(/Couldn’t verify/).waitFor();
   await page.locator("#share").click();
   await page.locator("#share-public").click();
+  const recapURL = base + "?u=test-author&y=2026";
+  const targets = {
+    linkedin: ["www.linkedin.com", "/sharing/share-offsite/", "url"],
+    facebook: ["www.facebook.com", "/sharer/sharer.php", "u"],
+    x: ["x.com", "/intent/tweet", "url"],
+    threads: ["www.threads.com", "/intent/post", "url"],
+    bluesky: ["bsky.app", "/intent/compose", "text"],
+    mastodon: ["share.joinmastodon.org", "/", "text"]
+  };
+  for (const [network, [host, pathname, field]] of Object.entries(targets)) {
+    const link = page.locator("#share-" + network);
+    const url = new URL(await link.getAttribute("href"));
+    assert.equal(url.origin, "https://" + host);
+    assert.equal(url.pathname, pathname);
+    const params = network === "mastodon" ? new URLSearchParams(url.hash.slice(1)) : url.searchParams;
+    assert.equal(params.get(field).split("\n").at(-1), recapURL);
+    assert.doesNotMatch(url.href, /utm_|test-campaign|%40/);
+    assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
+    assert.equal(await link.getAttribute("target"), "_blank");
+    await link.click();
+  }
   await page.locator("#coffee-support a").click();
   assert.equal(await page.locator("#public-link").inputValue(), base + "?u=test-author&y=2026");
   const events = await page.evaluate(() => window.events);
@@ -54,6 +75,8 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
   assert.doesNotMatch(JSON.stringify(events), /test-|https?:|@/);
   const props = name => events.find(({event}) => event === name).properties;
   assert.equal(props("share link result").outcome, "cancelled");
+  assert.deepEqual(events.filter(e => e.event === "share link result" && e.properties.outcome === "social")
+    .map(e => e.properties.network), Object.keys(targets));
   assert.equal(props("review duet requested").trigger, "manual");
   assert.equal(props("review duet result").reason, "network");
   assert.equal(props("support clicked").entry, "created");

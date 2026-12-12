@@ -94,6 +94,15 @@ try {
   const label = await duet.getAttribute("aria-label");
   assert.match(label, /You reviewed @mona 1/);
   assert.match(label, /@mona reviewed yours 2/);
+  const partners = duet.getByRole("link", {name: /Open @mona on GitHub/});
+  assert.equal(await partners.count(), 2);
+  for (const link of await partners.all()) {
+    assert.equal(await link.getAttribute("href"), "https://github.com/mona");
+    await link.evaluate(el => el.addEventListener("click", e => e.preventDefault(), {once: true}));
+    await link.click();
+    assert.ok(await duet.isVisible());
+  }
+  assert.equal(new URL(await creator.locator("#share-linkedin").getAttribute("href")).searchParams.get("url"), duetLink);
   assert.equal(evidenceCalls.filter(call => call.endsWith("/1/reviews")).length, 1, "Repeated PRs are sampled once");
   assert.ok(evidenceCalls.length <= 10);
   await creator.getByRole("button", {name: "Share link"}).click();

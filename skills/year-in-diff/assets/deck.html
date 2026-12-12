@@ -51,7 +51,9 @@
   .static-deck a { color: var(--card-accent); }
   .static-deck pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
   #stage > svg { display: block; inline-size: 100%; height: auto; }
-  #stage .github-profile { cursor: pointer; }
+  .github-profile { cursor: pointer; color: var(--card-accent); text-underline-offset: .17em; overflow-wrap: anywhere; }
+  .github-profile:hover { color: var(--ink); }
+  #stage .github-profile { text-decoration: none; }
   #stage .github-profile:is(:hover, :focus-visible) text { text-decoration: underline; }
   #stage [data-quiz-art] { visibility: hidden; }
   #quiz { position: absolute; inset: 34.5% 8.52% auto; display: grid; gap: max(5px, 1.7cqw); border: 0;
@@ -122,12 +124,26 @@
   .public-field button { min-height: 48px; }
   #public-status { margin: 8px 0 0; font-size: .87rem; max-inline-size: none; }
   #public-status:empty { display: none; }
-  #public-actions { margin-block: 13px 9px; }
+  #public-actions { margin-block: 13px 9px; max-width: 440px; }
+  #public-actions p { max-inline-size: none; }
+  #social-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 13px 0; }
+  #social-links a {
+    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+    color: var(--ink); border: 1px solid #e8ddff36; border-radius: 11px;
+    font-size: .83rem; font-weight: 600; text-decoration: none;
+  }
+  #social-links svg { color: var(--card-accent); }
+  #social-links a:is(:hover, :focus-visible) { background: #fff1; border-color: var(--card-accent); }
+  @media (max-width: 379px), (min-width: 760px) and (max-width: 880px) {
+    #social-links a { flex-direction: column; gap: 4px; min-height: 57px; font-size: .75rem; }
+  }
   #public-details, #public-duet-status, #remix-status { margin: 8px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
   #public-duet-status:empty { margin: 0; }
   .recap-options { margin-top: 8px; }
   #remix-status:empty { display: none; }
   #public-link { margin-block: 9px; }
+  #link-status { margin: 6px 0 0; color: var(--card-accent); font-size: .85rem; }
+  #link-status:empty { margin: 0; }
   #public-result-heading { overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: no-preference) {
     .showing-public #stage > svg { animation: card-reveal .32s ease-out both; }
@@ -166,6 +182,14 @@
     .web-demo .web-intro { max-inline-size: none; margin: clamp(54px, 14vh, 136px) 0 0; }
     .web-demo .deck-player { width: 100%; margin: 0; }
     .web-intro h1 { text-wrap: unset; }
+    .showing-public .web-intro { margin-top: clamp(18px, 6vh, 80px); min-width: 0; }
+    .web-intro #public-actions { margin-top: 22px; }
+    .web-intro .recap-options { margin-top: 16px; }
+  }
+  @media (min-width: 760px) and (max-width: 999px) {
+    .web-demo.showing-public { grid-template-columns: minmax(0, 1fr) min(49vw, 440px); column-gap: 4vw; }
+    .showing-public .web-intro { margin-top: 18px; }
+    #public-actions button { padding-inline: .65rem; }
   }
   @media (max-width: 759px) {
     .web-demo { width: calc(100% - 32px); }
@@ -243,11 +267,13 @@
     </div>
     <div id="public-actions" hidden>
       <div class="row">
-        <button class="primary" id="share-public">Share link</button>
+        <button class="primary" id="share-public"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align: -.22em"><path d="M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m-4-10 3-3a4 4 0 0 1 6 6l-3 3"/></svg> Share link</button>
         <button id="make-yours">Make yours</button>
         <button id="replay-public" hidden>Replay recap</button>
       </div>
       <input id="public-link" class="public-input" readonly aria-label="Public card link" hidden>
+      <p id="link-status" role="status"></p>
+@@SOCIAL_LINKS@@
       <p id="public-details"></p>
       <div class="row recap-options">
         <button id="public-duet" type="button" hidden>Find a review duet</button>
@@ -478,6 +504,16 @@ function motif(parent, code, accent) {
   }
 }
 
+// Only use validated GitHub logins, never arbitrary card or provider text.
+function githubProfile(link, login) {
+  link.setAttribute("class", "github-profile");
+  link.setAttribute("href", `https://github.com/${encodeURIComponent(login)}`);
+  link.setAttribute("target", "_blank");
+  link.setAttribute("rel", "noopener noreferrer");
+  link.setAttribute("aria-label", `Open @${login} on GitHub in a new tab`);
+  return link;
+}
+
 function background(root, card, base, color, accent) {
   const defs = svg(root, "defs");
   const gradient = svg(defs, "linearGradient", {id: "field", x1: 0, y1: 0, x2: 1, y2: 1});
@@ -490,11 +526,7 @@ function background(root, card, base, color, accent) {
   svg(root, "rect", {width: W, height: H, fill: "url(#field)"});
   svg(root, "rect", {width: W, height: H, fill: "url(#glow)"});
   motif(root, card.motif, accent);
-  const profile = publicRecap ? svg(root, "a", {
-    class: "github-profile", href: `https://github.com/${encodeURIComponent(publicRecap.login)}`,
-    target: "_blank", rel: "noopener noreferrer",
-    "aria-label": `Open @${publicRecap.login} on GitHub in a new tab`
-  }) : root;
+  const profile = publicRecap ? githubProfile(svg(root, "a"), publicRecap.login) : root;
   label(profile, publicRecap ? `@${publicRecap.login}` : "+ / −", 92, 122, publicRecap ? 896 : 180, 42,
         {mono: true, fill: accent, weight: 800});
   label(root, publicRecap ? "Year-End Diff · Public GitHub" : deck.mode === "demo" ? "Year-End Diff · Demo data" : "Year-End Diff",
@@ -630,7 +662,8 @@ function renderCard() {
     const top = Math.max(435, headlineY + 80);
     card.items.forEach(([name, value], i) => {
       const y = top + step * i;
-      label(root, name, X, y, 600, isShare ? 43 : 38, {weight: 550});
+      const row = publicRecap && card.id === "review-duet" ? githubProfile(svg(root, "a"), card.partner) : root;
+      label(row, name, X, y, 600, isShare ? 43 : 38, {weight: 550});
       label(root, typeof value === "number" ? decimal.format(value) : value,
             707, y, 281, isShare ? 58 : 42, {right: true, fill: accent, weight: 750});
       if (isBars) {

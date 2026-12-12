@@ -305,6 +305,7 @@ try {
   const hero = publicStage.getByRole("img", {name: "Back in the rotation"});
   await hero.waitFor();
   assert.ok(await hero.getByText("@NimbleEngineer21", {exact: true}).isVisible());
+  assert.equal(await creator.locator("#public-details a").getAttribute("href"), "https://github.com/NimbleEngineer21");
   assert.ok(await hero.getByText("131", {exact: true}).isVisible());
   assert.equal(await creator.locator("#counter").textContent(), "1 / 6");
   const profile = publicStage.getByRole("link", {name: /Open @NimbleEngineer21 on GitHub/});
@@ -349,7 +350,10 @@ try {
 
   const recipient = await openPublicSite(sharedLink, {track: true});
   await recipient.locator("#stage").getByRole("img", {name: "The Comeback Kid"}).waitFor();
+  assert.equal(await recipient.locator("#public-result-copy a").getAttribute("href"), "https://github.com/NimbleEngineer21");
   await recipient.setViewportSize({width: 390, height: 844});
+  await recipient.locator("#social-links").waitFor();
+  assert.equal(await recipient.locator("#social-links a:visible").count(), 6);
   assert.equal(await recipient.evaluate(() => document.documentElement.scrollWidth), 390);
   await recipient.getByRole("button", {name: "Replay recap"}).click();
   assert.equal(await recipient.locator("#counter").textContent(), "1 / 6");

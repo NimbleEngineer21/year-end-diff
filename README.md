@@ -22,7 +22,10 @@ Enter a GitHub username and choose **Make my recap**. Step through the cards
 with the arrows or tap the deck. **Share link** opens on the final recap when a
 recipient visits, with **Replay recap** for the whole story and **Make yours**
 to start their own. Slack and Discord can show a branded preview of the link.
-**Download PNG** saves the current card.
+Choose LinkedIn, Facebook, X, Threads, Bluesky or Mastodon to open a share
+draft for the current recap, including a verified duet or remix. Each
+`@handle` opens that GitHub profile. **Download PNG** saves the current
+card if you want to attach your own image to a post.
 
 Your activity shapes the opening card, captions and finale. A long gap between
 PRs in the same repo might earn you **The Comeback Kid**. Depending on the

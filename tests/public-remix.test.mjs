@@ -114,6 +114,8 @@ test("an optional local edit can be replayed without AI and cannot change the fa
     copied, requests, events, prompts, destroyed, created
   }));
   assert.equal(result.copied, cut);
+  const facebookLink = async () => new URL(await page.locator("#share-facebook").getAttribute("href")).searchParams.get("u");
+  assert.equal(await facebookLink(), cut);
   assert.equal(result.requests.length, 3);
   assert.equal(result.created, 3);
   assert.equal(result.destroyed, 3);
@@ -127,6 +129,7 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   assert.equal(await page.locator("#counter").textContent(), "1 / 4");
   await remix.click();
   assert.equal(page.url(), full);
+  assert.equal(await facebookLink(), full);
   assert.equal(await page.locator("#counter").getAttribute("data-total"), count);
   assert.ok(await remix.isHidden());
   await page.goto(full + "&cut=public.fake.merged");
