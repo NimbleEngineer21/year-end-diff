@@ -29,7 +29,8 @@ async function choosePublicCut(model, cards, signal, progress) {
     ...remixOptions, signal,
     monitor(monitor) {
       monitor.addEventListener("downloadprogress", event => {
-        if (!signal.aborted) progress(Math.round(event.loaded * 100));
+        // Download completion can precede session creation. Reserve 100 for ready.
+        if (!signal.aborted && Number.isFinite(event.loaded)) progress(Math.min(99, Math.round(event.loaded * 100)));
       });
     }
   });

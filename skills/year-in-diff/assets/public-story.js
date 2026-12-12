@@ -34,6 +34,7 @@ function personalizePublicStory(cards, facts) {
   }
   if (merged) {
     merged.quip = merged.value === 1 ? "One purple badge. Very satisfying." :
+      merged.value >= 100 ? "Triple digits in purple. That’s a lot of confetti." :
       "That little purple badge never gets old.";
   }
   if (repos) {
@@ -51,7 +52,8 @@ function personalizePublicStory(cards, facts) {
       `${peaks} months tied for first. We’ll need a bigger podium.`;
   }
   if (comeback) {
-    comeback.quip = "The rare “I’ll circle back” that actually happened.";
+    comeback.quip = comeback.value >= 180 ? "Welcome back. The dependencies have missed you." :
+      "The rare “I’ll circle back” that actually happened.";
   }
   if (profile) {
     profile.quip = "Public pull requests tell just one part of the story.";

@@ -65,12 +65,16 @@ function publicStoryVariety(items, login, year) {
     cards.push({id: "quick-merge", layout: "metric", title: "Blink and it’s merged",
       value: quickestMergeSeconds,
       unit: `${quickestMergeSeconds === 1 ? "Second" : "Seconds"} from opening to merge on a sampled public PR`,
-      quip: "Somewhere, a progress bar feels left out.", theme: 5, motif: 14});
+      quip: quickestMergeSeconds < 10 ? "Did the button even have time to change color?" :
+        quickestMergeSeconds < 60 ? "Your coffee was still too hot to drink." :
+        quickestMergeSeconds < 300 ? "You could fit that merge into a single song." :
+        "Somewhere, a progress bar feels left out.", theme: 5, motif: 14});
   }
   if (streak >= 3) {
     cards.push({id: "streak", layout: "metric", title: "The daily diff", value: streak,
       unit: "Consecutive days with a sampled public PR opening (UTC)",
-      quip: "Your calendar has a contribution graph of its own.", theme: 2, motif: 12});
+      quip: streak >= 7 ? "Even the weekend got a green square." :
+        "A sequel. Then a sequel to the sequel.", theme: 2, motif: 12});
   }
   if (sampleSize >= 4 && dates.length > 1 && peakWeekday !== -1) {
     const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -84,7 +88,8 @@ function publicStoryVariety(items, login, year) {
   if (burst >= 3) {
     cards.push({id: "burst", layout: "metric", title: "One more tiny change", value: burst,
       unit: `Sampled public PRs you opened on ${dateLabel(busiestDay)} (UTC)`,
-      quip: "The “New pull request” button remembers you.", theme: 1, motif: 9});
+      quip: burst >= 6 ? "Did you leave any branch names for tomorrow?" :
+        "The “New pull request” button remembers you.", theme: 1, motif: 9});
   }
   if (weekend >= 2 && weekend * 3 >= sampleSize) {
     cards.push({id: "weekend", layout: "metric", title: "Weekend edition", value: weekend,

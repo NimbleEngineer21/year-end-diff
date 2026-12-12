@@ -131,9 +131,24 @@
   #public-result-heading { overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: no-preference) {
     .showing-public #stage > svg { animation: card-reveal .32s ease-out both; }
+    #stage[data-back] { --slide: -5%; }
+    .story-badge, .story-column {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: stamp .46s .06s cubic-bezier(.18,.8,.3,1.26) backwards;
+    }
+    .story-column {
+      transform-origin: bottom;
+      animation: lift .4s ease-out backwards;
+    }
+    @keyframes stamp {
+      from { opacity: 0; transform: scale(.64) rotate(-15deg); }
+    }
+    @keyframes lift {
+      from { transform: scaleY(.02); }
+    }
     @keyframes card-reveal {
-      from { opacity: .2; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
+      from { opacity: .25; transform: translateX(var(--slide, 5%)); }
     }
   }
   .loading-shared .deck-player { position: relative; }
@@ -490,6 +505,47 @@ function background(root, card, base, color, accent) {
   }
 }
 
+// Draw directly into the exported SVG so the PNG gets the same illustration.
+// Keep the badge inside the right third of the number row.
+function storyBadge(root, id, value, base, accent, y) {
+  const group = svg(root, "g", {transform: `translate(838 ${y})`, "aria-hidden": "true"});
+  const badge = svg(group, "g", {class: "story-badge", stroke: accent, fill: base,
+    "stroke-width": 12, "stroke-linecap": "round", "stroke-linejoin": "round"});
+  const path = (d, attrs = {}) => svg(badge, "path", {d, fill: "none", ...attrs});
+  const disk = (cx, cy, r, attrs = {}) => svg(badge, "circle", {cx, cy, r, ...attrs});
+  const pop = "#ffcc52";
+  path("M-154 -48h65 M-188 1h83 M-142 53h55", {"stroke-width": 8, opacity: .65});
+  if (id === "quick-merge") {
+    path("M0 -97v-33 M-25 -130h50 M77 -76l17 -17", {"stroke-width": 17});
+    disk(0, 0, 103);
+    for (let i = 0; i < 12; i++) {
+      path("M0 -82v11", {transform: `rotate(${i * 30})`, "stroke-width": 6});
+    }
+    const degrees = 360 * value / (value < 60 ? 60 : 3600);
+    path("M0 13V-61", {transform: `rotate(${degrees})`, stroke: pop});
+    disk(0, 0, 9, {fill: pop, stroke: pop});
+  } else if (id === "streak" || id === "weekend" || id === "comeback") {
+    svg(badge, "rect", {x: -107, y: -92, width: 214, height: 192, rx: 25});
+    path("M-107 -39h214 M-56 -112v44 M56 -112v44");
+    if (id === "comeback") {
+      path("M-38 12a49 44 0 1 1 -3 48 M-39 -11v31h33", {stroke: pop});
+    } else {
+      path("M-48 25l32 32 65 -63", {stroke: pop, "stroke-width": 20});
+    }
+  } else {
+    disk(0, 0, 113, {"stroke-width": 6});
+    const merged = id === "merged";
+    path("M-44 -53V53");
+    path(merged ? "M46 53C46 -12 -44 21 -44 -53" : "M46 53V-16Q46 -52 9 -52H0M23 -75L0 -52L23 -29",
+      {stroke: pop});
+    disk(-44, -53, 17);
+    disk(-44, 53, 17);
+    disk(46, 53, 17, {stroke: pop});
+  }
+  path("M110 41Q114 73 144 74Q114 78 110 108Q106 78 76 74Q106 72 110 41Z",
+    {stroke: "none", fill: INK});
+}
+
 function renderCard() {
   const card = cards[index];
   const [base, color, accent] = themes[card.theme];
@@ -514,7 +570,9 @@ function renderCard() {
     if (card.quip) label(root, card.quip, X, titleEnd + 75, WIDTH, 39, {italic: true, weight: 550, fill: accent});
     const [[heroLabel, heroNumber], ...supporting] = card.items;
     const display = value => typeof value === "number" ? decimal.format(value) : value;
-    label(root, display(heroNumber), X, 680, WIDTH, 256, {fill: accent, weight: 800});
+    const lead = (publicRecap.original ?? cards)[0];
+    storyBadge(root, lead.id, lead.value, base, accent, titleEnd > 300 ? 616 : 575);
+    label(root, display(heroNumber), X, 680, 550, 256, {fill: accent, weight: 800});
     label(root, heroLabel, X + 6, 765, WIDTH - 6, 49, {weight: 650});
     supporting.forEach(([name, value], i) => {
       const y = 921 + i * 94;
@@ -536,8 +594,10 @@ function renderCard() {
   const headlineY = heading(root, card.title, X, 277, WIDTH, card.layout === "quiz" ? 78 : 92, 2, {weight: 780});
   if (card.layout === "metric") {
     const numeric = typeof card.value === "number";
+    const illustrated = publicRecap && numeric;
+    if (illustrated) storyBadge(root, card.id, card.value, base, accent, 561);
     const valueY = heading(root, numeric ? decimal.format(card.value) : card.value,
-                           X, 654, WIDTH, numeric ? 248 : 144, numeric ? 1 : 2, {fill: accent, weight: 800});
+                           X, 654, illustrated ? 550 : WIDTH, numeric ? 248 : 144, numeric ? 1 : 2, {fill: accent, weight: 800});
     heading(root, card.unit, X + 5, valueY + 110, WIDTH - 10, 40, 2, {weight: 550});
   }
   if (card.layout === "hist") {
@@ -546,8 +606,13 @@ function renderCard() {
     svg(root, "path", {d: `M${X} 809 H${X + WIDTH}`, stroke: accent, opacity: ".4", "stroke-width": 2});
     card.bins.forEach((value, i) => {
       const size = Math.max(3, value / ceiling * 352);
-      svg(root, "rect", {x: X + i * step + 4, y: 806 - size, width: Math.max(1, step - 8),
-        height: size, rx: 7, fill: accent, opacity: value ? ".93" : ".4"});
+      const peak = publicRecap && value === ceiling;
+      const bar = svg(root, "rect", {x: X + i * step + 4, y: 806 - size, width: Math.max(1, step - 8),
+        height: size, rx: 7, fill: peak ? "#ffcc52" : accent, opacity: value ? ".93" : ".4"});
+      if (publicRecap) {
+        bar.setAttribute("class", "story-column");
+        bar.style.animationDelay = `${i * 15}ms`;
+      }
     });
     const hour = card.bins.length === 24;
     if (card.bins.length === 12 || hour) {
@@ -644,6 +709,7 @@ function markQuiz(card) {
 }
 
 function show(to) {
+  stage.toggleAttribute("data-back", to < index);
   index = Math.max(0, Math.min(to, cards.length - 1));
   const card = cards[index];
   const atEnd = index === cards.length - 1;

@@ -63,6 +63,10 @@ test("merge timing requires explicit in-year evidence and never assumes closure 
   const quick = find(story([...invalid, hour, merged("2026-01-01T09:00:01Z")]), "quick-merge");
   assert.equal(quick.value, 1);
   assert.match(quick.unit, /^Second /);
+  const speedy = find(story([merged("2026-01-01T09:00:37Z")]), "quick-merge");
+  assert.match(speedy.quip, /coffee/);
+  assert.notEqual(speedy.quip, quick.quip);
+  assert.notEqual(speedy.quip, find(story([hour]), "quick-merge").quip);
 });
 
 test("reject malformed or unrelated records, count IDs once, and keep source strings out of output", () => {

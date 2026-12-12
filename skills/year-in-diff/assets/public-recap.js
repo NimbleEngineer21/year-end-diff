@@ -475,10 +475,22 @@
     remixButton.textContent = "Cancel remix";
     remixStatus.textContent = "Preparing the model on this device…";
     trackCuration("requested");
-    const timeout = setTimeout(() => controller.abort(new DOMException("Timed out", "TimeoutError")), 180000);
+    // Chrome may need several GB on the first run. Give inference its own
+    // deadline only after the browser hands us a usable session.
+    const expire = () => controller.abort(new DOMException("Timed out", "TimeoutError"));
+    let preparing = true;
+    let timeout = setTimeout(expire, 15 * 60_000);
     try {
       const picks = await choosePublicCut(window.LanguageModel, rec.cards, controller.signal, percent => {
-        remixStatus.textContent = percent < 100 ? `Downloading the model… ${percent}%` : "Choosing three highlights…";
+        if (pendingRemix !== controller) return;
+        if (percent === 100) {
+          preparing = false;
+          clearTimeout(timeout);
+          timeout = setTimeout(expire, 60_000);
+          remixStatus.textContent = "Choosing three highlights…";
+        } else {
+          remixStatus.textContent = `Downloading the model… ${percent}%`;
+        }
       });
       if (pendingRemix !== controller) return;
       trackCuration("ready");
@@ -488,7 +500,10 @@
       const cancelled = controller.signal.reason?.name === "AbortError";
       trackCuration(cancelled ? "cancelled" : "failed");
       remixButton.textContent = retryLabel;
-      remixStatus.textContent = cancelled ? "Remix cancelled." : "Local AI couldn’t finish. Your full recap is still here.";
+      remixStatus.textContent = cancelled ? "Remix cancelled." :
+        preparing && controller.signal.reason?.name === "TimeoutError" ?
+          "Model setup took too long. Try the remix again when the download finishes." :
+          "Local AI couldn’t finish. Your full recap is still here.";
     } finally {
       clearTimeout(timeout);
       if (pendingRemix === controller) {
