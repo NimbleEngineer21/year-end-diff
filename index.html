@@ -135,16 +135,34 @@
   #public-status:empty { display: none; }
   #public-actions { margin-block: 13px 9px; max-width: 440px; }
   #public-actions p { max-inline-size: none; }
-  #social-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 13px 0; }
-  #social-links a {
-    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  #composer { margin-block: 20px 12px; }
+  .post-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .post-heading label { font-size: 1.12rem; font-weight: 700; }
+  #copy-caption { font-size: .8rem; border: 0; color: var(--card-accent); background: transparent; padding: .4rem; min-height: 36px; }
+  #copy-caption:hover { text-decoration: underline; }
+  .post-draft { background: #100e1a90; border-radius: 14px; border: 1px solid #e8ddff40; overflow: hidden; }
+  #post-text { display: block; width: 100%; resize: vertical; min-height: 78px; padding: 12px 14px;
+    border: none; background: transparent; font: inherit; font-size: .94rem; line-height: 1.4; color: var(--ink); }
+  #post-text:focus-visible, #post-preview:focus-visible { outline: 2px solid var(--card-accent); outline-offset: -2px; }
+  #post-preview { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none;
+    font-size: .92rem; background: #fff1; border-top: 1px solid #e8ddff29; padding-right: 8px; }
+  #post-preview:hover strong { text-decoration: underline; }
+  #post-preview img { width: 34%; height: auto; }
+  #post-preview small { display: block; color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+  #social-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-block: 12px 8px; }
+  #social-links a { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px;
     color: var(--ink); border: 1px solid #e8ddff36; border-radius: 11px;
-    font-size: .83rem; font-weight: 600; text-decoration: none;
-  }
-  #social-links svg { color: var(--card-accent); }
+    font-size: .82rem; font-weight: 600; text-decoration: none; }
+  #social-links svg { flex-shrink: 0; color: var(--card-accent); }
+  #social-links #share-linkedin { background: var(--card-accent); color: var(--paper); }
+  #share-linkedin svg { color: inherit; }
   #social-links a:is(:hover, :focus-visible) { background: #fff1; border-color: var(--card-accent); }
+  #social-links #share-linkedin:hover { background: var(--ink); }
+  #post-help, #post-status { color: var(--muted); font-size: .8rem; line-height: 1.4; margin: 6px 0; }
+  #post-status { color: var(--card-accent); }
   @media (max-width: 379px), (min-width: 760px) and (max-width: 880px) {
-    #social-links a { flex-direction: column; gap: 4px; min-height: 57px; font-size: .75rem; }
+    #social-links a { font-size: .76rem; gap: 4px; }
+    #post-text { min-height: 116px; }
   }
   #public-details, #public-duet-status, #remix-status { margin: 8px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
   #public-duet-status:empty { margin: 0; }
@@ -191,8 +209,10 @@
     .web-demo .web-intro { max-inline-size: none; margin: clamp(54px, 14vh, 136px) 0 0; }
     .web-demo .deck-player { width: 100%; margin: 0; }
     .web-intro h1 { text-wrap: unset; }
-    .showing-public .web-intro { margin-top: clamp(18px, 6vh, 80px); min-width: 0; }
-    .web-intro #public-actions { margin-top: 22px; }
+    .showing-public .web-intro { margin-top: 10px; min-width: 0; }
+    #public-result-heading { font-size: clamp(3.3rem, 6.6vw, 5.5rem); }
+    #public-result-copy { margin-top: 14px; }
+    .web-intro #public-actions { margin-top: 16px; }
     .web-intro .recap-options { margin-top: 16px; }
   }
   @media (min-width: 760px) and (max-width: 999px) {
@@ -305,32 +325,47 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
-      <nav id="social-links" aria-label="Share this recap" hidden>
-        <a id="share-linkedin" target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn">
-          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg>
-          LinkedIn
-        </a>
-        <a id="share-facebook" target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook">
-          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951"/></svg>
-          Facebook
-        </a>
-        <a id="share-x" target="_blank" rel="noopener noreferrer" aria-label="Share on X">
-          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865z"/></svg>
-          X
-        </a>
-        <a id="share-threads" target="_blank" rel="noopener noreferrer" aria-label="Share on Threads">
-          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M6.321 6.016c-.27-.18-1.166-.802-1.166-.802.756-1.081 1.753-1.502 3.132-1.502.975 0 1.803.327 2.394.948s.928 1.509 1.005 2.644q.492.207.905.484c1.109.745 1.719 1.86 1.719 3.137 0 2.716-2.226 5.075-6.256 5.075C4.594 16 1 13.987 1 7.994 1 2.034 4.482 0 8.044 0 9.69 0 13.55.243 15 5.036l-1.36.353C12.516 1.974 10.163 1.43 8.006 1.43c-3.565 0-5.582 2.171-5.582 6.79 0 4.143 2.254 6.343 5.63 6.343 2.777 0 4.847-1.443 4.847-3.556 0-1.438-1.208-2.127-1.27-2.127-.236 1.234-.868 3.31-3.644 3.31-1.618 0-3.013-1.118-3.013-2.582 0-2.09 1.984-2.847 3.55-2.847.586 0 1.294.04 1.663.114 0-.637-.54-1.728-1.9-1.728-1.25 0-1.566.405-1.967.868ZM8.716 8.19c-2.04 0-2.304.87-2.304 1.416 0 .878 1.043 1.168 1.6 1.168 1.02 0 2.067-.282 2.232-2.423a6.2 6.2 0 0 0-1.528-.161"/></svg>
-          Threads
-        </a>
-        <a id="share-bluesky" target="_blank" rel="noopener noreferrer" aria-label="Share on Bluesky">
-          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M3.468 1.948C5.303 3.325 7.276 6.118 8 7.616c.725-1.498 2.698-4.29 4.532-5.668C13.855.955 16 .186 16 2.632c0 .489-.28 4.105-.444 4.692-.572 2.04-2.653 2.561-4.504 2.246 3.236.551 4.06 2.375 2.281 4.2-3.376 3.464-4.852-.87-5.23-1.98-.07-.204-.103-.3-.103-.218 0-.081-.033.014-.102.218-.379 1.11-1.855 5.444-5.231 1.98-1.778-1.825-.955-3.65 2.28-4.2-1.85.315-3.932-.205-4.503-2.246C.28 6.737 0 3.12 0 2.632 0 .186 2.145.955 3.468 1.948"/></svg>
-          Bluesky
-        </a>
-        <a id="share-mastodon" target="_blank" rel="noopener noreferrer" aria-label="Share on Mastodon">
-          <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M11.19 12.195c2.016-.24 3.77-1.475 3.99-2.603.348-1.778.32-4.339.32-4.339 0-3.47-2.286-4.488-2.286-4.488C12.062.238 10.083.017 8.027 0h-.05C5.92.017 3.942.238 2.79.765c0 0-2.285 1.017-2.285 4.488l-.002.662c-.004.64-.007 1.35.011 2.091.083 3.394.626 6.74 3.78 7.57 1.454.383 2.703.463 3.709.408 1.823-.1 2.847-.647 2.847-.647l-.06-1.317s-1.303.41-2.767.36c-1.45-.05-2.98-.156-3.215-1.928a4 4 0 0 1-.033-.496s1.424.346 3.228.428c1.103.05 2.137-.064 3.188-.189zm1.613-2.47H11.13v-4.08c0-.859-.364-1.295-1.091-1.295-.804 0-1.207.517-1.207 1.541v2.233H7.168V5.89c0-1.024-.403-1.541-1.207-1.541-.727 0-1.091.436-1.091 1.296v4.079H3.197V5.522q0-1.288.66-2.046c.456-.505 1.052-.764 1.793-.764.856 0 1.504.328 1.933.983L8 4.39l.417-.695c.429-.655 1.077-.983 1.934-.983.74 0 1.336.259 1.791.764q.662.757.661 2.046z"/></svg>
-          Mastodon
-        </a>
-      </nav>
+      <section id="composer" hidden aria-label="Create a social post">
+        <div class="post-heading">
+          <label for="post-text">Start a post</label>
+          <button id="copy-caption" type="button">Copy caption</button>
+        </div>
+        <div class="post-draft">
+          <textarea id="post-text" rows="3" maxlength="220" placeholder="Write a caption for this recap…" aria-describedby="post-help"></textarea>
+          <a id="post-preview" target="_blank" rel="noopener noreferrer" aria-label="Open the shared recap in a new tab">
+            <img alt="" width="1200" height="630">
+            <span><strong>Year-End Diff</strong><small></small></span>
+          </a>
+        </div>
+        <nav id="social-links" aria-label="Open a new post">
+          <a id="share-linkedin" target="_blank" rel="noopener noreferrer" aria-label="Start a post on LinkedIn">
+            <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg>
+            Post on LinkedIn
+          </a>
+          <a id="share-facebook" target="_blank" rel="noopener noreferrer" aria-label="Start a post on Facebook">
+            <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951"/></svg>
+            Post on Facebook
+          </a>
+          <a id="share-x" target="_blank" rel="noopener noreferrer" aria-label="Start a post on X">
+            <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865z"/></svg>
+            Post on X
+          </a>
+          <a id="share-threads" target="_blank" rel="noopener noreferrer" aria-label="Start a post on Threads">
+            <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M6.321 6.016c-.27-.18-1.166-.802-1.166-.802.756-1.081 1.753-1.502 3.132-1.502.975 0 1.803.327 2.394.948s.928 1.509 1.005 2.644q.492.207.905.484c1.109.745 1.719 1.86 1.719 3.137 0 2.716-2.226 5.075-6.256 5.075C4.594 16 1 13.987 1 7.994 1 2.034 4.482 0 8.044 0 9.69 0 13.55.243 15 5.036l-1.36.353C12.516 1.974 10.163 1.43 8.006 1.43c-3.565 0-5.582 2.171-5.582 6.79 0 4.143 2.254 6.343 5.63 6.343 2.777 0 4.847-1.443 4.847-3.556 0-1.438-1.208-2.127-1.27-2.127-.236 1.234-.868 3.31-3.644 3.31-1.618 0-3.013-1.118-3.013-2.582 0-2.09 1.984-2.847 3.55-2.847.586 0 1.294.04 1.663.114 0-.637-.54-1.728-1.9-1.728-1.25 0-1.566.405-1.967.868ZM8.716 8.19c-2.04 0-2.304.87-2.304 1.416 0 .878 1.043 1.168 1.6 1.168 1.02 0 2.067-.282 2.232-2.423a6.2 6.2 0 0 0-1.528-.161"/></svg>
+            Post on Threads
+          </a>
+          <a id="share-bluesky" target="_blank" rel="noopener noreferrer" aria-label="Start a post on Bluesky">
+            <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M3.468 1.948C5.303 3.325 7.276 6.118 8 7.616c.725-1.498 2.698-4.29 4.532-5.668C13.855.955 16 .186 16 2.632c0 .489-.28 4.105-.444 4.692-.572 2.04-2.653 2.561-4.504 2.246 3.236.551 4.06 2.375 2.281 4.2-3.376 3.464-4.852-.87-5.23-1.98-.07-.204-.103-.3-.103-.218 0-.081-.033.014-.102.218-.379 1.11-1.855 5.444-5.231 1.98-1.778-1.825-.955-3.65 2.28-4.2-1.85.315-3.932-.205-4.503-2.246C.28 6.737 0 3.12 0 2.632 0 .186 2.145.955 3.468 1.948"/></svg>
+            Post on Bluesky
+          </a>
+          <a id="share-mastodon" target="_blank" rel="noopener noreferrer" aria-label="Start a post on Mastodon">
+            <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" width="19" height="19"><path d="M11.19 12.195c2.016-.24 3.77-1.475 3.99-2.603.348-1.778.32-4.339.32-4.339 0-3.47-2.286-4.488-2.286-4.488C12.062.238 10.083.017 8.027 0h-.05C5.92.017 3.942.238 2.79.765c0 0-2.285 1.017-2.285 4.488l-.002.662c-.004.64-.007 1.35.011 2.091.083 3.394.626 6.74 3.78 7.57 1.454.383 2.703.463 3.709.408 1.823-.1 2.847-.647 2.847-.647l-.06-1.317s-1.303.41-2.767.36c-1.45-.05-2.98-.156-3.215-1.928a4 4 0 0 1-.033-.496s1.424.346 3.228.428c1.103.05 2.137-.064 3.188-.189zm1.613-2.47H11.13v-4.08c0-.859-.364-1.295-1.091-1.295-.804 0-1.207.517-1.207 1.541v2.233H7.168V5.89c0-1.024-.403-1.541-1.207-1.541-.727 0-1.091.436-1.091 1.296v4.079H3.197V5.522q0-1.288.66-2.046c.456-.505 1.052-.764 1.793-.764.856 0 1.504.328 1.933.983L8 4.39l.417-.695c.429-.655 1.077-.983 1.934-.983.74 0 1.336.259 1.791.764q.662.757.661 2.046z"/></svg>
+            Post on Mastodon
+          </a>
+        </nav>
+        <p id="post-help">LinkedIn and Facebook open with the link. We’ll copy your caption for you to paste. Other apps open with your draft.</p>
+        <p id="post-status" role="status"></p>
+      </section>
 
       <p id="public-details"></p>
       <div class="row recap-options">
@@ -346,12 +381,7 @@ THE SOFTWARE.
     </div>
     <div id="sharing" role="group" aria-label="Share this card" hidden>
       <div class="row" id="native-share-row" hidden><button id="share-image">Share image</button></div>
-      <p>Download the PNG, then attach it to your post.</p>
-      <div class="row">
-        <a href="https://www.linkedin.com/feed/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-        <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Facebook</a>
-        <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a>
-      </div>
+      <p>Download the PNG and attach it to a new post. Your local deck stays on this device.</p>
     </div>
     <div class="control-footer">
       <p class="keyboard-hint">Use ← and → to move.</p>
@@ -978,7 +1008,7 @@ $("start-demo").addEventListener("click", () => {
 });
 document.addEventListener("keydown", event => {
   if (event.altKey || event.metaKey || event.ctrlKey || event.repeat) return;
-  if (event.target instanceof HTMLInputElement) return;
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
     show(index + (event.key === "ArrowLeft" ? -1 : 1));
@@ -1222,7 +1252,7 @@ function personalizePublicStory(cards, facts) {
 // model nor a shared URL can set display text, GitHub queries or metric values.
 function numericCardFacts(cards) {
   return cards.flatMap(card => {
-    if (card.layout === "share" || card.layout === "quiz") return [];
+    if (card.layout === "share" || card.layout === "quiz" || card.id === "ai-credits") return [];
     const values = card.bins ?? card.items?.map(pair => pair[1]) ?? [card.value];
     return values.length && values.every(Number.isSafeInteger) ? [{id: card.id, values}] : [];
   });
@@ -1274,6 +1304,7 @@ async function choosePublicCut(model, cards, signal, progress) {
   }
 }
 
+const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?authored[- ]by|assisted[- ]by|generated-by|ai-assisted-by|ai assistance|ai tools? used):[ \\t]*(\\*\\*)?\\[?(github copilot|copilot|claude( code)?|openai codex|codex|chatgpt|cursor( agent)?|gemini( cli)?|google gemini|devin|qwen( code)?|grok|aider|windsurf|amazon q|codeium|opencode|openai chatgpt|gpt-[0-9.]+)(\\[bot\\])?([ \\t]+(opus|sonnet|haiku|pro|flash))?([ \\t]+[0-9.]+)?\\]?([ \\t]*<[^<>]+>|\\([^)]*\\))?[.!*]*$|co-authored-by:[^<>]*<(noreply@anthropic\\.com|cursoragent@cursor\\.com|copilot@github\\.com)>$|((this |the )?(pr|pull request|commit|code|description|patch) (was |is )?)?(generated|written|created|drafted|implemented|co-authored|assisted) (with|by|using) (the help of )?\\[?((github copilot|copilot|claude( code)?|openai codex|codex|chatgpt|cursor( agent)?|gemini( cli)?|google gemini|devin|qwen( code)?|grok|aider|windsurf|amazon q|codeium|opencode|openai chatgpt|gpt-[0-9.]+)|ai)(\\b|$))", 'i');
 "use strict";
 (() => {
   const shell = document.querySelector(".web-demo");
@@ -1284,7 +1315,10 @@ async function choosePublicCut(model, cards, signal, progress) {
   const shareInput = $("public-link");
   const linkStatus = $("link-status");
   const actions = $("public-actions");
-  const social = $("social-links");
+  const composer = $("composer");
+  const draft = $("post-text");
+  const postStatus = $("post-status");
+  const preview = $("post-preview");
   // Keep one set of controls. On phones the intro is hidden during playback.
   const wide = matchMedia("(min-width: 760px)");
   function placeActions() {
@@ -1420,8 +1454,34 @@ async function choosePublicCut(model, cards, signal, progress) {
     bluesky: (url, text) => `https://bsky.app/intent/compose?text=${text}%0A${url}`,
     mastodon: (url, text) => `https://share.joinmastodon.org/#text=${text}%0A${url}`
   };
+  function refreshDraft() {
+    const url = encodeURIComponent(shareInput.value);
+    const text = encodeURIComponent(draft.value.trim());
+    for (const [network, compose] of Object.entries(destinations)) {
+      $("share-" + network).href = compose(url, text);
+    }
+    postStatus.textContent = "";
+  }
+
+  async function copyCaption() {
+    const value = draft.value.trim();
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      postStatus.textContent = "Caption copied. Paste it into your post.";
+    } catch {
+      draft.select();
+      postStatus.textContent = "Copy the selected caption and paste it into your post.";
+    }
+  }
+
+  draft.addEventListener("input", refreshDraft);
+  $("copy-caption").addEventListener("click", copyCaption);
   for (const network of Object.keys(destinations)) {
     $("share-" + network).addEventListener("click", () => {
+      // Keep the anchor's native user gesture. Waiting for the clipboard
+      // before opening a tab can trigger the browser's popup blocker.
+      if (network === "linkedin" || network === "facebook") void copyCaption();
       const fields = {...playback(), network};
       capture("share link clicked", fields);
       capture("share link result", {...fields, outcome: "social"});
@@ -1433,15 +1493,21 @@ async function choosePublicCut(model, cards, signal, progress) {
     shareInput.hidden = true;
     linkStatus.textContent = "";
     shareInput.value = link.href;
-    social.hidden = !["https:", "http:"].includes(link.protocol);
-    if (social.hidden) return;
-    const url = encodeURIComponent(link.href);
+    composer.hidden = !["https:", "http:"].includes(link.protocol);
+    if (composer.hidden) return;
+    preview.href = link.href;
+    preview.querySelector("small").textContent = link.host;
+    preview.querySelector("img").src = new URL("social-preview.png", link).href;
+    refreshDraft();
+  }
+
+  function initialCaption(rec) {
     const finale = rec.cards.at(-1);
-    const caption = finale.title === `${rec.year} in diff` ? "" : `“${finale.title}” · `;
-    const text = encodeURIComponent(`${caption}${rec.year} on GitHub. What does your Year-End Diff say about you?`);
-    for (const [network, compose] of Object.entries(destinations)) {
-      $("share-" + network).href = compose(url, text);
-    }
+    const hook = finale.title === `${rec.year} in diff`
+      ? "A year of pull requests, one card at a time."
+      : `${finale.quip} Year-End Diff calls that “${finale.title}.”`;
+    return `${hook}
+What’s your ${rec.year} GitHub story?`;
   }
 
   class LookupError extends Error {
@@ -1598,7 +1664,60 @@ async function choosePublicCut(model, cards, signal, progress) {
     return null;
   }
 
-  function makeStory({profile, year, opened, pullCount, mergedCount, partial}) {
+  function hasCredit(value) {
+    if (typeof value !== "string") return false;
+    let fence = "";
+    for (const raw of value.replace(/<!--[\s\S]*?(?:-->|$)/g, "").split("\n")) {
+      if (/^(?:    |\t)/.test(raw)) continue;
+      const line = raw.trim();
+      if (fence) {
+        if (line.startsWith(fence)) fence = "";
+      } else if (/^(```|~~~)/.test(line)) {
+        fence = line.slice(0, 3);
+      } else if (creditLine.test(line)) return true;
+    }
+    return false;
+  }
+
+  function creditCard(pulls, commits, login, year) {
+    const seen = new Set();
+    const counts = [0, 0, 0];
+    const scanned = [0, 0, 0];
+    function check(key, kind, value, author, date) {
+      if (!key || seen.has(key) || typeof value !== "string" ||
+          typeof author !== "string" || author.toLowerCase() !== login.toLowerCase() || new Date(date).getUTCFullYear() !== year) return;
+      seen.add(key);
+      scanned[kind]++;
+      if (hasCredit(value)) counts[kind]++;
+    }
+    for (const pr of pulls) {
+      check(pr?.id, 0, pr?.body, pr?.user?.login, pr?.created_at);
+    }
+    for (const item of commits) {
+      if (!Array.isArray(item?.parents)) continue;
+      const kind = item.parents.length > 1 ? 1 : 2;
+      check(item?.sha, kind, item?.commit?.message, item?.author?.login, item?.commit?.author?.date);
+    }
+    if (!counts.some(Boolean)) return null;
+    const labels = ["PR descriptions", "Merge commits", "Other commits"];
+    return {
+      id: "ai-credits", layout: "list", title: "AI in the credits", theme: 1, motif: 11,
+      items: labels.flatMap((name, i) => scanned[i] ? [[name, `${counts[i]} of ${scanned[i]}`]] : []),
+      unit: "Explicit AI credits in a public sample",
+      quip: "Credits can be left out. They can’t tell us how much code AI wrote."
+    };
+  }
+
+  // Best effort. A slow or rate-limited commit lookup must never block the PR deck.
+  async function publicCommits(login, period, signal) {
+    const params = new URLSearchParams({q: `author:${login} author-date:${period}`,
+      sort: "author-date", order: "desc", per_page: String(storySampleSize)});
+    const timeout = AbortSignal.timeout(3000);
+    const data = await github("/search/commits?" + params, AbortSignal.any([signal, timeout]));
+    return Array.isArray(data?.items) ? data.items : [];
+  }
+
+  function makeStory({profile, year, opened, pullCount, mergedCount, partial, commits}) {
     const sample = pullCount === null ? [] : opened?.items ?? [];
     const allOpenings = pullCount === sample.length;
     const {ranked, outside, months, comeback} = pullHighlights(sample, profile.login, year);
@@ -1647,6 +1766,8 @@ async function choosePublicCut(model, cards, signal, progress) {
     });
     // The signed-in beta has its own restricted card vocabulary.
     if (deck.betaPublicURL) return cards;
+    const credits = creditCard(sample, commits, profile.login, year);
+    if (credits) cards.splice(-1, 0, credits);
     const variety = publicStoryVariety(sample, profile.login, year);
     cards.splice(cards.length - 1, 0, ...variety.cards);
     return personalizePublicStory(cards, {...variety.facts, ranked, outside, months, allOpenings, partial});
@@ -1660,9 +1781,10 @@ async function choosePublicCut(model, cards, signal, progress) {
         "Enter a personal GitHub username to make a card.");
     }
     const period = `${year}-01-01..${year}-12-31`;
-    const [opened, merged] = await Promise.allSettled([
+    const [opened, merged, commits] = await Promise.allSettled([
       searchPulls(`is:pr author:${canonical} created:${period}`, storySampleSize, signal),
-      searchPulls(`is:pr is:merged author:${canonical} merged:${period}`, 1, signal)
+      searchPulls(`is:pr is:merged author:${canonical} merged:${period}`, 1, signal),
+      deck.betaPublicURL ? [] : publicCommits(canonical, period, signal)
     ]);
     const pullCount = searchTotal(opened.value);
     const mergedCount = searchTotal(merged.value);
@@ -1675,7 +1797,7 @@ async function choosePublicCut(model, cards, signal, progress) {
     const duetItems = [opened.value, merged.value].flatMap(value => Array.isArray(value?.items) ? value.items : []);
     return {
       login: canonical, year, partial,
-      cards: makeStory({profile, year, opened: opened.value, pullCount, mergedCount, partial}),
+      cards: makeStory({profile, year, opened: opened.value, pullCount, mergedCount, partial, commits: commits.value ?? []}),
       duetPulls: reviewPaths(duetItems, canonical, duetSampleSize)
     };
   }
@@ -1712,6 +1834,7 @@ async function choosePublicCut(model, cards, signal, progress) {
     $("source").textContent = "Sample data";
     formStatus.textContent = "";
     if (publicRecap) {
+      draft.value = "";
       publicRecap = null;
       answers.clear();
       setStory(highlights, 0);
@@ -1720,6 +1843,7 @@ async function choosePublicCut(model, cards, signal, progress) {
 
   function showPublic(rec, shared, partner, curated = false) {
     publicRecap = rec;
+    draft.value = initialCaption(rec);
     entry = shared ? "shared" : "created";
     requestedDuet = partner ?? "";
     shell.classList.add("showing-public");
