@@ -57,6 +57,7 @@
   #stage:has(.static-deck) { aspect-ratio: auto; min-height: 300px; }
   .static-deck { padding: 24px; }
   .static-deck h2 { font-size: 1.05rem; }
+  .static-deck a { color: var(--card-accent); }
   .static-deck pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
   #stage > svg { display: block; inline-size: 100%; height: auto; }
   #stage [data-quiz-art] { visibility: hidden; }
@@ -114,6 +115,10 @@
   .intro-actions { margin-top: 24px; gap: 16px; }
   .intro-actions button { min-height: 46px; padding-inline: 1.24rem; }
   .intro-actions a { color: var(--ink); font-size: .86rem; text-underline-offset: .25em; }
+  .copilot-option { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e8ddff29; }
+  .copilot-option a { color: var(--ink); font-size: .88rem; text-underline-offset: .25em; }
+  .web-intro .copilot-option p, #copilot-status { margin: 5px 0 0; font-size: .83rem; }
+  #copilot-status { margin-top: 12px; max-inline-size: 48ch; }
   #public-form { max-inline-size: 460px; margin-top: 24px; }
   .public-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .public-field > label { grid-column: 1 / -1; color: var(--muted); font-size: .86rem; }
@@ -125,9 +130,10 @@
   #public-status { margin: 8px 0 0; font-size: .87rem; max-inline-size: none; }
   #public-status:empty { display: none; }
   #public-actions { margin-block: 13px 9px; }
-  #public-details, #public-duet-status { margin: 8px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+  #public-details, #public-duet-status, #remix-status { margin: 8px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
   #public-duet-status:empty { margin: 0; }
-  #public-duet { margin-top: 8px; }
+  .recap-options { margin-top: 8px; }
+  #remix-status:empty { display: none; }
   #public-link { margin-block: 9px; }
   #public-result-heading { overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: no-preference) {
@@ -137,7 +143,12 @@
       to { opacity: 1; transform: translateY(0); }
     }
   }
-  .loading-shared .deck-player { visibility: hidden; }
+  .loading-shared .deck-player { position: relative; }
+  .loading-shared .deck-player > * { visibility: hidden; }
+  .loading-shared .deck-player::before {
+    content: "Loading your recap…"; display: grid; place-items: center; position: absolute; inset: 0 0 auto;
+    aspect-ratio: 4 / 5; border-radius: 24px; background: #292040; color: var(--card-accent);
+  }
   .deck-player:focus-visible { outline: 2px solid var(--card-accent); outline-offset: 6px; }
   [hidden] { display: none !important; }
   @media (min-width: 760px) {
@@ -169,7 +180,7 @@
   <aside class="web-intro">
     <div id="public-entry">
       <h1>A year of<br>changes.</h1>
-      <p>See what you shipped this year. Play and share your recap using public GitHub activity.</p>
+      <p>Which repo got a second act? What day did you open the most PRs? Find the stories in your public GitHub activity.</p>
       <form id="public-form" hidden>
         <div class="public-field">
           <label for="github-username">GitHub username</label>
@@ -179,87 +190,31 @@
         </div>
         <p id="public-status" role="status"></p>
       </form>
+
       <div class="row intro-actions">
         <button id="start-demo" hidden>Start demo</button>
         <a href="https://github.com/NimbleEngineer21/year-in-diff">View on GitHub</a>
       </div>
     </div>
+    <div id="copilot-entry" hidden>
+      <h1>A year of<br>changes.</h1>
+      <p>Copilot picks the highlights and writes the captions. Your recap uses public GitHub activity and your Copilot subscription.</p>
+      <div class="row intro-actions">
+        <a id="copilot-sign-in" href="/auth/github" hidden>Sign in with GitHub</a>
+        <button class="primary" id="copilot-generate" type="button" hidden>Generate with Copilot</button>
+        <a id="copilot-public" rel="noreferrer">Use the public recap</a>
+      </div>
+      <p id="copilot-status" role="status">Checking GitHub sign-in…</p>
+    </div>
     <div id="public-result-intro" hidden>
       <h1 id="public-result-heading">A year in<br>diff.</h1>
-      <p>A snapshot of the pull requests you opened, what merged, and where your work reached.</p>
+      <p id="public-result-copy">Step through the cards or jump to your share card.</p>
     </div>
   </aside>
   <section class="deck-player" aria-label="Recap deck" id="deck-player" tabindex="-1">
   <div id="progress" aria-hidden="true" hidden></div>
   <div class="story">
-    <div id="stage"><article class="static-deck"><h1>2026 in Diff</h1><p>Open this HTML file in a browser for the full deck and PNG export.</p><section><h2>2026 in Diff</h2><pre>Your engineering year in review
-For the changes that made it out of the draft.</pre></section><section><h2>The year in numbers</h2><pre>Pull requests opened                   107  ######
-Reviews given                           71  ####
-Commits                                427  ######################
-Tickets completed                       61  ###
-Docs pages                              31  ##
-Small changes add up fast.</pre></section><section><h2>A second set of eyes</h2><pre>PRs opened · 55 in personal repos, 52 in org repos
-Another human                           44  ######################
-Automation only                         21  ##########
-Self-review only                        21  ##########
-No recorded review                      21  ##########</pre></section><section><h2>Back in the rotation</h2><pre>100
-Days between your visible contributions to riya/map-room
-Some tabs are worth reopening.</pre></section><section><h2>Straight to the default branch</h2><pre>11
-Recorded direct pushes in the repositories checked
-Sometimes the shortest route wins.</pre></section><section><h2>Most visited repositories</h2><pre>riya/paper-kite                        201  ######################
-studio/north-star                      188  #####################
-riya/violet-api                        171  ###################
-community/relay                         44  #####
-riya/map-room                            1  
-Some tabs never really closed.</pre></section><section><h2>Your repositories</h2><pre>Quiet means prior-year work and no visible work this year
-Created                                  1  ######################
-Archived                                 1  ######################
-Quiet since last year                    1  ######################</pre></section><section><h2>Beyond your personal repos</h2><pre>Repositories                             2  
-PRs, reviews, and commits              232  ######################
-Licensed public repositories             1  </pre></section><section><h2>New in your recorded org work</h2><pre>1
-Present in this year’s fetched code activity and absent from the prior-year data</pre></section><section><h2>Your PR percentile</h2><pre>83rd
-Among active members in the selected organization</pre></section><section><h2>When you hit commit</h2><pre>Local hour of authored commits
-00     1  #
-01     0  
-02     0  
-03     0  
-04     0  
-05     0  
-06     0  
-07     0  
-08     0  
-09    40  #########################
-10    39  ########################
-11    30  ###################
-12    43  ###########################
-13    36  #######################
-14    34  #####################
-15    31  ###################
-16    39  ########################
-17    30  ###################
-18    30  ###################
-19    39  ########################
-20    35  ######################
-21     0  
-22     0  
-23     0  </pre></section><section><h2>How many repositories did you work in?</h2><pre>1. 5
-2. 7
-3. 10</pre></section><section><h2>A year in three lines</h2><pre>Blue light on the keys
-Small changes find their places
-Morning starts again
-One last change before you close the laptop.</pre></section><section><h2>Changing lanes</h2><pre>Q1: riya/paper-kite
-Q2: riya/violet-api
-Q3: studio/north-star
-Q4: riya/paper-kite</pre></section><section><h2>Review duet</h2><pre>Your busiest two-way review exchange
-You reviewed                            31  #############
-They reviewed yours                     54  ######################
-A good back-and-forth beats a solo.</pre></section><section><h2>Moving to done</h2><pre>61
-Tickets completed</pre></section><section><h2>One change at a time</h2><pre>427
-Authored commits</pre></section><section><h2>2026 in Diff</h2><pre>PRs opened: 107
-Reviews given: 71
-Commits: 427
-Tickets done: 61
-Pages: 31</pre></section></article></div>
+    <div id="stage"><article class="static-deck"><h2>Open your recap in a browser</h2><p>Year-End Diff needs JavaScript to load public GitHub activity. Open the link in your browser with JavaScript enabled.</p><p>Viewing a file preview? <a href="https://nimbleengineer21.github.io/year-in-diff/" rel="noreferrer">Open Year-End Diff</a> and enter your GitHub username.</p></article></div>
     <fieldset id="quiz" aria-label="Quiz answers" hidden><legend class="sr-only">Choose an answer</legend></fieldset>
   </div>
   <div id="deck-controls" hidden>
@@ -286,7 +241,11 @@ Pages: 31</pre></section></article></div>
       </div>
       <input id="public-link" class="public-input" readonly aria-label="Public card link" hidden>
       <p id="public-details"></p>
-      <button id="public-duet" type="button" hidden>Find a review duet</button>
+      <div class="row recap-options">
+        <button id="public-duet" type="button" hidden>Find a review duet</button>
+        <button id="remix" type="button" aria-describedby="remix-status" hidden>Remix with local AI</button>
+      </div>
+      <p id="remix-status" role="status"></p>
       <p id="public-duet-status" role="status"></p>
     </div>
     <div class="row exports">
@@ -542,7 +501,9 @@ function renderCard() {
     ? [card.title, `@${publicRecap.login}, ${publicRecap.year}`,
         card.value == null ? card.unit : `${card.value} ${card.unit}`,
         ...(card.items ?? []).map(([name, value]) => `${name} ${value}`),
-        ...(card.bins ?? []).map((value, month) => value ? `Month ${month + 1} had ${value} openings` : "").filter(Boolean)]
+        ...(card.bins ?? []).map((value, i) => value
+          ? `${card.bins.length === 24 ? "Hour " + i : "Month " + (i + 1)} had ${value} openings` : ""),
+        card.quip]
         .filter(Boolean).join(". ")
     : card.title;
   stage.replaceChildren();
@@ -551,7 +512,8 @@ function renderCard() {
   background(root, card, base, color, accent);
   const X = 92, WIDTH = 896;
   if (publicRecap && card.layout === "share") {
-    heading(root, card.title, X, 277, WIDTH, 88, 2, {weight: 780});
+    const titleEnd = heading(root, card.title, X, 277, WIDTH, 88, 2, {weight: 780});
+    if (card.quip) label(root, card.quip, X, titleEnd + 75, WIDTH, 39, {italic: true, weight: 550, fill: accent});
     const [[heroLabel, heroNumber], ...supporting] = card.items;
     const display = value => typeof value === "number" ? decimal.format(value) : value;
     label(root, display(heroNumber), X, 680, WIDTH, 256, {fill: accent, weight: 800});
@@ -848,6 +810,7 @@ $("replay").addEventListener("click", () => {
   $("deck-player").focus();
 });
 $("replay-public").addEventListener("click", () => {
+  answers.clear();
   show(0);
   $("deck-player").focus();
 });
@@ -873,6 +836,282 @@ setStory(highlights, 0);
 </script>
 <script>
 "use strict";
+
+// Only use timestamps from the public PR sample. A PR opening says nothing
+// about when the author was coding, who reviewed it, or when it shipped.
+function publicStoryVariety(items, login, year) {
+  const days = new Map();
+  const weekdays = Array(7).fill(0);
+  const hours = Array(24).fill(0);
+  const seen = new Set();
+  let sampleSize = 0;
+  let quickestMergeSeconds = -1;
+
+  function timestamp(value) {
+    // Avoid interpreting dates in the viewer's local time zone.
+    if (typeof value !== "string" || !/T\d{2}:\d{2}:\d{2}(?:\.000)?Z$/.test(value)) return null;
+    const date = new Date(value);
+    if (date.getUTCFullYear() !== year || date.toISOString().slice(0, 19) !== value.slice(0, 19)) return null;
+    return date;
+  }
+
+  for (const item of items) {
+    const opened = timestamp(item?.created_at);
+    if (!opened || (item.user?.login && String(item.user.login).toLowerCase() !== login.toLowerCase())) continue;
+    if (item.id != null) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+    }
+    sampleSize++;
+    weekdays[opened.getUTCDay()]++;
+    hours[opened.getUTCHours()]++;
+    const day = Math.floor(opened.getTime() / 86400000);
+    days.set(day, (days.get(day) ?? 0) + 1);
+    const merged = timestamp(item.pull_request?.merged_at);
+    if (merged && merged >= opened) {
+      const seconds = (merged - opened) / 1000;
+      if (quickestMergeSeconds < 0 || seconds < quickestMergeSeconds) quickestMergeSeconds = seconds;
+    }
+  }
+
+  const dates = [...days.keys()].sort((a, b) => a - b);
+  let streak = 0;
+  let run = 0;
+  let busiestDay;
+  for (const [i, day] of dates.entries()) {
+    run = i > 0 && day === dates[i - 1] + 1 ? run + 1 : 1;
+    streak = Math.max(streak, run);
+    if (days.get(day) >= (days.get(busiestDay) ?? 0)) busiestDay = day;
+  }
+  const burst = days.get(busiestDay) ?? 0;
+  const weekend = weekdays[0] + weekdays[6];
+  function uniquePeak(bins) {
+    const max = Math.max(...bins);
+    const index = bins.indexOf(max);
+    return index === bins.lastIndexOf(max) ? index : -1;
+  }
+  const peakWeekday = uniquePeak(weekdays);
+  const peakHour = uniquePeak(hours);
+  const facts = {sampleSize, streak, burst, weekend, peakWeekday, peakHour, quickestMergeSeconds};
+  const cards = [];
+  const dateLabel = day => new Date(day * 86400000).toLocaleDateString("en-US", {
+    timeZone: "UTC", month: "short", day: "numeric"
+  });
+
+  if (quickestMergeSeconds >= 0 && quickestMergeSeconds <= 3600) {
+    cards.push({id: "quick-merge", layout: "metric", title: "Blink and it’s merged",
+      value: quickestMergeSeconds,
+      unit: `${quickestMergeSeconds === 1 ? "Second" : "Seconds"} from opening to merge on a sampled public PR`,
+      quip: "Somewhere, a progress bar feels left out.", theme: 5, motif: 14});
+  }
+  if (streak >= 3) {
+    cards.push({id: "streak", layout: "metric", title: "The daily diff", value: streak,
+      unit: "Consecutive days with a sampled public PR opening (UTC)",
+      quip: "Your calendar has a contribution graph of its own.", theme: 2, motif: 12});
+  }
+  if (sampleSize >= 4 && dates.length > 1 && peakWeekday !== -1) {
+    const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const choices = [...weekdays.keys()].sort((a, b) => weekdays[b] - weekdays[a])
+      .slice(0, 4).map(day => names[day]).sort();
+    cards.push({id: "weekday-quiz", layout: "quiz", title: "Your busiest PR day?",
+      options: choices, answer: choices.indexOf(names[peakWeekday]),
+      quip: `${weekdays[peakWeekday]} of ${sampleSize} sampled public PRs opened on this day of the week (UTC).`,
+      theme: 0, motif: 13});
+  }
+  if (burst >= 3) {
+    cards.push({id: "burst", layout: "metric", title: "One more tiny change", value: burst,
+      unit: `Sampled public PRs you opened on ${dateLabel(busiestDay)} (UTC)`,
+      quip: "The “New pull request” button remembers you.", theme: 1, motif: 9});
+  }
+  if (weekend >= 2 && weekend * 3 >= sampleSize) {
+    cards.push({id: "weekend", layout: "metric", title: "Weekend edition", value: weekend,
+      unit: `Of ${sampleSize} sampled public PRs opened on Saturday or Sunday (UTC)`,
+      quip: "The diff missed your out-of-office reply.", theme: 4, motif: 11});
+  }
+  if (sampleSize >= 4) {
+    cards.push({id: "hours", layout: "hist", title: "Your PR clock", bins: hours,
+      unit: `Hour opened for ${sampleSize} sampled public PRs (UTC)`,
+      quip: peakHour === -1 ? "Even the clock couldn’t pick a favorite." :
+        `The hour starting at ${String(peakHour).padStart(2, "0")}:00 UTC took the lead.`,
+      theme: 3, motif: 15});
+  }
+  if (sampleSize && sampleSize <= 2 && !cards.length) {
+    cards.push({id: "timestamp", layout: "metric", title: "A moment in diff",
+      value: dateLabel(dates.at(-1)), unit: "Latest sampled public PR opening (UTC)",
+      quip: "One little square on the calendar. A whole diff behind it.", theme: 4, motif: 10});
+  }
+
+  // Favor unusual moments over generic distributions and keep the recap short.
+  return {cards: cards.slice(0, 3), facts};
+}
+
+"use strict";
+
+// Give the opener and the share card the same story. A sample can establish
+// that something happened, but not that it happened exclusively or most often.
+function personalizePublicStory(cards, facts) {
+  const {ranked, outside, months, allOpenings} = facts;
+  const story = cards.map(card => ({...card}));
+  const byID = new Map(story.map(card => [card.id, card]));
+  const opened = byID.get("opened");
+  const merged = byID.get("merged");
+  const repos = byID.get("repos");
+  const calendar = byID.get("months");
+  const comeback = byID.get("comeback");
+  const profile = byID.get("public-repos");
+  const finale = byID.get("public");
+  const streak = byID.get("streak");
+  const quick = byID.get("quick-merge");
+  const burst = byID.get("burst");
+  const weekend = byID.get("weekend");
+  const activeMonths = months.filter(Boolean).length;
+  const peak = Math.max(...months);
+  const peakMonth = ["January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"][months.indexOf(peak)];
+  const allDates = allOpenings && months.reduce((sum, n) => sum + n, 0) === opened?.value;
+  const homeBase = allOpenings && opened?.value >= 4 && ranked.length === 1 && ranked[0][1] === opened.value;
+
+  // Openings and merges are independent searches. A merge can belong to
+  // last year's PR, so never present their ratio as a success rate.
+  if (opened) {
+    opened.title = "You hit “Create”";
+    opened.quip = opened.value === 1 ? "Some stories fit in a single pull request." :
+      opened.value >= 100 ? "At this point, “Create pull request” deserves a keyboard shortcut." :
+      "The hardest part? Naming the branch.";
+  }
+  if (merged) {
+    merged.quip = merged.value === 1 ? "One purple badge. Very satisfying." :
+      "That little purple badge never gets old.";
+  }
+  if (repos) {
+    repos.title = homeBase ? "Your home repo" : "Your PR map";
+    if (homeBase) repos.quip = "Your terminal could probably type that path by itself.";
+    else if (outside >= 5) repos.quip = "Your pull requests could use a passport.";
+    else if (outside >= 2) repos.quip = `You opened PRs in at least ${outside} repos owned by other accounts.`;
+    else if (outside === 1) repos.quip = "Your diff made it beyond your own namespace.";
+    else repos.quip = ranked.length > 1 ? "How many terminal tabs did this take?" : "Every diff needs a home.";
+  }
+  if (calendar) {
+    const peaks = months.filter(n => n === peak).length;
+    calendar.quip = activeMonths === 12 ? "A public PR in every month. All twelve of them." :
+      peaks === 1 ? `${peakMonth} takes the lead with ${peak} openings on this chart.` :
+      `${peaks} months tied for first. We’ll need a bigger podium.`;
+  }
+  if (comeback) {
+    comeback.quip = "The rare “I’ll circle back” that actually happened.";
+  }
+  if (profile) {
+    profile.quip = "Public pull requests tell just one part of the story.";
+  }
+
+  // Use only hooks that have a supporting card in this deck. Preserve the
+  // original share title on sparse profiles instead of assigning a persona.
+  let opener = opened ?? merged ?? profile;
+  function lead(card, title, quip) {
+    opener = card;
+    finale.title = title;
+    finale.quip = quip;
+  }
+  if (comeback) {
+    lead(comeback, "The Comeback Kid", `${comeback.value} days between observed PRs in one repo.`);
+  } else if (calendar && activeMonths === 12) {
+    lead(calendar, "The Regular", "You opened a PR every month of the year (UTC).");
+  } else if (streak && (!quick || quick.value >= 60 || streak.value >= 7)) {
+    lead(streak, "On a Roll", `You opened PRs on ${streak.value} consecutive days (UTC).`);
+  } else if (quick) {
+    const time = quick.value === 1 ? "1 second" : `${quick.value} seconds`;
+    lead(quick, "The Speedrunner", `One public PR merged in ${time}.`);
+  } else if (burst) {
+    lead(burst, "The Serial Opener", `You opened ${burst.value} PRs in a single day (UTC).`);
+  } else if (repos && outside >= 5) {
+    lead(repos, "The Frequent Flyer", `PRs in at least ${outside} repos owned by other accounts.`);
+  } else if (repos && homeBase) {
+    lead(repos, "The Resident", `All ${opened.value} public PRs opened in the same repo.`);
+  } else if (weekend) {
+    lead(weekend, "The Weekend Edition", `At least ${weekend.value} PRs opened on weekends (UTC).`);
+  } else if (calendar && allDates && peak >= 3 && peak * 2 > opened.value) {
+    lead(calendar, `The ${peakMonth} Rush`, `${peak} of ${opened.value} PRs opened in ${peakMonth} (UTC).`);
+  } else if (opened?.value >= 100) {
+    lead(opened, "The Century Club", "A hundred public PRs was just the entry fee.");
+  } else if (facts.partial) {
+    finale.quip = "A few pages are missing from this yearbook.";
+  } else if (opener && !profile) {
+    finale.quip = "Put this one in the README.";
+  }
+
+  // Prefer the positive merge count over a zero when all openings predate
+  // the reporting period. Keep the original labels and values together.
+  if (merged && finale.items[0]?.[1] === 0 && finale.items[1]?.[1] === merged.value) {
+    finale.items = [finale.items[1], finale.items[0], ...finale.items.slice(2)];
+  }
+  const early = [opener, opened, repos, byID.get("weekday-quiz")];
+  const late = [calendar, byID.get("hours"), merged, finale];
+  function position(card) {
+    if (early.includes(card)) return early.indexOf(card);
+    if (late.includes(card)) return early.length + 1 + late.indexOf(card);
+    return early.length;
+  }
+  return story.sort((a, b) => position(a) - position(b));
+}
+
+"use strict";
+
+// Only card IDs and numeric observations cross the model boundary. Neither the
+// model nor a shared URL can set display text, GitHub queries or metric values.
+function numericCardFacts(cards) {
+  return cards.flatMap(card => {
+    if (card.layout === "share" || card.layout === "quiz") return [];
+    const values = card.bins ?? card.items?.map(pair => pair[1]) ?? [card.value];
+    return values.length && values.every(Number.isSafeInteger) ? [{id: card.id, values}] : [];
+  });
+}
+
+function publicCut(cards, picks) {
+  if (!Array.isArray(picks) || picks.length !== 3 || new Set(picks).size !== 3) return null;
+  const eligible = numericCardFacts(cards);
+  if (eligible.length < 4 || !picks.every(id => eligible.some(card => card.id === id))) return null;
+  const selected = picks.map(id => cards.find(card => card.id === id));
+  return [...selected, cards.at(-1)];
+}
+
+const remixOptions = {
+  expectedInputs: [{type: "text", languages: ["en"]}],
+  expectedOutputs: [{type: "text", languages: ["en"]}]
+};
+
+async function choosePublicCut(model, cards, signal, progress) {
+  const candidates = numericCardFacts(cards);
+  const session = await model.create({
+    ...remixOptions, signal,
+    monitor(monitor) {
+      monitor.addEventListener("downloadprogress", event => {
+        if (!signal.aborted) progress(Math.round(event.loaded * 100));
+      });
+    }
+  });
+  try {
+    signal.throwIfAborted();
+    progress(100);
+    const response = await session.prompt(
+      "Edit a developer’s year into exactly three different cards. Lead with the most surprising pattern, " +
+      "add context, then end on a win. Favor specific stories over raw totals. Use each ID only once. " +
+      "Numbers are public PR counts unless noted. Repos are counts per repository, months and hours are histograms, " +
+      "comeback is days between openings, streak is consecutive days, burst is openings in a day, " +
+      "quick-merge is seconds to merge and weekend counts Saturday and Sunday openings. Times are UTC. " +
+      "Return a JSON array of three distinct IDs in story order. Candidates: " + JSON.stringify(candidates),
+      {signal, responseConstraint: {
+        type: "array", items: {type: "string", enum: candidates.map(card => card.id)}, minItems: 3, maxItems: 3
+      }});
+    signal.throwIfAborted();
+    const picks = JSON.parse(response);
+    if (!publicCut(cards, picks)) throw new Error("Invalid highlight selection");
+    return picks;
+  } finally {
+    session.destroy();
+  }
+}
+
+"use strict";
 (() => {
   const shell = document.querySelector(".web-demo");
   const form = $("public-form");
@@ -882,6 +1121,9 @@ setStory(highlights, 0);
   const shareInput = $("public-link");
   const duetButton = $("public-duet");
   const duetStatus = $("public-duet-status");
+  const remixButton = $("remix");
+  const remixStatus = $("remix-status");
+  let pendingRemix = null;
   const defaultTitle = document.title;
   const sessionCards = new Map();
   const apiRoot = "https://api.github.com";
@@ -890,12 +1132,19 @@ setStory(highlights, 0);
   const duetSampleSize = 4;
   const reviewStates = new Set(["APPROVED", "CHANGES_REQUESTED", "COMMENTED", "DISMISSED"]);
   const posthog = deck.posthog;
-  const collectAnalytics = posthog && location.protocol === "https:" &&
+  const collectAnalytics = posthog && !deck.betaPublicURL && location.protocol === "https:" &&
     navigator.globalPrivacyControl !== true && navigator.doNotTrack !== "1";
   // A random ID lives in memory for this page only, including when a recipient makes a recap.
   const visitID = collectAnalytics ? crypto.randomUUID?.() : null;
-  const publicCardIDs = new Set(["opened", "merged", "repos", "months", "comeback", "public-repos", "review-duet", "public"]);
+  // Only recognize a preselected launch tag. Never send a URL or arbitrary query values.
+  const campaign = visitID && new URLSearchParams(location.search).get("utm_source") === "linkedin"
+    ? {source: "linkedin"} : {};
+  const publicCardIDs = new Set([
+    "opened", "merged", "repos", "months", "comeback", "public-repos", "review-duet", "public",
+    "streak", "burst", "weekend", "weekday-quiz", "hours", "timestamp", "quick-merge"
+  ]);
   const seenCards = new Set();
+  let lastCard;
   let landingSeen = false;
   let entry = "";
   let lastEventAt = 0;
@@ -913,7 +1162,7 @@ setStory(highlights, 0);
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
         api_key: posthog.token, event, distinct_id: visitID, timestamp: new Date(lastEventAt).toISOString(),
-        properties: {$process_person_profile: false, $geoip_disable: true, ...properties}
+        properties: {$process_person_profile: false, $geoip_disable: true, ...campaign, ...properties}
       })
     }).catch(() => {});
   }
@@ -924,12 +1173,43 @@ setStory(highlights, 0);
     capture("recap landing viewed");
   }
 
+  function playback() {
+    return {entry, curation: publicRecap?.curation === "browser" ? "browser" : "standard"};
+  }
+
+  function trackCuration(outcome) {
+    if (["requested", "ready", "cancelled", "failed"].includes(outcome)) {
+      capture("browser curation", {outcome});
+    }
+  }
+
   if (visitID) {
     onPublicCard = (card, position, totalCards) => {
-      if (!publicCardIDs.has(card) || seenCards.has(card)) return;
+      if (!publicCardIDs.has(card) || card === lastCard) return;
+      // Separate revisits preserve first-view funnels and reveal the actual last card.
+      const revisited = seenCards.has(card);
       seenCards.add(card);
-      capture("recap card viewed", {entry, card, position, total_cards: totalCards});
+      lastCard = card;
+      capture(revisited ? "recap card revisited" : "recap card viewed",
+        {...playback(), card, position, total_cards: totalCards, cards_seen: seenCards.size});
     };
+    // Capture the triggering card before the deck's replay handler changes it.
+    $("replay-public").addEventListener("click", () => {
+      if (publicRecap) capture("recap replay clicked", playback());
+    }, true);
+    for (const action of ["download", "copy"]) {
+      $(action).addEventListener("click", () => {
+        if (publicRecap && publicCardIDs.has(cards[index].id)) {
+          capture(`png ${action} clicked`, {...playback(), card: cards[index].id});
+        }
+      });
+    }
+    $("coffee-support")?.querySelector("a")?.addEventListener("click", () => {
+      if (publicRecap) capture("support clicked", playback());
+    });
+    $("public-entry").querySelector(".intro-actions a")?.addEventListener("click", () => {
+      capture("project link clicked");
+    });
   }
 
   function githubLogin(value) {
@@ -937,16 +1217,32 @@ setStory(highlights, 0);
     return /^(?!.*--)[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(login) ? login : "";
   }
 
-  function cardURL(login, year, partner) {
-    const url = new URL(location.href);
+  function cardURL(login, year, partner, cut) {
+    const url = new URL(deck.betaPublicURL ?? location.href);
     url.search = "";
     url.hash = "";
     if (login) {
       url.searchParams.set("u", login.toLowerCase());
       url.searchParams.set("y", String(year));
       if (partner) url.searchParams.set("duet", partner.toLowerCase());
+      if (cut) url.searchParams.set("cut", cut.join("."));
     }
     return url;
+  }
+
+  class LookupError extends Error {
+    constructor(reason, message) {
+      super(message);
+      this.reason = reason;
+    }
+  }
+
+  function failureReason(error, signal) {
+    if (signal.aborted) return "timeout";
+    if (error instanceof LookupError) return error.reason;
+    if (error instanceof TypeError) return "network";
+    if (error instanceof SyntaxError) return "invalid_response";
+    return "unknown";
   }
 
   async function github(path, signal) {
@@ -955,12 +1251,12 @@ setStory(highlights, 0);
       headers: { Accept: "application/vnd.github+json" }
     });
     if (response.status === 404 && path.startsWith("/users/")) {
-      throw new Error("GitHub couldn’t find that profile. Check the username and try again.");
+      throw new LookupError("not_found", "GitHub couldn’t find that profile. Check the username and try again.");
     }
     if (response.status === 403 || response.status === 429) {
-      throw new Error("GitHub is limiting public requests. Wait a little and try again.");
+      throw new LookupError("rate_limit", "GitHub is limiting public requests. Wait a little and try again.");
     }
-    if (!response.ok) throw new Error("GitHub didn’t return public activity. Try again in a moment.");
+    if (!response.ok) throw new LookupError("github", "GitHub didn’t return public activity. Try again in a moment.");
     return response.json();
   }
 
@@ -1032,7 +1328,7 @@ setStory(highlights, 0);
         continue;
       }
       if (!Array.isArray(result.value)) {
-        errors.push(new Error("GitHub didn’t return public review records."));
+        errors.push(new LookupError("invalid_response", "GitHub didn’t return public review records."));
         continue;
       }
       const reviewers = new Map();
@@ -1053,7 +1349,7 @@ setStory(highlights, 0);
   async function sampledReviews(author, reviewer, year, limit, signal) {
     const query = `is:pr author:${author} reviewed-by:${reviewer} created:<=${year}-12-31 updated:>=${year}-01-01`;
     const result = await searchPulls(query, limit, signal);
-    if (!Array.isArray(result?.items)) throw new Error("GitHub didn’t return public pull requests.");
+    if (!Array.isArray(result?.items)) throw new LookupError("invalid_response", "GitHub didn’t return public pull requests.");
     const {counts, errors} = await reviewCounts(reviewPaths(result.items, author, limit), year, signal);
     return {count: counts.get(reviewer.toLowerCase())?.count ?? 0, errors};
   }
@@ -1135,14 +1431,19 @@ setStory(highlights, 0);
       id: "public", layout: "share", items, title: `${year} in diff`, theme: 3, motif: 5,
       unit: partial ? "Available public GitHub results" : "Public activity found by GitHub search"
     });
-    return cards;
+    // The signed-in beta has its own restricted card vocabulary.
+    if (deck.betaPublicURL) return cards;
+    const variety = publicStoryVariety(sample, profile.login, year);
+    cards.splice(cards.length - 1, 0, ...variety.cards);
+    return personalizePublicStory(cards, {...variety.facts, ranked, outside, months, allOpenings, partial});
   }
 
   async function loadPublicRecap(login, year, signal) {
     const profile = await github(`/users/${encodeURIComponent(login)}`, signal);
     const canonical = typeof profile?.login === "string" ? githubLogin(profile.login) : "";
     if (!canonical || profile.type === "Organization") {
-      throw new Error("Enter a personal GitHub username to make a card.");
+      throw new LookupError(profile?.type === "Organization" ? "organization" : "invalid_response",
+        "Enter a personal GitHub username to make a card.");
     }
     const period = `${year}-01-01..${year}-12-31`;
     const [opened, merged] = await Promise.allSettled([
@@ -1153,7 +1454,7 @@ setStory(highlights, 0);
     const mergedCount = searchTotal(merged.value);
     if (pullCount === null && mergedCount === null) {
       const rejection = [opened, merged].find(result => result.status === "rejected");
-      throw rejection?.reason ?? new Error("GitHub didn’t return enough public activity. Try again in a moment.");
+      throw rejection?.reason ?? new LookupError("invalid_response", "GitHub didn’t return enough public activity. Try again in a moment.");
     }
     const partial = pullCount === null || mergedCount === null ||
       Boolean(opened.value?.incomplete_results || merged.value?.incomplete_results);
@@ -1173,6 +1474,9 @@ setStory(highlights, 0);
   }
 
   function showLookup() {
+    pendingRemix?.abort();
+    pendingRemix = null;
+    remixButton.disabled = false;
     pending?.abort();
     pending = null;
     pendingDuet?.abort();
@@ -1200,28 +1504,112 @@ setStory(highlights, 0);
     }
   }
 
-  function showPublic(rec, shared, partner) {
+  function showPublic(rec, shared, partner, curated = false) {
     publicRecap = rec;
     entry = shared ? "shared" : "created";
-    seenCards.clear();
     requestedDuet = partner ?? "";
     shell.classList.add("showing-public");
     $("public-entry").hidden = true;
+    $("copilot-entry").hidden = true;
     $("public-result-intro").hidden = false;
     $("public-actions").hidden = false;
-    shareInput.hidden = true;
-    shareInput.value = cardURL(rec.login, rec.year).href;
-    $("source").textContent = "Public GitHub";
     document.title = `@${rec.login} · ${rec.year} · Year-End Diff`;
     $("public-details").textContent = rec.partial
       ? "GitHub returned partial public results. Some activity may be missing."
       : `@${rec.login} · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`;
-    capture("recap ready", {entry});
-    setStory(rec.cards, shared ? rec.cards.length - 1 : 0);
-    duetButton.hidden = !rec.duetPulls.length && !partner;
+    capture("recap ready", {...playback(), partial: rec.partial});
+    presentRecap(rec, shared, curated);
+    duetButton.hidden = Boolean(deck.betaPublicURL) || !rec.duetPulls.length && !partner;
     if (partner) openDuet(partner);
     if (!shared) player.focus();
   }
+
+  function presentRecap(rec, shared, curated = false) {
+    seenCards.clear();
+    lastCard = undefined;
+    answers.clear();
+    shareInput.hidden = true;
+    shareInput.value = cardURL(rec.login, rec.year, rec.partner, rec.cut).href;
+    $("source").textContent = curated ? "Curated by Copilot" : rec.cut ? "Three highlights" : "Public GitHub";
+    $("public-result-heading").textContent = `${rec.year} in diff.`;
+    $("public-result-copy").textContent = shared
+      ? `Replay @${rec.login}’s ${rec.cut ? "highlights" : "year"} or make your own with a GitHub username.`
+      : rec.cut ? "Your browser picked three highlights. Share this mix or return to the full recap."
+      : "Step through your story. Choose Share card to jump to the finale.";
+    const story = activeDuet ? [...rec.cards.slice(0, -1), activeDuet, rec.cards.at(-1)] : rec.cards;
+    setStory(story, shared ? story.length - 1 : 0);
+    offerRemix(rec);
+  }
+
+  async function offerRemix(rec) {
+    remixStatus.textContent = "";
+    remixButton.hidden = true;
+    if (rec.cut) {
+      remixButton.hidden = false;
+      remixButton.textContent = "Play full recap";
+      return;
+    }
+    if (deck.betaPublicURL || !window.isSecureContext || !window.LanguageModel ||
+        numericCardFacts(rec.cards).length < 4) return;
+    try {
+      const state = await window.LanguageModel.availability(remixOptions);
+      if (rec !== publicRecap || !["available", "downloadable", "downloading"].includes(state)) return;
+      remixButton.hidden = false;
+      remixButton.textContent = state === "downloadable" ? "Download model & remix" : "Remix with local AI";
+      remixStatus.textContent = "Let your browser pick three highlights on this device." +
+        (state === "available" ? "" : " The first model download can take several GB.");
+    } catch {
+      // Browser policy or hardware may prevent on-device AI.
+    }
+  }
+
+  function switchCut(rec, picks) {
+    const original = rec.original ?? rec.cards;
+    const next = picks ? publicCut(original, picks) : original;
+    if (!next) return;
+    publicRecap = {...rec, cards: next, original, cut: picks, curation: picks ? "browser" : "standard"};
+    presentRecap(publicRecap, false);
+    if (location.protocol !== "file:") history.replaceState(null, "", shareInput.value);
+    player.focus();
+  }
+
+  remixButton.addEventListener("click", async () => {
+    if (pendingRemix) {
+      pendingRemix.abort();
+      return;
+    }
+    const rec = publicRecap;
+    if (!rec || pendingDuet) return;
+    if (rec.cut) return switchCut(rec, null);
+    const controller = new AbortController();
+    pendingRemix = controller;
+    duetButton.disabled = true;
+    const retryLabel = remixButton.textContent;
+    remixButton.textContent = "Cancel remix";
+    remixStatus.textContent = "Preparing the model on this device…";
+    trackCuration("requested");
+    const timeout = setTimeout(() => controller.abort(new DOMException("Timed out", "TimeoutError")), 180000);
+    try {
+      const picks = await choosePublicCut(window.LanguageModel, rec.cards, controller.signal, percent => {
+        remixStatus.textContent = percent < 100 ? `Downloading the model… ${percent}%` : "Choosing three highlights…";
+      });
+      if (pendingRemix !== controller) return;
+      trackCuration("ready");
+      switchCut(rec, picks);
+    } catch {
+      if (pendingRemix !== controller) return;
+      const cancelled = controller.signal.reason?.name === "AbortError";
+      trackCuration(cancelled ? "cancelled" : "failed");
+      remixButton.textContent = retryLabel;
+      remixStatus.textContent = cancelled ? "Remix cancelled." : "Local AI couldn’t finish. Your full recap is still here.";
+    } finally {
+      clearTimeout(timeout);
+      if (pendingRemix === controller) {
+        pendingRemix = null;
+        duetButton.disabled = false;
+      }
+    }
+  });
 
   function showDuetStatus(message) {
     duetStatus.textContent = message;
@@ -1236,9 +1624,12 @@ setStory(highlights, 0);
     if (!publicRecap || pendingDuet) return;
     const rec = publicRecap;
     const current = cards[index];
+    const duet = {...playback(), trigger: partner ? "shared" : "manual"};
+    capture("review duet requested", duet);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
     pendingDuet = controller;
+    remixButton.disabled = true;
     duetButton.disabled = true;
     duetButton.setAttribute("aria-busy", "true");
     showDuetStatus("Looking for two-way reviews on sampled public PRs…");
@@ -1246,28 +1637,33 @@ setStory(highlights, 0);
       const result = await findReviewDuet(rec, partner, controller.signal);
       if (pendingDuet !== controller || publicRecap !== rec) return;
       if (!result) {
+        capture("review duet result", {...duet, outcome: "none"});
         showDuetStatus(partner ? `No two-way reviews with @${partner} showed up in the sampled public PRs.` :
           "No two-way reviews showed up in the sampled public PRs.");
         return;
       }
       const teammate = `@${result.partner}`;
+      capture("review duet result", {...duet, outcome: "found"});
       const theme = rec.cards.at(-2)?.theme === 1 ? 2 : 1;
       activeDuet = {
         id: "review-duet", layout: "bars", title: "Review Duet",
         items: [[`You reviewed ${teammate}`, result.given], [`${teammate} reviewed yours`, result.received]],
-        unit: "Sampled public PRs with a verified review", theme, motif: 3
+        unit: "Sampled public PRs with a verified review",
+        quip: "A second pair of eyes, both ways.", theme, motif: 3
       };
       const story = [...rec.cards.slice(0, -1), activeDuet, rec.cards.at(-1)];
       const jump = cards[index] === current;
       setStory(story, jump ? story.length - 2 : story.indexOf(cards[index]));
       if (jump && !partner) player.focus();
       duetButton.textContent = "Show review duet";
-      const url = cardURL(rec.login, rec.year, result.partner);
+      rec.partner = result.partner;
+      const url = cardURL(rec.login, rec.year, result.partner, rec.cut);
       shareInput.value = url.href;
       if (location.protocol !== "file:") history.replaceState(null, "", url);
       showDuetStatus(jump ? "" : `Review Duet with ${teammate} is ready.`);
     } catch (error) {
       if (pendingDuet !== controller || publicRecap !== rec) return;
+      capture("review duet result", {...duet, outcome: "failed", reason: failureReason(error, controller.signal)});
       showDuetStatus(controller.signal.aborted ? "GitHub took too long to verify the duet. Try again." :
         error instanceof TypeError || error instanceof SyntaxError
           ? "Couldn’t verify the public reviews. Try again in a moment."
@@ -1276,13 +1672,14 @@ setStory(highlights, 0);
       clearTimeout(timeout);
       if (pendingDuet === controller) {
         pendingDuet = null;
+        remixButton.disabled = false;
         duetButton.disabled = false;
         duetButton.removeAttribute("aria-busy");
       }
     }
   }
 
-  async function openPublic(login, year, shared, partner) {
+  async function openPublic(login, year, shared, partner, picks) {
     pending?.abort();
     capture("recap requested", {entry: shared ? "shared" : "created"});
     const controller = new AbortController();
@@ -1300,14 +1697,17 @@ setStory(highlights, 0);
         if (sessionCards.size >= 10) sessionCards.delete(sessionCards.keys().next().value);
         sessionCards.set(key, {rec, until: Date.now() + 5 * 60 * 1000});
       }
-      const url = cardURL(rec.login, rec.year);
+      const cutCards = publicCut(rec.cards, picks);
+      const current = cutCards ? {...rec, original: rec.cards, cards: cutCards, cut: picks, curation: "browser"} : {...rec};
+      const url = cardURL(rec.login, rec.year, null, current.cut);
       if (location.protocol !== "file:" && url.href !== location.href) {
         if (shared) history.replaceState(null, "", url);
         else history.pushState(null, "", url);
       }
-      showPublic(rec, shared, partner);
+      showPublic(current, shared, partner);
     } catch (error) {
       if (pending !== controller) return;
+      capture("recap failed", {entry: shared ? "shared" : "created", reason: failureReason(error, controller.signal)});
       formStatus.textContent = controller.signal.aborted ? "GitHub took too long to reply. Try again." :
         error instanceof TypeError || error instanceof SyntaxError
           ? "Couldn’t reach GitHub. Check your connection and try again."
@@ -1334,7 +1734,11 @@ setStory(highlights, 0);
   });
 
   $("make-yours").addEventListener("click", () => {
-    capture("make yours clicked", {entry});
+    if (deck.betaPublicURL) {
+      location.assign(cardURL());
+      return;
+    }
+    capture("make yours clicked", playback());
     if (location.protocol !== "file:") history.pushState(null, "", cardURL());
     showLookup();
     trackLanding();
@@ -1349,16 +1753,20 @@ setStory(highlights, 0);
       $("status").textContent = "Open the hosted page to share a link, or download the PNG here.";
       return;
     }
-    capture("share link clicked", {entry});
+    const share = playback();
+    capture("share link clicked", share);
     const url = shareInput.value;
     try {
       if (navigator.share && navigator.canShare?.({url})) {
         await navigator.share({url, title: document.title});
+        capture("share link result", {...share, outcome: "native"});
       } else {
         await navigator.clipboard.writeText(url);
+        capture("share link result", {...share, outcome: "copied"});
         $("status").textContent = "Link copied.";
       }
     } catch (error) {
+      capture("share link result", {...share, outcome: error.name === "AbortError" ? "cancelled" : "manual"});
       if (error.name === "AbortError") return;
       shareInput.hidden = false;
       shareInput.focus();
@@ -1382,7 +1790,83 @@ setStory(highlights, 0);
       trackLanding();
       return;
     }
-    openPublic(login, year, true, partner.toLowerCase() === login.toLowerCase() ? "" : partner);
+    const cut = params.get("cut");
+    openPublic(login, year, true, partner.toLowerCase() === login.toLowerCase() ? "" : partner,
+      cut && cut.length <= 64 ? cut.split(".") : null);
+  }
+
+  async function openCopilotBeta() {
+    $("public-entry").hidden = true;
+    $("copilot-entry").hidden = false;
+    const signIn = $("copilot-sign-in");
+    const generate = $("copilot-generate");
+    const status = $("copilot-status");
+    const publicLink = $("copilot-public");
+    publicLink.href = cardURL();
+    let viewer;
+    try {
+      const response = await fetch("/api/viewer", {cache: "no-store", signal: AbortSignal.timeout(8000)});
+      if (!response.ok) throw new Error("Sign-in check failed");
+      viewer = await response.json();
+    } catch {
+      status.textContent = "The Copilot beta is unavailable. You can still make a public recap.";
+      return;
+    }
+    if (!viewer.login) {
+      signIn.hidden = !viewer.enabled;
+      status.textContent = !viewer.enabled ? "GitHub sign-in isn’t available yet. You can still make a public recap." :
+        new URLSearchParams(location.search).has("auth")
+        ? "GitHub sign-in didn’t finish. Try again or make a public recap." : "";
+      return;
+    }
+    const login = githubLogin(viewer.login);
+    if (!login) return;
+    publicLink.href = cardURL(login, deck.year);
+    status.textContent = `Signed in as @${login}.`;
+    generate.hidden = false;
+    generate.addEventListener("click", async () => {
+      generate.disabled = true;
+      status.textContent = "Reading public activity from GitHub…";
+      let rec;
+      try {
+        rec = await loadPublicRecap(login, deck.year, AbortSignal.timeout(12000));
+      } catch {
+        status.textContent = "GitHub didn’t return a recap. Try again or open the public recap.";
+        generate.disabled = false;
+        return;
+      }
+      const candidates = numericCardFacts(rec.cards);
+      if (!candidates.length) {
+        status.textContent = "There isn’t enough public activity for Copilot to curate. You can still open the public recap.";
+        return;
+      }
+      status.textContent = "Copilot is choosing your highlights…";
+      try {
+        const response = await fetch("/api/curate", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({cards: candidates}), signal: AbortSignal.timeout(65000)
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          status.textContent = result.message;
+          if (response.status === 429) generate.disabled = false;
+          else signIn.hidden = false;
+          return;
+        }
+        const originals = new Map(rec.cards.map(card => [card.id, card]));
+        rec.cards = result.cards.map(({id, caption}) => ({...originals.get(id), quip: caption}));
+        rec.cards.push(originals.get("public"));
+        showPublic(rec, false, undefined, true);
+      } catch {
+        status.textContent = "Copilot didn’t finish creating this recap. Sign in again or use the public recap.";
+        signIn.hidden = false;
+      }
+    });
+  }
+
+  if (deck.betaPublicURL) {
+    openCopilotBeta();
+    return;
   }
 
   form.hidden = false;
