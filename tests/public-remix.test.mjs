@@ -102,7 +102,11 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   await page.evaluate(() => {
     window.stall = false;
     window.slowSetup = true;
-    window.picks = ["months", "repos", "merged"];
+    window.picks = [
+      {id: "months", caption: "Even the calendar asked for a code review."},
+      {id: "repos", caption: "Visit https://bad.example"},
+      {id: "merged", caption: "Ranked #1 in the world!"}
+    ];
   });
   await remix.click();
   await page.clock.fastForward(4 * 60_000);
@@ -111,11 +115,16 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   await page.getByRole("button", {name: "Play full recap"}).waitFor();
   assert.equal(await page.locator("#counter").textContent(), "1 / 4");
   await page.getByRole("img", {name: /rhythm/}).waitFor();
+  assert.equal(await page.locator("#source").textContent(), "On-device AI");
+  assert.match(await page.locator("#stage svg").getAttribute("aria-label"), /calendar asked/);
+  assert.doesNotMatch(await page.evaluate(() => JSON.stringify(publicRecap.cards)), /bad.example|Ranked/);
+  assert.doesNotMatch(await page.evaluate(() => JSON.stringify(publicRecap.original)), /calendar asked/);
   await page.locator("#share-public").click();
   const result = await page.evaluate(() => ({
     copied, requests, events, prompts, destroyed, created
   }));
   assert.equal(result.copied, cut);
+  assert.doesNotMatch(JSON.stringify(result.events), /calendar asked|bad.example|Ranked/);
   assert.equal(await page.locator("#post-text").inputValue(), "Preserve my edits");
   const facebookLink = async () => new URL(await page.locator("#share-facebook").getAttribute("href")).searchParams.get("u");
   assert.equal(await facebookLink(), cut);
@@ -127,6 +136,7 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   assert.ok(result.events.some(e => e.event === "browser curation" && e.properties.outcome === "ready"));
   await page.goto(cut);
   await badge.waitFor();
+  assert.doesNotMatch(await page.evaluate(() => JSON.stringify(publicRecap.cards)), /calendar asked/);
   await page.locator("#replay-public").click();
   await page.getByRole("img", {name: /rhythm/}).waitFor();
   assert.equal(await page.locator("#counter").textContent(), "1 / 4");
@@ -135,6 +145,36 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   assert.equal(await facebookLink(), full);
   assert.equal(await page.locator("#counter").getAttribute("data-total"), count);
   assert.ok(await remix.isHidden());
+  // The manual path works with no browser model and no signed-in app.
+  await page.locator("#manual-copilot").click();
+  const prompt = await page.locator("#handoff-prompt").inputValue();
+  assert.match(prompt, /Candidates: .*"months"/);
+  assert.doesNotMatch(prompt, /skywalker|private-label|https?:/i);
+  assert.equal(await page.locator("#open-chat").getAttribute("href"), "https://github.com/copilot");
+  await page.locator("#open-chat").evaluate(a => a.addEventListener("click", e => e.preventDefault()));
+  await page.locator("#open-chat").click();
+  assert.equal(await page.evaluate(() => window.copied), prompt);
+  const reply = page.locator("#handoff-reply");
+  await reply.fill('[{"id":"months","caption":"hi"}]');
+  await page.locator("#apply-picks").click();
+  await page.getByText(/Paste the full JSON/).waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator("#manual-copilot").click();
+  assert.equal(await reply.inputValue(), "");
+  const choices = [
+    {id: "months", caption: "The calendar wants a raise."},
+    {id: "repos", caption: "<script>bad</script>"},
+    {id: "merged", caption: "A whole 9000 new PRs!"}
+  ];
+  await reply.fill("```json\n" + JSON.stringify(choices) + "\n```");
+  await page.locator("#apply-picks").click();
+  assert.equal(page.url(), cut);
+  assert.equal(await page.locator("#source").textContent(), "Imported picks");
+  assert.match(await page.locator("#stage svg").getAttribute("aria-label"), /wants a raise/);
+  assert.doesNotMatch(await page.evaluate(() => JSON.stringify(publicRecap.cards)), /<script>|9000 new/);
+  assert.doesNotMatch(await page.evaluate(() => JSON.stringify(events)), /wants a raise|skywalker|private-label|9000 new|Candidates:/i);
+  await remix.click();
+  assert.equal(page.url(), full);
   await page.goto(full + "&cut=public.fake.merged");
   await page.locator("#replay-public").waitFor();
   assert.equal(page.url(), full);

@@ -46,16 +46,19 @@ Build the public page from the source checkout.
 
 ```sh
 go -C skills/year-in-diff run . web-demo --output ../../dist/index.html --ko-fi nimbleengineer21
+node scripts/build-share-previews.mjs dist
 ```
 
 GitHub Pages serves the root of the `gh-pages` branch. Update that branch with
-the generated `index.html` and `social-preview.png`. Keep `.nojekyll` and preserve
+the generated `index.html`, `share/` and `social-preview.png`. Keep `.nojekyll` and preserve
 the `CNAME` file GitHub creates when a custom domain is configured. Use the
 synthetic build for this branch and keep personal deck exports local.
 
 Slack and Discord read the preview title and image from the page's HTML head.
-The static image is shared by all recap links. The personalized recap loads in
-the browser when someone opens the link.
+The optional Playwright build creates static artwork by story and enables
+matching links after generation. The root page keeps its generic image.
+No usernames or personal data go into the generated pages. Readers are
+redirected to the player with their share query intact.
 
 `--ko-fi` adds a plain link below the final public recap card. For a fork,
 replace the username with the one in your public Ko-fi URL or omit the flag.

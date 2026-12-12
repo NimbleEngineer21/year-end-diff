@@ -1,7 +1,8 @@
 "use strict";
 
 // Only card IDs and numeric observations cross the model boundary. Neither the
-// model nor a shared URL can set display text, GitHub queries or metric values.
+// model nor a shared URL can set GitHub queries, metric values or the finale.
+// Optional captions live only in the current tab and its exported PNGs.
 function numericCardFacts(cards) {
   return cards.flatMap(card => {
     if (card.layout === "share" || card.layout === "quiz" || card.id === "ai-credits") return [];
@@ -16,6 +17,47 @@ function publicCut(cards, picks) {
   if (eligible.length < 4 || !picks.every(id => eligible.some(card => card.id === id))) return null;
   const selected = picks.map(id => cards.find(card => card.id === id));
   return [...selected, cards.at(-1)];
+}
+
+function localEdit(cards, choices) {
+  if (!Array.isArray(choices)) return null;
+  const picks = choices.map(choice => typeof choice === "string" ? choice : choice?.id);
+  const highlights = publicCut(cards, picks);
+  if (!highlights) return null;
+  const used = new Set();
+  let captioned = false;
+  for (const [i, choice] of choices.entries()) {
+    const line = typeof choice?.caption === "string" ? choice.caption.trim() : "";
+    // Preserve original copy on empty, repetitive or unsuitable model output.
+    if (!line || line.length > 86 || used.has(line.toLowerCase()) ||
+        /[\p{N}\p{C}<>@#\/]|https?:|www\.|\b(?:percent|fastest|slowest|best|worst|always|never|everyone|nobody|first|last|ranked|most|least)\b/iu.test(line)) continue;
+    used.add(line.toLowerCase());
+    highlights[i] = {...highlights[i], quip: line};
+    captioned = true;
+  }
+  return {picks, highlights, captioned};
+}
+
+function editPrompt(candidates) {
+  return "Edit a developer’s public GitHub year into three different cards. Lead with a surprise, add context, end on a win. " +
+    "Write a witty one-line caption under ten words for each, like a kind teammate. " +
+    "For example, ‘Even the loading spinner felt left out.’ No numbers, usernames, links, rankings, AI claims or invented facts. " +
+    "Values are PR counts. Repos counts by repo, months and hours are histograms in UTC. " +
+    "Comeback is days between PRs, streak is consecutive days, burst is PRs opened in a day, " +
+    "quick-merge is seconds to merge and weekend counts Saturday and Sunday openings. " +
+    "Reply only with a JSON array of exactly three objects, each with a distinct candidate id and a caption in English. " +
+    'Object format: {"id":"candidate-id","caption":"your one-liner"}. Candidates: ' + JSON.stringify(candidates);
+}
+
+function readEdit(cards, reply) {
+  if (reply.length > 4096) return null;
+  try {
+    const choices = JSON.parse(reply.trim().replace(/^`{3}(?:json)?\s*([\s\S]*?)\s*`{3}$/i, "$1"));
+    if (!Array.isArray(choices) || !choices.every(c => typeof c?.id === "string" && typeof c.caption === "string")) return null;
+    return localEdit(cards, choices);
+  } catch {
+    return null;
+  }
 }
 
 const remixOptions = {
@@ -37,20 +79,18 @@ async function choosePublicCut(model, cards, signal, progress) {
   try {
     signal.throwIfAborted();
     progress(100);
-    const response = await session.prompt(
-      "Edit a developer’s year into exactly three different cards. Lead with the most surprising pattern, " +
-      "add context, then end on a win. Favor specific stories over raw totals. Use each ID only once. " +
-      "Numbers are public PR counts unless noted. Repos are counts per repository, months and hours are histograms, " +
-      "comeback is days between openings, streak is consecutive days, burst is openings in a day, " +
-      "quick-merge is seconds to merge and weekend counts Saturday and Sunday openings. Times are UTC. " +
-      "Return a JSON array of three distinct IDs in story order. Candidates: " + JSON.stringify(candidates),
+    const response = await session.prompt(editPrompt(candidates),
       {signal, responseConstraint: {
-        type: "array", items: {type: "string", enum: candidates.map(card => card.id)}, minItems: 3, maxItems: 3
+        type: "array", minItems: 3, maxItems: 3,
+        items: {type: "object", properties: {
+          id: {type: "string", enum: candidates.map(card => card.id)},
+          caption: {type: "string", maxLength: 86}
+        }, required: ["id", "caption"], additionalProperties: false}
       }});
     signal.throwIfAborted();
-    const picks = JSON.parse(response);
-    if (!publicCut(cards, picks)) throw new Error("Invalid highlight selection");
-    return picks;
+    const edit = localEdit(cards, JSON.parse(response));
+    if (!edit) throw new Error("Invalid highlight selection");
+    return edit;
   } finally {
     session.destroy();
   }

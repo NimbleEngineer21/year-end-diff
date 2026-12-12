@@ -27,6 +27,9 @@ var publicVarietyScript string
 //go:embed assets/public-story.js
 var publicStoryScript string
 
+//go:embed assets/public-preview.js
+var publicPreviewScript string
+
 //go:embed assets/public-remix.js
 var publicRemixScript string
 
@@ -371,7 +374,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 		fallback = `<article class="static-deck"><h2>Open your recap in a browser</h2>` +
 			`<p>Year-End Diff needs JavaScript to load public GitHub activity. Open the link in your browser with JavaScript enabled.</p>` +
 			`<p>Viewing a file preview? <a href="https://nimbleengineer21.github.io/year-in-diff/" rel="noreferrer">Open Year-End Diff</a> and enter your GitHub username.</p></article>`
-		publicScript = strings.Join([]string{"<script>", publicVarietyScript, publicStoryScript,
+		publicScript = strings.Join([]string{"<script>", publicVarietyScript, publicStoryScript, publicPreviewScript,
 			publicRemixScript, "const creditLine = new RegExp(" + strconv.Quote(creditPattern) + ", 'i');", publicRecapScript, "</script>"}, "\n")
 		previewTags = socialPreviewTags
 		shareLinks = socialLinks

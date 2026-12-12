@@ -62,3 +62,19 @@ THE SOFTWARE.
         <p id="post-help">LinkedIn and Facebook open with the link. We’ll copy your caption for you to paste. Other apps open with your draft.</p>
         <p id="post-status" role="status"></p>
       </section>
+      <dialog id="handoff" aria-labelledby="handoff-title">
+        <h2 id="handoff-title">Remix with Copilot</h2>
+        <p>Use your own GitHub Copilot chat to pick three highlights and write captions. The prompt includes card IDs and numeric observations only. GitHub sees what you paste, subject to your plan and settings.</p>
+        <a id="open-chat" href="https://github.com/copilot" target="_blank" rel="noopener noreferrer">1. Copy prompt &amp; open Copilot ↗</a>
+        <p id="copy-result" role="status"></p>
+        <details><summary>Review prompt</summary>
+          <textarea class="public-input" id="handoff-prompt" aria-label="Copilot prompt" readonly rows="5"></textarea>
+        </details>
+        <label for="handoff-reply">2. Paste Copilot’s JSON reply here</label>
+        <textarea class="public-input" id="handoff-reply" rows="4" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="Paste the three picks from chat…"></textarea>
+        <p id="reply-result" role="status"></p>
+        <div class="row">
+          <button id="apply-picks" type="button" class="primary">Play highlights</button>
+          <button id="close-handoff" type="button">Cancel</button>
+        </div>
+      </dialog>

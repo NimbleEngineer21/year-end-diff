@@ -286,6 +286,10 @@ try {
   await submit.click();
   assert.equal(await creatorName.getAttribute("aria-invalid"), "true");
   assert.equal(publicCalls.length, 0);
+  await creatorName.fill("employee_acme");
+  await submit.click();
+  await creator.getByText(/Work account.*local skill/).waitFor();
+  assert.equal(publicCalls.length, 0, "Managed login should stay out of public search");
   await creatorName.fill("missing-user");
   await submit.click();
   await creator.getByText("GitHub couldn’t find that profile.", {exact: false}).waitFor();

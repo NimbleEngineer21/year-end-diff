@@ -23,6 +23,10 @@
   const duetButton = $("public-duet");
   const duetStatus = $("public-duet-status");
   const remixButton = $("remix");
+  const manual = $("manual-copilot");
+  const dialog = $("handoff");
+  const promptField = $("handoff-prompt");
+  const reply = $("handoff-reply");
   const remixStatus = $("remix-status");
   let pendingRemix = null;
   const defaultTitle = document.title;
@@ -75,7 +79,7 @@
   }
 
   function playback() {
-    return {entry, curation: publicRecap?.curation === "browser" ? "browser" : "standard"};
+    return {entry, curation: publicRecap?.curation === "imported" ? "imported" : publicRecap?.curation === "browser" ? "browser" : "standard"};
   }
 
   function trackCuration(outcome) {
@@ -182,7 +186,12 @@
   }
 
   function updateShareLinks(rec) {
-    const link = cardURL(rec.login, rec.year, rec.partner, rec.cut);
+    const canonical = cardURL(rec.login, rec.year, rec.partner, rec.cut);
+    const title = rec.cards.at(-1).title;
+    const slug = document.querySelector('meta[name="yid-story-previews"]') && !deck.betaPublicURL &&
+      Object.hasOwn(storyPreviews, title) && storyPreviews[title][0];
+    const link = slug ? new URL("share/" + slug + "/", canonical) : canonical;
+    link.search = canonical.search;
     shareInput.hidden = true;
     linkStatus.textContent = "";
     shareInput.value = link.href;
@@ -190,7 +199,8 @@
     if (composer.hidden) return;
     preview.href = link.href;
     preview.querySelector("small").textContent = link.host;
-    preview.querySelector("img").src = new URL("social-preview.png", link).href;
+    preview.querySelector("strong").textContent = slug ? title + " · Year-End Diff" : "Year-End Diff";
+    preview.querySelector("img").src = new URL(slug ? "preview.png" : "social-preview.png", deck.betaPublicURL ? location.href : link).href;
     refreshDraft();
   }
 
@@ -224,7 +234,7 @@ What’s your ${rec.year} GitHub story?`;
       headers: { Accept: "application/vnd.github+json" }
     });
     if (response.status === 404 && path.startsWith("/users/")) {
-      throw new LookupError("not_found", "GitHub couldn’t find that profile. Check the username and try again.");
+      throw new LookupError("not_found", "GitHub couldn’t find that profile. A managed work account may be private. Use the local skill with your SSO-authorized GitHub CLI.");
     }
     if (response.status === 403 || response.status === 429) {
       throw new LookupError("rate_limit", "GitHub is limiting public requests. Wait a little and try again.");
@@ -503,6 +513,8 @@ What’s your ${rec.year} GitHub story?`;
   }
 
   function showLookup() {
+    dialog.close();
+    manual.disabled = false;
     pendingRemix?.abort();
     pendingRemix = null;
     remixButton.disabled = false;
@@ -563,14 +575,15 @@ What’s your ${rec.year} GitHub story?`;
     lastCard = undefined;
     answers.clear();
     updateShareLinks(rec);
-    $("source").textContent = curated ? "Curated by Copilot" : rec.cut ? "Three highlights" : "Public GitHub";
+    $("source").textContent = curated ? "Curated by Copilot" : rec.curation === "imported" ? "Imported picks" : rec.captioned ? "On-device AI" :
+      rec.cut ? "Three highlights" : "Public GitHub";
     $("public-result-heading").textContent = `${rec.year} in diff.`;
     if (shared) {
       $("public-result-copy").replaceChildren("Replay ", mention(rec.login),
         `’s ${rec.cut ? "highlights" : "year"} or make your own with a GitHub username.`);
     } else {
       $("public-result-copy").textContent = rec.cut
-        ? "Your browser picked three highlights. Share this mix or return to the full recap."
+        ? "Here are your three highlights. Share this mix or return to the full recap."
         : "Step through your story. Choose Share card to jump to the finale.";
     }
     const story = activeDuet ? [...rec.cards.slice(0, -1), activeDuet, rec.cards.at(-1)] : rec.cards;
@@ -581,9 +594,12 @@ What’s your ${rec.year} GitHub story?`;
   async function offerRemix(rec) {
     remixStatus.textContent = "";
     remixButton.hidden = true;
+    manual.hidden = Boolean(rec.cut || deck.betaPublicURL) || numericCardFacts(rec.cards).length < 4;
     if (rec.cut) {
       remixButton.hidden = false;
       remixButton.textContent = "Play full recap";
+      if (rec.captioned) remixStatus.textContent =
+        "AI captions appear here and in downloaded cards. Shared links replay the picks with the original captions.";
       return;
     }
     if (deck.betaPublicURL || !window.isSecureContext || !window.LanguageModel ||
@@ -593,20 +609,55 @@ What’s your ${rec.year} GitHub story?`;
       if (rec !== publicRecap || !["available", "downloadable", "downloading"].includes(state)) return;
       remixButton.hidden = false;
       remixButton.textContent = state === "downloadable" ? "Download model & remix" : "Remix with local AI";
-      remixStatus.textContent = "Let your browser pick three highlights on this device." +
+      remixStatus.textContent = "Pick three highlights and write playful captions using AI on this device." +
         (state === "available" ? "" : " The first model download can take several GB.");
     } catch {
       // Browser policy or hardware may prevent on-device AI.
     }
   }
 
-  function switchCut(rec, picks) {
+  manual.addEventListener("click", () => {
+    if (!publicRecap || pendingRemix || pendingDuet || manual.hidden) return;
+    setAutoplay(false);
+    promptField.value = editPrompt(numericCardFacts(publicRecap.cards));
+    dialog.showModal();
+  });
+
+  $("open-chat").addEventListener("click", async () => {
+    const rec = publicRecap;
+    try {
+      await navigator.clipboard.writeText(promptField.value);
+      if (dialog.open && rec === publicRecap) $("copy-result").textContent = "Copied. Paste into a new chat, then copy the reply.";
+    } catch {
+      if (!dialog.open || rec !== publicRecap) return;
+      dialog.querySelector("details").open = true;
+      promptField.select();
+      $("copy-result").textContent = "Copy the selected prompt manually, then paste it into chat.";
+    }
+  });
+
+  $("close-handoff").onclick = () => dialog.close();
+  dialog.addEventListener("close", () => {
+    promptField.value = reply.value = $("copy-result").textContent = $("reply-result").textContent = "";
+    dialog.querySelector("details").open = false;
+  });
+  $("apply-picks").onclick = () => {
+    const edit = readEdit(publicRecap.cards, reply.value);
+    if (!edit) {
+      $("reply-result").textContent = "Paste the full JSON array with three different card IDs from this recap and their captions.";
+      reply.focus();
+      return;
+    }
+    dialog.close();
+    switchCut(publicRecap, edit, "imported");
+  };
+
+  function switchCut(rec, edit, source = "browser") {
     const original = rec.original ?? rec.cards;
-    const next = picks ? publicCut(original, picks) : original;
-    if (!next) return;
-    publicRecap = {...rec, cards: next, original, cut: picks, curation: picks ? "browser" : "standard"};
+    publicRecap = {...rec, cards: edit?.highlights ?? original, original, cut: edit?.picks,
+      captioned: edit?.captioned ?? false, curation: edit ? source : "standard"};
     presentRecap(publicRecap, false);
-    if (location.protocol !== "file:") history.replaceState(null, "", shareInput.value);
+    if (location.protocol !== "file:") history.replaceState(null, "", cardURL(publicRecap.login, publicRecap.year, publicRecap.partner, publicRecap.cut));
     player.focus();
   }
 
@@ -620,7 +671,7 @@ What’s your ${rec.year} GitHub story?`;
     if (rec.cut) return switchCut(rec, null);
     const controller = new AbortController();
     pendingRemix = controller;
-    duetButton.disabled = true;
+    manual.disabled = duetButton.disabled = true;
     const retryLabel = remixButton.textContent;
     remixButton.textContent = "Cancel remix";
     remixStatus.textContent = "Preparing the model on this device…";
@@ -631,20 +682,20 @@ What’s your ${rec.year} GitHub story?`;
     let preparing = true;
     let timeout = setTimeout(expire, 15 * 60_000);
     try {
-      const picks = await choosePublicCut(window.LanguageModel, rec.cards, controller.signal, percent => {
+      const edit = await choosePublicCut(window.LanguageModel, rec.cards, controller.signal, percent => {
         if (pendingRemix !== controller) return;
         if (percent === 100) {
           preparing = false;
           clearTimeout(timeout);
           timeout = setTimeout(expire, 60_000);
-          remixStatus.textContent = "Choosing three highlights…";
+          remixStatus.textContent = "Choosing highlights and writing captions…";
         } else {
           remixStatus.textContent = `Downloading the model… ${percent}%`;
         }
       });
       if (pendingRemix !== controller) return;
       trackCuration("ready");
-      switchCut(rec, picks);
+      switchCut(rec, edit);
     } catch {
       if (pendingRemix !== controller) return;
       const cancelled = controller.signal.reason?.name === "AbortError";
@@ -658,7 +709,7 @@ What’s your ${rec.year} GitHub story?`;
       clearTimeout(timeout);
       if (pendingRemix === controller) {
         pendingRemix = null;
-        duetButton.disabled = false;
+        manual.disabled = duetButton.disabled = false;
       }
     }
   });
@@ -682,7 +733,7 @@ What’s your ${rec.year} GitHub story?`;
     const timeout = setTimeout(() => controller.abort(), 10000);
     pendingDuet = controller;
     remixButton.disabled = true;
-    duetButton.disabled = true;
+    manual.disabled = duetButton.disabled = true;
     duetButton.setAttribute("aria-busy", "true");
     showDuetStatus("Looking for two-way reviews on sampled public PRs…");
     try {
@@ -710,7 +761,7 @@ What’s your ${rec.year} GitHub story?`;
       duetButton.textContent = "Show review duet";
       rec.partner = result.partner;
       updateShareLinks(rec);
-      if (location.protocol !== "file:") history.replaceState(null, "", shareInput.value);
+      if (location.protocol !== "file:") history.replaceState(null, "", cardURL(publicRecap.login, publicRecap.year, publicRecap.partner, publicRecap.cut));
       if (jump) showDuetStatus("");
       else showDuetStatus("Review Duet with ", mention(result.partner), " is ready.");
     } catch (error) {
@@ -725,7 +776,7 @@ What’s your ${rec.year} GitHub story?`;
       if (pendingDuet === controller) {
         pendingDuet = null;
         remixButton.disabled = false;
-        duetButton.disabled = false;
+        manual.disabled = duetButton.disabled = false;
         duetButton.removeAttribute("aria-busy");
       }
     }
@@ -777,7 +828,9 @@ What’s your ${rec.year} GitHub story?`;
     event.preventDefault();
     const login = githubLogin(input.value);
     if (!login) {
-      formStatus.textContent = "Enter a GitHub username, such as octocat.";
+      formStatus.textContent = input.value.includes("_") ?
+        "Work account? Use the local skill with your SSO-authorized GitHub CLI. This page can only read public profiles." :
+        "Enter a GitHub username, such as octocat.";
       input.setAttribute("aria-invalid", "true");
       input.focus();
       return;

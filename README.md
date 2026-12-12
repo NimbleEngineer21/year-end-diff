@@ -27,7 +27,7 @@ Under **Start a post**, edit the suggested caption and review the attached
 link. X, Threads, Bluesky and Mastodon receive the caption and link. LinkedIn
 and Facebook receive the link and the app tries to copy your caption for you
 to paste. You review and publish on the destination site. Link previews use
-the same Year-End Diff artwork for everyone. Choose **Download PNG** to
+artwork for the story on your final card when available. Choose **Download PNG** to
 attach your personal card instead. Each `@handle` opens that GitHub profile.
 
 Your activity shapes the opening card, captions and finale. A long gap between
@@ -48,7 +48,10 @@ On supported devices, **Remix with local AI** lets the browser pick and order
 three highlights when there are at least four eligible cards. The browser
 may first offer a large model download. This is optional. The
 [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) receives card IDs
-and numbers only. All text and metrics come from the deck. The shared link
+and numbers only. You can also choose **Remix with Copilot** to review a
+prompt, paste it into GitHub Copilot chat using your own account and bring
+back the JSON reply. Your plan and usage limits apply. Neither flow changes
+measurements. Optional captions appear in this tab and exported PNGs. The shared link
 includes the selected IDs so anyone can replay the mix without a model.
 If a selected card is no longer available, the link opens the full recap.
 
@@ -208,6 +211,13 @@ follow the [summary and selection walkthrough](examples/chatbot-prompt.md).
 Anything you paste or upload goes to that provider. Review the file first,
 follow your organization's rules and keep credentials and raw responses local.
 You can skip chat entirely and play the default deck.
+
+## Work accounts behind SSO
+
+Use the [local work account guide](docs/work-account.md) with the
+[beta bundles](https://github.com/NimbleEngineer21/year-in-diff/releases/tag/v0.2.0-beta.1).
+GitHub Pages can only read public profiles. Use the local skill for your own
+authorized work and keep its files off public sharing services.
 
 ## Make it yours
 
