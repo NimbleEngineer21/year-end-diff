@@ -1,4 +1,4 @@
-# Year in Diff
+# Year-End Diff
 
 **Your engineering year, one card at a time.**
 
@@ -7,45 +7,75 @@ Play it in your browser, revisit it in your terminal, or share a portrait PNG.
 
 [![CI](https://github.com/NimbleEngineer21/year-in-diff/actions/workflows/ci.yml/badge.svg)](https://github.com/NimbleEngineer21/year-in-diff/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-5942d2)](LICENSE)
-[![Go](https://img.shields.io/badge/built%20with-Go-00ADD8)](#try-the-demo)
+[![Go](https://img.shields.io/badge/built%20with-Go-00ADD8)](#run-locally)
 
-<p align="center">
-  <img src="docs/demo.gif" alt="Animated Year in Diff demo with a portrait cover, yearly totals, review activity, a quiz, and the share card" width="420">
-</p>
+[Play a public recap](https://nimbleengineer21.github.io/year-in-diff/) · [Run locally](#run-locally) · [Install the skill](#install-the-skill) · [Use any chat app](#use-any-chat-app)
 
-<p align="center"><em>Made with the built-in synthetic dataset.</em></p>
+**On the web**, enter a GitHub username to see public pull request activity.
+No login, ads or AI subscription required. Share a link to your finale so
+friends can replay it or choose **Make yours**. The link includes your handle.
+The site measures anonymous playback and sharing with PostHog, excluding
+usernames, repository names, URLs and session recordings.
+[Browse the web source](https://github.com/NimbleEngineer21/year-in-diff/tree/feat/public-recap).
 
-## Try the demo
+**On your computer**, use the open-source `year-in-diff` tool with or without
+an agent. The demo, ASCII playback and rendering work offline. Local decks
+have no analytics. Live collection uses your chosen providers and permissions.
 
-1. Download the ZIP for your platform from the [latest release](https://github.com/NimbleEngineer21/year-in-diff/releases/latest). Choose `arm64` for Apple Silicon or ARM64 systems, and `amd64` for Intel or AMD x64 systems.
-2. Extract the ZIP and open a terminal in the folder containing the extracted `year-in-diff` directory.
-3. Run the command for your platform.
+## Run locally
 
-macOS and Linux
+1. Download the [latest platform ZIP](https://github.com/NimbleEngineer21/year-in-diff/releases/latest).
+   Choose `darwin` for macOS, `linux` or `windows`, then `arm64` for Apple
+   Silicon or ARM64, or `amd64` for Intel and AMD x64. The **Source code**
+   archives require a Go build.
+2. Extract the ZIP. Open a terminal in the directory containing the
+   `year-in-diff` folder. If you're installing for an agent, you can
+   [extract directly into its skills directory](#install-the-skill) instead.
+3. Generate the synthetic demo and play it in your terminal.
+
+**macOS or Linux**
 
 ```sh
 ./year-in-diff/bin/year-in-diff demo
+./year-in-diff/bin/year-in-diff play year-in-diff-demo-summary.json
 ```
 
-Windows PowerShell
+**Windows PowerShell**
 
 ```powershell
 .\year-in-diff\bin\year-in-diff.exe demo
+.\year-in-diff\bin\year-in-diff.exe play year-in-diff-demo-summary.json
 ```
 
-Open `year-in-diff-demo.html` from that folder in Finder, File Explorer, or your
-file manager. The demo uses synthetic data and works offline. Use the arrows
-or **Autoplay** to move through the deck. Every card exports at 1080 × 1350
-using **Copy PNG** or **Download PNG**. Choose **Share card** for the aggregate
-recap and links to LinkedIn, Facebook, and Instagram.
+Press **Enter** or **n** for next, **p** for previous, a number to answer a
+quiz, or **q** to quit. Here's a card from the demo.
 
-Use the same executable path with other commands, or add the extracted
-`year-in-diff/bin/` directory to your PATH to run `year-in-diff` from anywhere.
+```text
+The year in numbers
+===================
+Pull requests opened                   107  ######
+Reviews given                           71  ####
+Commits                                427  ######################
+Tickets completed                       61  ###
+Docs pages                              31  ##
+Small changes add up fast.
+```
+
+Open `year-in-diff-demo.txt` in any text editor or `year-in-diff-demo.html`
+in a browser. Use arrows or **Autoplay**, then **Download PNG** to export
+a 1080 × 1350 card. **Share card** opens the aggregate recap.
+
+<details>
+<summary>Preview the synthetic deck</summary>
+
+<img src="docs/demo.gif" alt="Portrait demo with yearly totals, reviews, a quiz and a share card" width="420">
+
+</details>
 
 <details>
 <summary>Verify a download or build from source</summary>
 
-Verify your platform archive with the GitHub CLI. For example:
+Verify your platform archive with the GitHub CLI. This example uses Apple Silicon.
 
 ```sh
 gh attestation verify year-in-diff_darwin_arm64.zip --repo NimbleEngineer21/year-in-diff
@@ -55,115 +85,89 @@ macOS bundles ship without Apple notarization. For a verified archive you
 trust, see [Apple’s Open Anyway instructions](https://support.apple.com/en-us/102445)
 if macOS blocks the executable.
 
-Build a development checkout with `go -C skills/year-in-diff build -o ../../year-in-diff .`.
+From a source checkout, run `go -C skills/year-in-diff build -o ../../year-in-diff .`
+and then `./year-in-diff demo` (use `../../year-in-diff.exe` and
+`.\year-in-diff.exe demo` on Windows). For an agent, copy the
+`skills/year-in-diff` directory into its skills folder and put your built
+executable inside the copied skill's `bin/` directory.
 
 </details>
 
 ## Install the skill
 
-Extract the platform ZIP into your agent’s personal skill directory. The
-archive creates a `year-in-diff/` folder with `SKILL.md` and the platform
-executable in `bin/`. Start a fresh agent session and ask it to show the demo.
+For an agent that can run local commands, extract the **platform ZIP** into
+the directory below. Create the directory if needed. If you already extracted
+it, move the whole `year-in-diff` folder there. The name stays
+`year-in-diff` across agents. On Windows, `~` means your user profile.
 
-| Agent | Extract into |
-| --- | --- |
-| Codex, Gemini CLI, OpenCode | `~/.agents/skills/` |
-| Claude Code | `~/.claude/skills/` |
-| Copilot CLI and VS Code | `~/.copilot/skills/` |
+| Agent | Personal skills directory | GitHub CLI agent name |
+| --- | --- | --- |
+| Codex | `~/.agents/skills/` | `codex` |
+| Cursor | `~/.cursor/skills/` | `cursor` |
+| Grok CLI | `~/.grok/skills/` | `grok` |
+| Gemini CLI | `~/.gemini/skills/` | `gemini-cli` |
+| Qwen Code | `~/.qwen/skills/` | `qwen-code` |
+| Claude Code | `~/.claude/skills/` | `claude-code` |
+| GitHub Copilot CLI | `~/.copilot/skills/` | `github-copilot` |
+| OpenCode | `~/.config/opencode/skills/` | `opencode` |
 
-On macOS or Linux, use `chmod u+x` on the official executable if a skill
-installer copies it without its execute permission.
+For example, in Codex you should have `~/.agents/skills/year-in-diff/SKILL.md`,
+`references/` and `bin/year-in-diff` (or `bin/year-in-diff.exe`) together
+under one `year-in-diff/` folder. On macOS or Linux, if execution fails with
+“permission denied”, run `chmod u+x ~/.agents/skills/year-in-diff/bin/year-in-diff`
+using your agent's path.
 
-The setup commands below use [GitHub CLI to install the skill files](https://cli.github.com/manual/gh_skill_install).
-For this route, put the executable from the platform ZIP on your PATH.
-Each setup uses the same [Agent Skills package](skills/year-in-diff/SKILL.md).
+Start a **fresh session** in a writable project directory and try this.
 
-<details open>
-<summary><strong>Codex and ChatGPT desktop</strong></summary>
+> Use year-in-diff to run the offline demo. Show the first two ASCII cards
+> here in a fixed-width code block, then wait for me to say “next”.
 
-```sh
-gh skill install NimbleEngineer21/year-in-diff year-in-diff --agent codex --scope user
-```
+For a personal deck, try this after [setting up GitHub](#make-it-yours).
 
-In Codex, type `$year-in-diff` and ask to show the demo. In a ChatGPT desktop
-session that can use local skills, look for `@year-in-diff`.
-[Local skill setup](https://learn.chatgpt.com/docs/build-skills).
-
-</details>
-
-<details>
-<summary><strong>Claude Code</strong></summary>
-
-```sh
-gh skill install NimbleEngineer21/year-in-diff year-in-diff --agent claude-code --scope user
-```
-
-Run `/year-in-diff show the demo`. [Claude Code skill setup](https://code.claude.com/docs/en/skills).
-
-</details>
+> Use year-in-diff for my 2026 GitHub activity only. Skip the raw response
+> cache. Pick the highlights, show one ASCII card at a time and save the HTML.
 
 <details>
-<summary><strong>Gemini CLI</strong></summary>
+<summary>Install the extracted bundle using GitHub CLI instead</summary>
+
+From the folder containing the extracted `year-in-diff` directory, run
+[gh skill install](https://cli.github.com/manual/gh_skill_install). Replace
+`codex` with the name in the last column above.
 
 ```sh
-gh skill install NimbleEngineer21/year-in-diff year-in-diff --agent gemini-cli --scope user
+gh skill install ./year-in-diff year-in-diff --from-local --scope user --agent codex
 ```
 
-Run `/skills list` and ask Gemini to show the Year in Diff demo. Gemini can
-also install directly with
-`gemini skills install https://github.com/NimbleEngineer21/year-in-diff.git --path skills/year-in-diff`.
-[Gemini CLI skill setup](https://geminicli.com/docs/cli/skills/).
+Check the executable permission as described above. Installing directly from
+the GitHub source repository gives you [the skill instructions](skills/year-in-diff/SKILL.md)
+and source. You still need the platform executable in `bin/` or on your PATH.
 
 </details>
 
-<details>
-<summary><strong>GitHub Copilot CLI and VS Code</strong></summary>
+## Use any chat app
 
-```sh
-gh skill install NimbleEngineer21/year-in-diff year-in-diff --agent github-copilot --scope user
-```
-
-Ask Copilot to show the Year in Diff demo. In VS Code, select the Copilot
-harness and find the skill in **Chat: Open Customizations**.
-[Copilot skill setup](https://docs.github.com/en/copilot/concepts/customizations/agent-skills) · [VS Code skill setup](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference).
-
-</details>
-
-<details>
-<summary><strong>OpenCode</strong></summary>
-
-```sh
-gh skill install NimbleEngineer21/year-in-diff year-in-diff --agent opencode --scope user
-```
-
-Ask OpenCode to load `year-in-diff` and show the demo. [OpenCode skill setup](https://opencode.ai/docs/skills/).
-
-</details>
-
-### ChatGPT or Claude chat
-
-Run `year-in-diff demo --summary-only` for synthetic data, or
-`year-in-diff live --summary-only` for your recap. Paste the output JSON into
-the chat with the [selection prompt](examples/chatbot-prompt.md). Save the
-returned selection and render it with the local executable. Your provider
-credentials stay on your machine.
-
-Workspace skill uploads can use the repository's instruction folder to guide
-selection. The source archive contains instructions and source code, while the
-platform release bundle provides the executable for local use.
-[ChatGPT workspace skills](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) · [Claude custom skills](https://support.claude.com/en/articles/12512180-use-skills-in-claude).
+If your desktop app or bot can't run local skills, generate the deck locally.
+For ASCII playback, open the generated `.txt` or paste approved cards into
+chat and ask it to display one at a time in plain text. For AI curation,
+follow the [summary and selection walkthrough](examples/chatbot-prompt.md).
+Anything you paste or upload goes to that provider. Review the file first,
+follow your organization's rules and keep credentials and raw responses local.
+You can skip chat entirely and play the default deck.
 
 ## Make it yours
 
-Create a deck from whichever sources you use. GitHub code, Jira Cloud, Linear,
-GitHub Issues, Confluence Cloud, and Notion are all optional. A GitHub CLI login
-can supply GitHub credentials. See [source setup](skills/year-in-diff/references/setup.md)
-for the other providers.
+Use the executable path from [Run locally](#run-locally) in place of
+`year-in-diff` below, or add its `bin/` directory to PATH. For GitHub, sign in
+locally with `gh auth login` if needed. Pick your year and run these commands.
 
 ```sh
-year-in-diff preflight
-year-in-diff live --year 2026
+year-in-diff preflight --sources github
+year-in-diff live --year 2026 --sources github --no-cache
 ```
+
+Use the printed summary path with `year-in-diff play PATH_TO_SUMMARY` to replay.
+For Jira Cloud, Linear, GitHub Issues, Confluence Cloud or Notion, see
+[source setup](skills/year-in-diff/references/setup.md).
 
 The deck adapts to the data it finds. Browse the [card catalog](skills/year-in-diff/references/cards.md)
 for examples ranging from a review duet to work on other owners' repositories.
