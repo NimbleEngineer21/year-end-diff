@@ -51,6 +51,8 @@
   .static-deck a { color: var(--card-accent); }
   .static-deck pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
   #stage > svg { display: block; inline-size: 100%; height: auto; }
+  #stage .github-profile { cursor: pointer; }
+  #stage .github-profile:is(:hover, :focus-visible) text { text-decoration: underline; }
   #stage [data-quiz-art] { visibility: hidden; }
   #quiz { position: absolute; inset: 34.5% 8.52% auto; display: grid; gap: max(5px, 1.7cqw); border: 0;
     margin: 0; padding: 0; min-width: 0; }
@@ -181,7 +183,7 @@
         </div>
         <p id="public-status" role="status"></p>
       </form>
-      @@COPILOT_LINK@@
+@@COPILOT_LINK@@
       <div class="row intro-actions">
         <button id="start-demo" hidden>Start demo</button>
         <a href="https://github.com/NimbleEngineer21/year-in-diff">View on GitHub</a>
@@ -473,7 +475,12 @@ function background(root, card, base, color, accent) {
   svg(root, "rect", {width: W, height: H, fill: "url(#field)"});
   svg(root, "rect", {width: W, height: H, fill: "url(#glow)"});
   motif(root, card.motif, accent);
-  label(root, publicRecap ? `@${publicRecap.login}` : "+ / −", 92, 122, publicRecap ? 896 : 180, 42,
+  const profile = publicRecap ? svg(root, "a", {
+    class: "github-profile", href: `https://github.com/${encodeURIComponent(publicRecap.login)}`,
+    target: "_blank", rel: "noopener noreferrer",
+    "aria-label": `Open @${publicRecap.login} on GitHub in a new tab`
+  }) : root;
+  label(profile, publicRecap ? `@${publicRecap.login}` : "+ / −", 92, 122, publicRecap ? 896 : 180, 42,
         {mono: true, fill: accent, weight: 800});
   label(root, publicRecap ? "Year-End Diff · Public GitHub" : deck.mode === "demo" ? "Year-End Diff · Demo data" : "Year-End Diff",
         92, 1256, 540, 27, {fill: INK, weight: 650});
@@ -780,7 +787,7 @@ $("copy").addEventListener("click", async () => {
 $("prev").addEventListener("click", () => show(index - 1));
 $("next").addEventListener("click", () => show(index + 1));
 stage.addEventListener("click", event => {
-  if (!stage.hasAttribute("data-navigable")) return;
+  if (event.target.closest("a") || !stage.hasAttribute("data-navigable")) return;
   const {left, width} = stage.getBoundingClientRect();
   show(index + (event.clientX - left < width * .25 ? -1 : 1));
 });

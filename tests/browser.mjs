@@ -171,6 +171,7 @@ try {
   assert.equal(await site.title(), "Year-End Diff");
   assert.ok(await site.getByRole("heading", { name: "A year of changes." }).isVisible());
   const siteStage = site.locator("#stage");
+  assert.equal(await siteStage.locator("a").count(), 0);
   await site.getByRole("button", { name: "Start demo" }).click();
   assert.equal(await site.locator("#deck-player:focus").count(), 1);
   await site.keyboard.press("ArrowRight");
@@ -306,6 +307,16 @@ try {
   assert.ok(await hero.getByText("@NimbleEngineer21", {exact: true}).isVisible());
   assert.ok(await hero.getByText("131", {exact: true}).isVisible());
   assert.equal(await creator.locator("#counter").textContent(), "1 / 6");
+  const profile = publicStage.getByRole("link", {name: /Open @NimbleEngineer21 on GitHub/});
+  assert.equal(await profile.getAttribute("href"), "https://github.com/NimbleEngineer21");
+  assert.equal(await profile.getAttribute("target"), "_blank");
+  assert.equal(await profile.getAttribute("rel"), "noopener noreferrer");
+  await profile.hover();
+  assert.equal(await profile.locator("text").evaluate(el => getComputedStyle(el).textDecorationLine), "underline");
+  // Suppress the external navigation while testing the deck's normal click handler.
+  await profile.evaluate(el => el.addEventListener("click", event => event.preventDefault(), {once: true}));
+  await profile.click();
+  assert.equal(await creator.locator("#counter").textContent(), "1 / 6");
   assert.equal(await coffee.isVisible(), false);
   for (const title of ["You hit “Create”", "Your PR map", "The rhythm of your year", "Across the finish line"]) {
     await creator.getByRole("button", {name: "Next card"}).click();
@@ -319,6 +330,7 @@ try {
   await publicStage.getByRole("img", {name: "The Comeback Kid"}).waitFor();
   assert.ok(await publicStage.getByText("Public PRs merged", {exact: true}).isVisible());
   assert.equal(await creator.locator("#counter").textContent(), "6 / 6");
+  assert.equal(await profile.getAttribute("href"), "https://github.com/NimbleEngineer21");
   assert.ok(await coffee.isVisible());
   assert.equal(await coffee.getAttribute("href"), "https://ko-fi.com/fixture-support");
   const creatorShareEvent = creator.waitForResponse(response => response.url() === analyticsURL &&
