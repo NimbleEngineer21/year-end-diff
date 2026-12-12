@@ -138,15 +138,7 @@ try {
   assert.ok(!(await sharing.isVisible()), "Sharing destinations belong on the share card");
   await page.getByRole("button", { name: "Share card", exact: true }).click();
   await sharing.waitFor({ state: "visible" });
-  for (const [label, href] of Object.entries({
-    LinkedIn: "https://www.linkedin.com/feed/",
-    Facebook: "https://www.facebook.com/",
-    Instagram: "https://www.instagram.com/"
-  })) {
-    const link = sharing.getByRole("link", { name: label, exact: true });
-    assert.equal(await link.getAttribute("href"), href);
-    assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
-  }
+  assert.equal(await sharing.locator("a").count(), 0, "Local files must not link to generic social feeds");
   await sharing.getByRole("button", { name: "Share image" }).click();
   await page.waitForFunction(() => Boolean(window.shareTestResult));
   const shared = await page.evaluate(() => window.shareTestResult);
@@ -251,6 +243,7 @@ try {
         return route.fulfill({json: {login: "NimbleEngineer21", type: "User"}});
       }
       if (url.pathname === "/users/octocat") return route.fulfill({json: {login: "octocat", type: "User"}});
+      if (url.pathname === "/search/commits") return route.fulfill({status: 429, json: {}});
       if (url.pathname === "/search/issues") {
         const query = url.searchParams.get("q");
         if (query.includes("is:merged ")) {

@@ -29,6 +29,7 @@ test("an optional local edit can be replayed without AI and cannot change the fa
         return Response.json({});
       }
       window.requests.push(url);
+      if (new URL(url).pathname === "/search/commits") return Response.json({items: []});
       if (url.endsWith("/users/skywalker")) return Response.json({login: "Skywalker", type: "User"});
       const q = new URL(url).searchParams.get("q");
       if (q.includes("is:merged")) return Response.json({items: [{}], total_count: 7});
@@ -96,6 +97,7 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   await remix.click();
   await page.getByRole("button", {name: "Cancel remix"}).click();
   await page.getByText("Remix cancelled.").waitFor();
+  await page.locator("#post-text").fill("Preserve my edits");
   await page.clock.install();
   await page.evaluate(() => {
     window.stall = false;
@@ -114,9 +116,10 @@ test("an optional local edit can be replayed without AI and cannot change the fa
     copied, requests, events, prompts, destroyed, created
   }));
   assert.equal(result.copied, cut);
+  assert.equal(await page.locator("#post-text").inputValue(), "Preserve my edits");
   const facebookLink = async () => new URL(await page.locator("#share-facebook").getAttribute("href")).searchParams.get("u");
   assert.equal(await facebookLink(), cut);
-  assert.equal(result.requests.length, 3);
+  assert.equal(result.requests.length, 4);
   assert.equal(result.created, 3);
   assert.equal(result.destroyed, 3);
   assert.doesNotMatch(JSON.stringify([result.prompts, result.events]), /skywalker|private-label|https?:/i);

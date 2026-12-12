@@ -53,7 +53,7 @@ const socialPreviewTags = `<meta property="og:type" content="website">
 
 var motifs = []int{0, 10, 7, 20, 3, 13, 26, 8, 14, 5, 18, 2, 11, 21, 4, 29, 16, 24, 1, 17, 9, 15, 22, 12, 27, 6, 30, 25, 19, 23, 28, 31, 32, 33, 34, 35, 36, 37, 38, 39}
 var themes = []int{0, 2, 1, 4, 5, 3}
-var defaultOrder = []string{"totals", "workflow", "repo_comeback", "direct_pushes", "top_repos", "repo_lifecycle", "outside_repos", "new_org_work", "percentile", "chronotype", "quiz", "haiku", "taste_shift", "review_duet", "tickets_done", "commits", "commit_mix", "docs", "monthly", "archetype", "reviews_given", "code_twin", "peak_month"}
+var defaultOrder = []string{"totals", "workflow", "repo_comeback", "ai_credits", "commit_burst", "direct_pushes", "top_repos", "repo_lifecycle", "outside_repos", "new_org_work", "percentile", "chronotype", "quiz", "haiku", "taste_shift", "review_duet", "tickets_done", "commits", "commit_mix", "docs", "monthly", "archetype", "reviews_given", "code_twin", "peak_month"}
 var safeID = regexp.MustCompile(`^[a-z0-9_-]{1,40}$`)
 var demoQuips = map[string]string{
 	"cover": "For the changes that made it out of the draft.", "totals": "Small changes add up fast.",
@@ -250,7 +250,7 @@ func choose(s summary, selected *selection, all bool) ([]card, error) {
 			c.Quip = q
 		}
 		if extra, ok := extras[id]; ok && id != "share" {
-			if extra.Quip != nil {
+			if extra.Quip != nil && id != "commit_burst" && id != "ai_credits" {
 				c.Quip = *extra.Quip
 			}
 			if id == "haiku" && len(extra.Lines) == 3 && !slices.ContainsFunc(extra.Lines, func(v string) bool { return strings.TrimSpace(v) == "" }) {
@@ -372,7 +372,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 			`<p>Year-End Diff needs JavaScript to load public GitHub activity. Open the link in your browser with JavaScript enabled.</p>` +
 			`<p>Viewing a file preview? <a href="https://nimbleengineer21.github.io/year-in-diff/" rel="noreferrer">Open Year-End Diff</a> and enter your GitHub username.</p></article>`
 		publicScript = strings.Join([]string{"<script>", publicVarietyScript, publicStoryScript,
-			publicRemixScript, publicRecapScript, "</script>"}, "\n")
+			publicRemixScript, "const creditLine = new RegExp(" + strconv.Quote(creditPattern) + ", 'i');", publicRecapScript, "</script>"}, "\n")
 		previewTags = socialPreviewTags
 		shareLinks = socialLinks
 		if web.copilotURL != "" {

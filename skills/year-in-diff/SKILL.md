@@ -43,6 +43,8 @@ Run the executable from the user's working directory so they can find the output
 4. Consult [references/cards.md](references/cards.md). Choose 12–18 available
    IDs when the summary has enough material, or fewer for sparse results.
    Put the cover first and share card last. Write brief quips based on the data.
+   Preserve the qualifications on AI credits and commit bursts. Never infer
+   AI use from velocity or a percentage of generated code from credit counts.
 5. Write a selection JSON file using available card IDs.
 
    ```json

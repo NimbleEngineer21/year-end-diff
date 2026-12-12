@@ -126,16 +126,34 @@
   #public-status:empty { display: none; }
   #public-actions { margin-block: 13px 9px; max-width: 440px; }
   #public-actions p { max-inline-size: none; }
-  #social-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 13px 0; }
-  #social-links a {
-    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  #composer { margin-block: 20px 12px; }
+  .post-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .post-heading label { font-size: 1.12rem; font-weight: 700; }
+  #copy-caption { font-size: .8rem; border: 0; color: var(--card-accent); background: transparent; padding: .4rem; min-height: 36px; }
+  #copy-caption:hover { text-decoration: underline; }
+  .post-draft { background: #100e1a90; border-radius: 14px; border: 1px solid #e8ddff40; overflow: hidden; }
+  #post-text { display: block; width: 100%; resize: vertical; min-height: 78px; padding: 12px 14px;
+    border: none; background: transparent; font: inherit; font-size: .94rem; line-height: 1.4; color: var(--ink); }
+  #post-text:focus-visible, #post-preview:focus-visible { outline: 2px solid var(--card-accent); outline-offset: -2px; }
+  #post-preview { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none;
+    font-size: .92rem; background: #fff1; border-top: 1px solid #e8ddff29; padding-right: 8px; }
+  #post-preview:hover strong { text-decoration: underline; }
+  #post-preview img { width: 34%; height: auto; }
+  #post-preview small { display: block; color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+  #social-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-block: 12px 8px; }
+  #social-links a { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px;
     color: var(--ink); border: 1px solid #e8ddff36; border-radius: 11px;
-    font-size: .83rem; font-weight: 600; text-decoration: none;
-  }
-  #social-links svg { color: var(--card-accent); }
+    font-size: .82rem; font-weight: 600; text-decoration: none; }
+  #social-links svg { flex-shrink: 0; color: var(--card-accent); }
+  #social-links #share-linkedin { background: var(--card-accent); color: var(--paper); }
+  #share-linkedin svg { color: inherit; }
   #social-links a:is(:hover, :focus-visible) { background: #fff1; border-color: var(--card-accent); }
+  #social-links #share-linkedin:hover { background: var(--ink); }
+  #post-help, #post-status { color: var(--muted); font-size: .8rem; line-height: 1.4; margin: 6px 0; }
+  #post-status { color: var(--card-accent); }
   @media (max-width: 379px), (min-width: 760px) and (max-width: 880px) {
-    #social-links a { flex-direction: column; gap: 4px; min-height: 57px; font-size: .75rem; }
+    #social-links a { font-size: .76rem; gap: 4px; }
+    #post-text { min-height: 116px; }
   }
   #public-details, #public-duet-status, #remix-status { margin: 8px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
   #public-duet-status:empty { margin: 0; }
@@ -182,8 +200,10 @@
     .web-demo .web-intro { max-inline-size: none; margin: clamp(54px, 14vh, 136px) 0 0; }
     .web-demo .deck-player { width: 100%; margin: 0; }
     .web-intro h1 { text-wrap: unset; }
-    .showing-public .web-intro { margin-top: clamp(18px, 6vh, 80px); min-width: 0; }
-    .web-intro #public-actions { margin-top: 22px; }
+    .showing-public .web-intro { margin-top: 10px; min-width: 0; }
+    #public-result-heading { font-size: clamp(3.3rem, 6.6vw, 5.5rem); }
+    #public-result-copy { margin-top: 14px; }
+    .web-intro #public-actions { margin-top: 16px; }
     .web-intro .recap-options { margin-top: 16px; }
   }
   @media (min-width: 760px) and (max-width: 999px) {
@@ -288,12 +308,7 @@
     </div>
     <div id="sharing" role="group" aria-label="Share this card" hidden>
       <div class="row" id="native-share-row" hidden><button id="share-image">Share image</button></div>
-      <p>Download the PNG, then attach it to your post.</p>
-      <div class="row">
-        <a href="https://www.linkedin.com/feed/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-        <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Facebook</a>
-        <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a>
-      </div>
+      <p>Download the PNG and attach it to a new post. Your local deck stays on this device.</p>
     </div>
     <div class="control-footer">
       <p class="keyboard-hint">Use ← and → to move.</p>
@@ -920,7 +935,7 @@ $("start-demo").addEventListener("click", () => {
 });
 document.addEventListener("keydown", event => {
   if (event.altKey || event.metaKey || event.ctrlKey || event.repeat) return;
-  if (event.target instanceof HTMLInputElement) return;
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
     show(index + (event.key === "ArrowLeft" ? -1 : 1));

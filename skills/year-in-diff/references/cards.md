@@ -15,6 +15,8 @@ one short sentence. Describe a change in activity without assigning a cause.
 | `reviews_received` | Submitted reviews from others on the viewer's PRs |
 | `workflow` | PRs opened by the viewer, grouped by the observed review path through the recap period. Each PR counts once. A review from another human takes precedence, then an unavailable reviewer, automation, self-review, and no recorded review. |
 | `direct_pushes` | Recorded ordinary pushes by the viewer to the current default branch of repositories checked. PR merges, force pushes, and deployments are separate events. |
+| `ai_credits` | Explicit AI credit lines in the viewer’s PR descriptions, merge or squash messages attached to their merged PRs, and authored commit messages. Each document counts at most once. Repeated commit SHAs count once. A maintainer may have written a merge message. |
+| `commit_burst` | Largest sum of additions across at least three non-merge commits in one repo within ten minutes, shown from 1,000 additions. Uses author timestamps. |
 | `commits` | Visible GitHub authored commits |
 | `tickets` | Tickets opened within the viewer's issue scope |
 | `tickets_done` | Tickets resolved or closed within the viewer's issue scope |
@@ -58,3 +60,12 @@ selected card its own motif and rotates adjacent gradients.
 Repository inactivity represents a gap in the viewer's recorded work. Archive
 counts use GitHub's archive timestamps. Organization comparisons use work
 activity and do not infer membership dates.
+
+
+The credit card looks for known assistant trailers and explicit generation
+statements. It can miss credits or match quoted examples. It does not
+estimate the percentage of code generated. Batches, rebases, imports and
+generated files can change the burst count. Preserve those qualifications
+when describing the cards. The local collector drops newly fetched body
+and full message fields before caching. Existing commit headlines and PR
+titles can still appear in the response cache. Use `--no-cache` to skip it.

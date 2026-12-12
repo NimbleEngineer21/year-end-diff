@@ -4,7 +4,7 @@
 // model nor a shared URL can set display text, GitHub queries or metric values.
 function numericCardFacts(cards) {
   return cards.flatMap(card => {
-    if (card.layout === "share" || card.layout === "quiz") return [];
+    if (card.layout === "share" || card.layout === "quiz" || card.id === "ai-credits") return [];
     const values = card.bins ?? card.items?.map(pair => pair[1]) ?? [card.value];
     return values.length && values.every(Number.isSafeInteger) ? [{id: card.id, values}] : [];
   });

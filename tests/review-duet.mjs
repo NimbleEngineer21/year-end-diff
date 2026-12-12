@@ -37,6 +37,7 @@ try {
       if (location === "/users/octocat" || location === "/users/lin") {
         return route.fulfill({json: {login: location.split("/").at(-1), type: "User", public_repos: 4}});
       }
+      if (location === "/search/commits") return route.fulfill({json: searchResult([])});
       if (location === "/search/issues") {
         const query = apiURL.searchParams.get("q");
         if (query.includes("reviewed-by:")) {

@@ -22,16 +22,27 @@ Enter a GitHub username and choose **Make my recap**. Step through the cards
 with the arrows or tap the deck. **Share link** opens on the final recap when a
 recipient visits, with **Replay recap** for the whole story and **Make yours**
 to start their own. Slack and Discord can show a branded preview of the link.
-Choose LinkedIn, Facebook, X, Threads, Bluesky or Mastodon to open a share
-draft for the current recap, including a verified duet or remix. Each
-`@handle` opens that GitHub profile. **Download PNG** saves the current
-card if you want to attach your own image to a post.
+
+Under **Start a post**, edit the suggested caption and review the attached
+link. X, Threads, Bluesky and Mastodon receive the caption and link. LinkedIn
+and Facebook receive the link and the app tries to copy your caption for you
+to paste. You review and publish on the destination site. Link previews use
+the same Year-End Diff artwork for everyone. Choose **Download PNG** to
+attach your personal card instead. Each `@handle` opens that GitHub profile.
 
 Your activity shapes the opening card, captions and finale. A long gap between
 PRs in the same repo might earn you **The Comeback Kid**. Depending on the
 evidence, you may see a weekday quiz, a streak, a burst of PRs, a quick merge,
 weekend or hourly activity, or the date of a recent PR. Times are UTC. The
 sample covers up to 50 recent public PR openings in the selected year.
+
+**AI in the credits** counts explicit attribution lines in sampled PR
+descriptions and up to 50 recent public commit messages attributed to the
+account, separating merge commits from other commits. A missed or omitted
+credit is possible, as is a false match. The counts say nothing about how
+much code an assistant wrote. Commit search is best effort and the card
+only appears when there's a match. The raw text stays out of the draft,
+analytics and the model prompt.
 
 On supported devices, **Remix with local AI** lets the browser pick and order
 three highlights when there are at least four eligible cards. The browser

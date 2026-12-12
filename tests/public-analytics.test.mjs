@@ -31,6 +31,7 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
       throw new TypeError("test-error with private URL " + url);
     };
     Object.defineProperties(navigator, {
+      clipboard: {value: {writeText: async value => { window.pasted = value; }}},
       canShare: {value: () => true},
       share: {value: async () => { throw new DOMException("test-error", "AbortError"); }}
     });
@@ -48,6 +49,14 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
   await page.locator("#share").click();
   await page.locator("#share-public").click();
   const recapURL = base + "?u=test-author&y=2026";
+  assert.equal(await page.locator("#post-preview").getAttribute("href"), recapURL);
+  const draft = page.locator("#post-text");
+  assert.match(await draft.inputValue(), /2026 GitHub story/);
+  const caption = "test-draft & 100% + new #ideas ✨";
+  await draft.fill(caption);
+  const before = await page.locator("#counter").textContent();
+  await draft.press("ArrowLeft");
+  assert.equal(await page.locator("#counter").textContent(), before);
   const targets = {
     linkedin: ["www.linkedin.com", "/sharing/share-offsite/", "url"],
     facebook: ["www.facebook.com", "/sharer/sharer.php", "u"],
@@ -66,7 +75,15 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
     assert.doesNotMatch(url.href, /utm_|test-campaign|%40/);
     assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
     assert.equal(await link.getAttribute("target"), "_blank");
-    await link.click();
+    if (["linkedin", "facebook"].includes(network)) {
+      assert.equal(params.has("text"), false);
+      await page.evaluate(() => { window.pasted = ""; });
+      await link.click();
+      assert.equal(await page.evaluate(() => window.pasted), caption);
+    } else {
+      assert.equal(params.get("text").split("\n")[0], caption);
+      await link.click();
+    }
   }
   await page.locator("#coffee-support a").click();
   assert.equal(await page.locator("#public-link").inputValue(), base + "?u=test-author&y=2026");

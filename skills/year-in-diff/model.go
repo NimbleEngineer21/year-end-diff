@@ -12,6 +12,9 @@ import (
 )
 
 type row struct {
+	Credit, MergeCredit, IsMerge                  bool
+	MergeID                                       string
+	Additions                                     int
 	Kind, Source, ID, Actor, Group, Label, Target string
 	PullRequestID                                 string
 	At, Done, Revision                            time.Time
@@ -287,6 +290,7 @@ func analyze(rows []row, year int, identities map[string]string, opt analysisOpt
 	}
 	addRepositorySignals(&list, stats, code, earlier, merged, current["repo_created"], archived, identities["github"], start, end, opt.ArchiveInventoryReady)
 	addWorkflowCards(&list, prs, rows, current["direct_push"], end)
+	addCreditCards(&list, prs, merged, commits)
 	if len(work)+len(completed)+len(merged)+len(receive) == 0 {
 		hasLifecycle := len(list) > 1
 		addRepositoryCards(&list, code, earlier, repos, year, opt)

@@ -15,7 +15,7 @@ const pageInfo = "pageInfo { hasNextPage endCursor }"
 const ghAuthor = "author { __typename login }"
 const ghReview = "id submittedAt state " + ghAuthor
 const ghRepo = "nameWithOwner owner { __typename id } visibility licenseInfo { spdxId } defaultBranchRef { name }"
-const ghPR = "id createdAt updatedAt mergedAt title repository { " + ghRepo + " } " + ghAuthor
+const ghPR = "id createdAt updatedAt mergedAt title body mergeCommit { oid message } repository { " + ghRepo + " } " + ghAuthor
 
 func ghActor(n object) string {
 	login := strings.ToLower(str(n, "author", "login"))
@@ -26,6 +26,7 @@ func ghActor(n object) string {
 }
 func ghPull(n object) row {
 	return row{Kind: "pr", Source: "github", ID: str(n, "id"), At: instant(n, "createdAt"), Actor: ghActor(n),
+		Credit: asBool(n["credit"]), MergeCredit: asBool(n["mergeCredit"]), MergeID: str(n, "mergeCommit", "oid"),
 		Group: str(n, "repository", "nameWithOwner"), Repo: githubRepository(asObject(n["repository"])), Label: str(n, "title"), Done: instant(n, "mergedAt"), Revision: instant(n, "updatedAt"), ReviewsKnown: true}
 }
 func ghReviewRow(n, pr object) row {
@@ -33,7 +34,7 @@ func ghReviewRow(n, pr object) row {
 		PullRequestID: str(pr, "id"), Actor: ghActor(n), Target: ghActor(pr), Group: str(pr, "repository", "nameWithOwner"), Repo: githubRepository(asObject(pr["repository"])), Revision: instant(pr, "updatedAt")}
 }
 func ghCommit(n object, repo, login string) row {
-	return row{Kind: "commit", Source: "github", ID: str(n, "oid"), At: instant(n, "authoredDate"), Actor: login, Group: repo, Label: str(n, "messageHeadline")}
+	return row{Kind: "commit", Source: "github", ID: str(n, "oid"), At: instant(n, "authoredDate"), Actor: login, Group: repo, Label: str(n, "messageHeadline"), Credit: asBool(n["credit"]), IsMerge: number(field(n, "parents", "totalCount")) > 1, Additions: int(number(n["additions"]))}
 }
 func ghIssue(n object, viewer string) row {
 	return row{Kind: "ticket", Source: "github-issues", ID: str(n, "id"), At: instant(n, "createdAt"), Actor: viewer,
@@ -136,6 +137,7 @@ func ghSearchAll(a *api, jobs []ghJob, fragment string, cache responseCache) ([]
 		}
 		rows, err := ghSearch(a, job, fragment)
 		if err == nil {
+			reduceCredits(rows)
 			err = cache.save(key, rows, time.Now())
 		}
 		return rows, err
@@ -183,14 +185,14 @@ func ghCommitRepos(a *api, w window) ([]object, error) {
 	return objects(field(r, "viewer", "contributionsCollection", "commitContributionsByRepository")), err
 }
 func ghRepoCommits(a *api, job commitJob, viewerID, login string, cache responseCache) ([]row, error) {
-	key := "commits-v1:" + job.name + ":" + iso(job.start) + ":" + iso(job.end)
+	key := "commits-v2:" + job.name + ":" + iso(job.start) + ":" + iso(job.end)
 	nodes, cached := cache.get(key, time.Now(), job.end)
 	if !cached {
 		org, repo, ok := strings.Cut(job.name, "/")
 		if !ok {
 			return nil, errors.New("GitHub returned an invalid repository name")
 		}
-		q := "query($o:String!,$r:String!,$u:ID!,$s:GitTimestamp!,$e:GitTimestamp!,$n:Int!,$c:String){repository(owner:$o,name:$r){defaultBranchRef{target{... on Commit{history(author:{id:$u},since:$s,until:$e,first:$n,after:$c){nodes{oid authoredDate messageHeadline} " + pageInfo + "}}}}}}"
+		q := "query($o:String!,$r:String!,$u:ID!,$s:GitTimestamp!,$e:GitTimestamp!,$n:Int!,$c:String){repository(owner:$o,name:$r){defaultBranchRef{target{... on Commit{history(author:{id:$u},since:$s,until:$e,first:$n,after:$c){nodes{oid authoredDate messageHeadline message additions parents{totalCount}} " + pageInfo + "}}}}}}"
 		var err error
 		nodes, err = ghPages(100, nil, func(n int, c any) (object, error) {
 			data, err := a.graphql(ghURL, q, object{"o": org, "r": repo, "u": viewerID, "s": iso(job.start.AddDate(0, 0, -1)), "e": iso(job.end.AddDate(0, 0, 1)), "n": n, "c": c}, 1)
@@ -205,6 +207,7 @@ func ghRepoCommits(a *api, job commitJob, viewerID, login string, cache response
 		if err != nil {
 			return nil, err
 		}
+		reduceCredits(nodes)
 		if err = cache.save(key, nodes, time.Now()); err != nil {
 			return nil, err
 		}

@@ -8,7 +8,10 @@
   const shareInput = $("public-link");
   const linkStatus = $("link-status");
   const actions = $("public-actions");
-  const social = $("social-links");
+  const composer = $("composer");
+  const draft = $("post-text");
+  const postStatus = $("post-status");
+  const preview = $("post-preview");
   // Keep one set of controls. On phones the intro is hidden during playback.
   const wide = matchMedia("(min-width: 760px)");
   function placeActions() {
@@ -144,8 +147,34 @@
     bluesky: (url, text) => `https://bsky.app/intent/compose?text=${text}%0A${url}`,
     mastodon: (url, text) => `https://share.joinmastodon.org/#text=${text}%0A${url}`
   };
+  function refreshDraft() {
+    const url = encodeURIComponent(shareInput.value);
+    const text = encodeURIComponent(draft.value.trim());
+    for (const [network, compose] of Object.entries(destinations)) {
+      $("share-" + network).href = compose(url, text);
+    }
+    postStatus.textContent = "";
+  }
+
+  async function copyCaption() {
+    const value = draft.value.trim();
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      postStatus.textContent = "Caption copied. Paste it into your post.";
+    } catch {
+      draft.select();
+      postStatus.textContent = "Copy the selected caption and paste it into your post.";
+    }
+  }
+
+  draft.addEventListener("input", refreshDraft);
+  $("copy-caption").addEventListener("click", copyCaption);
   for (const network of Object.keys(destinations)) {
     $("share-" + network).addEventListener("click", () => {
+      // Keep the anchor's native user gesture. Waiting for the clipboard
+      // before opening a tab can trigger the browser's popup blocker.
+      if (network === "linkedin" || network === "facebook") void copyCaption();
       const fields = {...playback(), network};
       capture("share link clicked", fields);
       capture("share link result", {...fields, outcome: "social"});
@@ -157,15 +186,21 @@
     shareInput.hidden = true;
     linkStatus.textContent = "";
     shareInput.value = link.href;
-    social.hidden = !["https:", "http:"].includes(link.protocol);
-    if (social.hidden) return;
-    const url = encodeURIComponent(link.href);
+    composer.hidden = !["https:", "http:"].includes(link.protocol);
+    if (composer.hidden) return;
+    preview.href = link.href;
+    preview.querySelector("small").textContent = link.host;
+    preview.querySelector("img").src = new URL("social-preview.png", link).href;
+    refreshDraft();
+  }
+
+  function initialCaption(rec) {
     const finale = rec.cards.at(-1);
-    const caption = finale.title === `${rec.year} in diff` ? "" : `“${finale.title}” · `;
-    const text = encodeURIComponent(`${caption}${rec.year} on GitHub. What does your Year-End Diff say about you?`);
-    for (const [network, compose] of Object.entries(destinations)) {
-      $("share-" + network).href = compose(url, text);
-    }
+    const hook = finale.title === `${rec.year} in diff`
+      ? "A year of pull requests, one card at a time."
+      : `${finale.quip} Year-End Diff calls that “${finale.title}.”`;
+    return `${hook}
+What’s your ${rec.year} GitHub story?`;
   }
 
   class LookupError extends Error {
@@ -322,7 +357,60 @@
     return null;
   }
 
-  function makeStory({profile, year, opened, pullCount, mergedCount, partial}) {
+  function hasCredit(value) {
+    if (typeof value !== "string") return false;
+    let fence = "";
+    for (const raw of value.replace(/<!--[\s\S]*?(?:-->|$)/g, "").split("\n")) {
+      if (/^(?:    |\t)/.test(raw)) continue;
+      const line = raw.trim();
+      if (fence) {
+        if (line.startsWith(fence)) fence = "";
+      } else if (/^(```|~~~)/.test(line)) {
+        fence = line.slice(0, 3);
+      } else if (creditLine.test(line)) return true;
+    }
+    return false;
+  }
+
+  function creditCard(pulls, commits, login, year) {
+    const seen = new Set();
+    const counts = [0, 0, 0];
+    const scanned = [0, 0, 0];
+    function check(key, kind, value, author, date) {
+      if (!key || seen.has(key) || typeof value !== "string" ||
+          typeof author !== "string" || author.toLowerCase() !== login.toLowerCase() || new Date(date).getUTCFullYear() !== year) return;
+      seen.add(key);
+      scanned[kind]++;
+      if (hasCredit(value)) counts[kind]++;
+    }
+    for (const pr of pulls) {
+      check(pr?.id, 0, pr?.body, pr?.user?.login, pr?.created_at);
+    }
+    for (const item of commits) {
+      if (!Array.isArray(item?.parents)) continue;
+      const kind = item.parents.length > 1 ? 1 : 2;
+      check(item?.sha, kind, item?.commit?.message, item?.author?.login, item?.commit?.author?.date);
+    }
+    if (!counts.some(Boolean)) return null;
+    const labels = ["PR descriptions", "Merge commits", "Other commits"];
+    return {
+      id: "ai-credits", layout: "list", title: "AI in the credits", theme: 1, motif: 11,
+      items: labels.flatMap((name, i) => scanned[i] ? [[name, `${counts[i]} of ${scanned[i]}`]] : []),
+      unit: "Explicit AI credits in a public sample",
+      quip: "Credits can be left out. They can’t tell us how much code AI wrote."
+    };
+  }
+
+  // Best effort. A slow or rate-limited commit lookup must never block the PR deck.
+  async function publicCommits(login, period, signal) {
+    const params = new URLSearchParams({q: `author:${login} author-date:${period}`,
+      sort: "author-date", order: "desc", per_page: String(storySampleSize)});
+    const timeout = AbortSignal.timeout(3000);
+    const data = await github("/search/commits?" + params, AbortSignal.any([signal, timeout]));
+    return Array.isArray(data?.items) ? data.items : [];
+  }
+
+  function makeStory({profile, year, opened, pullCount, mergedCount, partial, commits}) {
     const sample = pullCount === null ? [] : opened?.items ?? [];
     const allOpenings = pullCount === sample.length;
     const {ranked, outside, months, comeback} = pullHighlights(sample, profile.login, year);
@@ -371,6 +459,8 @@
     });
     // The signed-in beta has its own restricted card vocabulary.
     if (deck.betaPublicURL) return cards;
+    const credits = creditCard(sample, commits, profile.login, year);
+    if (credits) cards.splice(-1, 0, credits);
     const variety = publicStoryVariety(sample, profile.login, year);
     cards.splice(cards.length - 1, 0, ...variety.cards);
     return personalizePublicStory(cards, {...variety.facts, ranked, outside, months, allOpenings, partial});
@@ -384,9 +474,10 @@
         "Enter a personal GitHub username to make a card.");
     }
     const period = `${year}-01-01..${year}-12-31`;
-    const [opened, merged] = await Promise.allSettled([
+    const [opened, merged, commits] = await Promise.allSettled([
       searchPulls(`is:pr author:${canonical} created:${period}`, storySampleSize, signal),
-      searchPulls(`is:pr is:merged author:${canonical} merged:${period}`, 1, signal)
+      searchPulls(`is:pr is:merged author:${canonical} merged:${period}`, 1, signal),
+      deck.betaPublicURL ? [] : publicCommits(canonical, period, signal)
     ]);
     const pullCount = searchTotal(opened.value);
     const mergedCount = searchTotal(merged.value);
@@ -399,7 +490,7 @@
     const duetItems = [opened.value, merged.value].flatMap(value => Array.isArray(value?.items) ? value.items : []);
     return {
       login: canonical, year, partial,
-      cards: makeStory({profile, year, opened: opened.value, pullCount, mergedCount, partial}),
+      cards: makeStory({profile, year, opened: opened.value, pullCount, mergedCount, partial, commits: commits.value ?? []}),
       duetPulls: reviewPaths(duetItems, canonical, duetSampleSize)
     };
   }
@@ -436,6 +527,7 @@
     $("source").textContent = "Sample data";
     formStatus.textContent = "";
     if (publicRecap) {
+      draft.value = "";
       publicRecap = null;
       answers.clear();
       setStory(highlights, 0);
@@ -444,6 +536,7 @@
 
   function showPublic(rec, shared, partner, curated = false) {
     publicRecap = rec;
+    draft.value = initialCaption(rec);
     entry = shared ? "shared" : "created";
     requestedDuet = partner ?? "";
     shell.classList.add("showing-public");
