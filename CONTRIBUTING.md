@@ -33,6 +33,7 @@ npm install --no-save --package-lock=false playwright@1.58.2
 npx playwright install chromium
 node tests/browser.mjs output/decks
 node tests/review-duet.mjs output/decks/site.html
+node --test tests/*.test.mjs
 ```
 
 Node and Playwright are for browser verification. The tagged release workflow
@@ -70,20 +71,25 @@ go -C skills/year-in-diff run . web-demo --output ../../dist/index.html \
   --ko-fi nimbleengineer21 --posthog-token "$POSTHOG_PROJECT_TOKEN" --posthog-region us
 ```
 
-The app sends only named events, the way a recap was opened, and card IDs and
-positions. A random ID connects events until the page reloads. The public build
-collects events when a project token is configured and honors Global Privacy
-Control and Do Not Track. Session recordings, GitHub usernames, recap URLs,
-referrers, and person profiles are excluded.
+Analytics run only on HTTPS public builds with a project token. The app honors
+Global Privacy Control and Do Not Track. A random ID connects events until the
+page reloads. Counts represent visits and actions. The app excludes GitHub
+usernames, repositories, card text, AI prompts and output, raw errors, URLs,
+referrers, session recordings and person profiles from PostHog.
 
-- **Drop-off funnel**. Use `recap landing viewed`, `recap requested` with
-  `entry = created`, then `recap ready` with `entry = created`.
-  End with `recap card viewed` with `card = public` and `entry = created`.
-  Break card views down by `position` or `card` to see which cards people reach.
-- **Sharing**. Use Trends to count `share link clicked` and `make yours clicked`.
-  Filter `make yours clicked` to `entry = shared` for recipients. These events
-  count button clicks. Use `recap ready` with `entry = shared` to count shared
-  recaps that loaded successfully.
+Use [the LinkedIn launch link](https://nimbleengineer21.github.io/year-in-diff/?utm_source=linkedin)
+and filter by `source = linkedin`. Only that exact tag is recognized. The tag
+applies throughout the page visit and is removed from generated share links.
+
+| Question | Events and filters |
+| --- | --- |
+| Where do creators drop off? | Start with `recap landing viewed`. Follow `recap requested`, `recap ready` and `recap card viewed` with `card = public`. Filter the last three steps to `entry = created`. The Share card shortcut can skip earlier cards. |
+| How far did they get? | `recap card viewed` counts each distinct card once per recap. Combine it with `recap card revisited` for the last observed `card`, `position`, `total_cards` and distinct `cards_seen` in timestamp order. `recap replay clicked` counts restarts via the replay button. |
+| What failed to load? | Break down `recap failed` by `reason`, including `rate_limit`, `not_found`, `network` and `timeout`. Partial results count as `recap ready` with `partial = true`. |
+| Did people share? | Compare `share link clicked` with `share link result` by `outcome`. The browser reports native handoff, clipboard copy, cancellation or a manual copy prompt. None confirms a post. Break down `png download clicked` and `png copy clicked` by card. |
+| Did recipients finish their own recap? | Follow `recap ready` and `make yours clicked` with `entry = shared`, then `recap card viewed` with `entry = created` and `card = public` in the same visit. |
+| Which optional features get used? | Compare `review duet requested` with `review duet result` by `trigger` and `outcome`. Break down `browser curation` by `outcome` and compare playback and sharing by `curation` (`browser` or `standard`). |
+| Where do people go next? | `support clicked` counts Ko-fi clicks. `project link clicked` counts GitHub project clicks. Donations and installations remain private. |
 
 [PostHog IP data settings](https://posthog.com/docs/privacy/data-storage#discarding-ip-addresses-at-project-level) ·
 [PostHog funnels](https://posthog.com/docs/product-analytics/funnels)

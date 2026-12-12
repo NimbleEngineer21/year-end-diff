@@ -24,6 +24,25 @@ recipient visits, with **Replay recap** for the whole story and **Make yours**
 to start their own. Slack and Discord can show a branded preview of the link.
 **Download PNG** saves the current card.
 
+Your activity shapes the opening card, captions and finale. A long gap between
+PRs in the same repo might earn you **The Comeback Kid**. Depending on the
+evidence, you may see a weekday quiz, a streak, a burst of PRs, a quick merge,
+weekend or hourly activity, or the date of a recent PR. Times are UTC. The
+sample covers up to 50 recent public PR openings in the selected year.
+
+On supported devices, **Remix with local AI** lets the browser pick and order
+three highlights when there are at least four eligible cards. The browser
+may first offer a large model download. This is optional. The
+[Prompt API](https://developer.chrome.com/docs/ai/prompt-api) receives card IDs
+and numbers only. All text and metrics come from the deck. The shared link
+includes the selected IDs so anyone can replay the mix without a model.
+If a selected card is no longer available, the link opens the full recap.
+
+The hosted site measures anonymous visits, playback and sharing with PostHog.
+It excludes usernames, repo names, URLs and session recordings. The public
+share URL itself includes the GitHub handle. Local builds have analytics off
+by default. See [analytics details](CONTRIBUTING.md#anonymous-posthog-analytics).
+
 Choose **Find a review duet** to look for a teammate you exchanged public PR
 reviews with. The lookup uses a bounded sample of public reviews from the
 recap year. When it finds a two-way exchange, the deck adds a card and
@@ -38,9 +57,7 @@ go -C skills/year-in-diff run . web-demo --output ../../dist/index.html
 The browser reads public pull request activity directly from GitHub. The public
 page is ad-free and works without GitHub sign-in, an API key, or a model.
 Public searches use GitHub's anonymous API limits. If GitHub returns partial
-results, the deck labels them and omits unavailable metrics. The repository,
-monthly activity, and comeback cards use up to 50 recent public PR openings
-from the reporting year. The calendar follows UTC.
+results, the deck labels them and omits unavailable metrics.
 
 You can also open the generated file offline and choose **Start demo** to play
 the synthetic deck. At the end, choose **Show me more** to open cards skipped

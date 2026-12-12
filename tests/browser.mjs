@@ -301,22 +301,22 @@ try {
   await creatorName.fill("@NimbleEngineer21");
   await submit.click();
   const publicStage = creator.locator("#stage");
-  const hero = publicStage.getByRole("img", {name: "Changes you put forward"});
+  const hero = publicStage.getByRole("img", {name: "Back in the rotation"});
   await hero.waitFor();
   assert.ok(await hero.getByText("@NimbleEngineer21", {exact: true}).isVisible());
-  assert.ok(await hero.getByText("9", {exact: true}).isVisible());
+  assert.ok(await hero.getByText("131", {exact: true}).isVisible());
   assert.equal(await creator.locator("#counter").textContent(), "1 / 6");
   assert.equal(await coffee.isVisible(), false);
-  for (const title of ["Across the finish line", "Where your work landed", "The rhythm of your year", "Back in the rotation"]) {
+  for (const title of ["You hit “Create”", "Your PR map", "The rhythm of your year", "Across the finish line"]) {
     await creator.getByRole("button", {name: "Next card"}).click();
     await publicStage.getByRole("img", {name: title}).waitFor();
   }
-  assert.ok(await publicStage.getByText("131", {exact: true}).isVisible());
+  assert.ok(await publicStage.getByText("1", {exact: true}).isVisible());
   await creator.keyboard.press("ArrowLeft");
   await publicStage.getByRole("img", {name: "The rhythm of your year"}).waitFor();
   assert.match(await publicStage.locator("svg").getAttribute("aria-label"), /3 sampled public PRs/);
   await creator.getByRole("button", {name: "Share card", exact: true}).click();
-  await publicStage.getByRole("img", {name: "2026 in diff"}).waitFor();
+  await publicStage.getByRole("img", {name: "The Comeback Kid"}).waitFor();
   assert.ok(await publicStage.getByText("Public PRs merged", {exact: true}).isVisible());
   assert.equal(await creator.locator("#counter").textContent(), "6 / 6");
   assert.ok(await coffee.isVisible());
@@ -336,13 +336,13 @@ try {
   await creator.close();
 
   const recipient = await openPublicSite(sharedLink, {track: true});
-  await recipient.locator("#stage").getByRole("img", {name: "2026 in diff"}).waitFor();
+  await recipient.locator("#stage").getByRole("img", {name: "The Comeback Kid"}).waitFor();
   await recipient.setViewportSize({width: 390, height: 844});
   assert.equal(await recipient.evaluate(() => document.documentElement.scrollWidth), 390);
   await recipient.getByRole("button", {name: "Replay recap"}).click();
   assert.equal(await recipient.locator("#counter").textContent(), "1 / 6");
   assert.equal(await recipient.getByRole("link", {name: "Buy me a coffee"}).isVisible(), false);
-  await recipient.locator("#stage").getByRole("img", {name: "Changes you put forward"}).waitFor();
+  await recipient.locator("#stage").getByRole("img", {name: "Back in the rotation"}).waitFor();
   await recipient.getByRole("button", {name: "Make yours"}).click();
   const recipientName = recipient.getByRole("textbox", {name: "GitHub username"});
   assert.equal(await recipientName.inputValue(), "");
@@ -375,25 +375,35 @@ try {
     }), expected);
     return visitID;
   }
+  const standard = {entry: "created", curation: "standard"};
+  const sharedFields = {entry: "shared", curation: "standard"};
   const creatorVisit = assertAnalytics(creator, [
     ["recap landing viewed", {}],
-    ...Array.from({length: 3}, () => ["recap requested", {entry: "created"}]),
-    ["recap ready", {entry: "created"}],
-    ...["opened", "merged", "repos", "months", "comeback", "public"].map((card, i) =>
-      ["recap card viewed", {entry: "created", card, position: i + 1, total_cards: 6}]),
-    ["share link clicked", {entry: "created"}]
+    ...["not_found", "rate_limit"].flatMap(reason => [
+      ["recap requested", {entry: "created"}], ["recap failed", {entry: "created", reason}]
+    ]),
+    ["recap requested", {entry: "created"}],
+    ["recap ready", {...standard, partial: false}],
+    ...["comeback", "opened", "repos", "months", "merged"].map((card, i) =>
+      ["recap card viewed", {...standard, card, position: i + 1, total_cards: 6, cards_seen: i + 1}]),
+    ["recap card revisited", {...standard, card: "months", position: 4, total_cards: 6, cards_seen: 5}],
+    ["recap card viewed", {...standard, card: "public", position: 6, total_cards: 6, cards_seen: 6}],
+    ["share link clicked", standard],
+    ["share link result", {...standard, outcome: "copied"}],
+    ["png download clicked", {...standard, card: "public"}]
   ]);
   const recipientVisit = assertAnalytics(recipient, [
     ["recap requested", {entry: "shared"}],
-    ["recap ready", {entry: "shared"}],
-    ["recap card viewed", {entry: "shared", card: "public", position: 6, total_cards: 6}],
-    ["recap card viewed", {entry: "shared", card: "opened", position: 1, total_cards: 6}],
-    ["make yours clicked", {entry: "shared"}],
+    ["recap ready", {...sharedFields, partial: false}],
+    ["recap card viewed", {...sharedFields, card: "public", position: 6, total_cards: 6, cards_seen: 1}],
+    ["recap replay clicked", sharedFields],
+    ["recap card viewed", {...sharedFields, card: "comeback", position: 1, total_cards: 6, cards_seen: 2}],
+    ["make yours clicked", sharedFields],
     ["recap landing viewed", {}],
     ["recap requested", {entry: "created"}],
-    ["recap ready", {entry: "created"}],
-    ["recap card viewed", {entry: "created", card: "merged", position: 1, total_cards: 2}],
-    ["recap card viewed", {entry: "created", card: "public", position: 2, total_cards: 2}]
+    ["recap ready", {...standard, partial: true}],
+    ["recap card viewed", {...standard, card: "merged", position: 1, total_cards: 2, cards_seen: 1}],
+    ["recap card viewed", {...standard, card: "public", position: 2, total_cards: 2, cards_seen: 2}]
   ]);
   assert.notEqual(creatorVisit, recipientVisit);
   const beta = await openPublicSite(publicSite, {beta: true});
@@ -409,7 +419,7 @@ try {
   assert.deepEqual(analytics.get(beta), []);
   await beta.close();
   const privateVisit = await openPublicSite(sharedLink, {track: true, gpc: true});
-  await privateVisit.locator("#stage").getByRole("img", {name: "2026 in diff"}).waitFor();
+  await privateVisit.locator("#stage").getByRole("img", {name: "The Comeback Kid"}).waitFor();
   await privateVisit.getByRole("button", {name: "Make yours"}).click();
   assert.deepEqual(analytics.get(privateVisit), []);
   await privateVisit.close();
@@ -417,6 +427,11 @@ try {
   const staticPage = await browser.newPage({ javaScriptEnabled: false });
   await staticPage.goto(pathToFileURL(path.join(folder, "demo.html")).href);
   assert.equal(await staticPage.getByRole("heading", { name: "2026 in Diff", exact: true }).first().isVisible(), true);
+  await staticPage.goto(pathToFileURL(path.join(folder, "site.html")).href + "?u=octocat&y=2026");
+  assert.ok(await staticPage.getByText(/needs JavaScript/).isVisible());
+  assert.equal(await staticPage.getByRole("link", {name: "Open Year-End Diff"}).getAttribute("href"),
+    "https://nimbleengineer21.github.io/year-in-diff/");
+  assert.equal(await staticPage.locator(".static-deck pre").count(), 0);
   await staticPage.close();
   assert.deepEqual(faults, []);
   console.log("Demo, zero series, long labels, XSS, PNGs, quiz autoplay, web replay, and public card sharing passed.");

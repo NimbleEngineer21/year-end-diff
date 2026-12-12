@@ -125,7 +125,7 @@ try {
   try {
     await Promise.race([paused.promise, new Promise((_, reject) =>
       setTimeout(() => reject(new Error("The shared duet did not start its optional lookup.")), 10000).unref())]);
-    await switched.getByRole("img", {name: /2026 in diff/}).waitFor();
+    await switched.getByRole("img", {name: /The Weekend Edition/}).waitFor();
     await switched.getByRole("button", {name: "Make yours"}).click();
     await switched.getByRole("textbox", {name: "GitHub username"}).fill("lin");
     await switched.getByRole("button", {name: "Make my recap"}).click();

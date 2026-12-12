@@ -48,6 +48,7 @@
   #stage:has(.static-deck) { aspect-ratio: auto; min-height: 300px; }
   .static-deck { padding: 24px; }
   .static-deck h2 { font-size: 1.05rem; }
+  .static-deck a { color: var(--card-accent); }
   .static-deck pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
   #stage > svg { display: block; inline-size: 100%; height: auto; }
   #stage [data-quiz-art] { visibility: hidden; }
@@ -120,9 +121,10 @@
   #public-status { margin: 8px 0 0; font-size: .87rem; max-inline-size: none; }
   #public-status:empty { display: none; }
   #public-actions { margin-block: 13px 9px; }
-  #public-details, #public-duet-status { margin: 8px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+  #public-details, #public-duet-status, #remix-status { margin: 8px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
   #public-duet-status:empty { margin: 0; }
-  #public-duet { margin-top: 8px; }
+  .recap-options { margin-top: 8px; }
+  #remix-status:empty { display: none; }
   #public-link { margin-block: 9px; }
   #public-result-heading { overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: no-preference) {
@@ -132,7 +134,12 @@
       to { opacity: 1; transform: translateY(0); }
     }
   }
-  .loading-shared .deck-player { visibility: hidden; }
+  .loading-shared .deck-player { position: relative; }
+  .loading-shared .deck-player > * { visibility: hidden; }
+  .loading-shared .deck-player::before {
+    content: "Loading your recap…"; display: grid; place-items: center; position: absolute; inset: 0 0 auto;
+    aspect-ratio: 4 / 5; border-radius: 24px; background: #292040; color: var(--card-accent);
+  }
   .deck-player:focus-visible { outline: 2px solid var(--card-accent); outline-offset: 6px; }
   [hidden] { display: none !important; }
   @media (min-width: 760px) {
@@ -164,7 +171,7 @@
   <aside class="web-intro">
     <div id="public-entry">
       <h1>A year of<br>changes.</h1>
-      <p>See what you shipped this year. Play and share your recap using public GitHub activity.</p>
+      <p>Which repo got a second act? What day did you open the most PRs? Find the stories in your public GitHub activity.</p>
       <form id="public-form" hidden>
         <div class="public-field">
           <label for="github-username">GitHub username</label>
@@ -192,7 +199,7 @@
     </div>
     <div id="public-result-intro" hidden>
       <h1 id="public-result-heading">A year in<br>diff.</h1>
-      <p>A snapshot of the pull requests you opened, what merged, and where your work reached.</p>
+      <p id="public-result-copy">Step through the cards or jump to your share card.</p>
     </div>
   </aside>
   <section class="deck-player" aria-label="Recap deck" id="deck-player" tabindex="-1">
@@ -225,7 +232,11 @@
       </div>
       <input id="public-link" class="public-input" readonly aria-label="Public card link" hidden>
       <p id="public-details"></p>
-      <button id="public-duet" type="button" hidden>Find a review duet</button>
+      <div class="row recap-options">
+        <button id="public-duet" type="button" hidden>Find a review duet</button>
+        <button id="remix" type="button" aria-describedby="remix-status" hidden>Remix with local AI</button>
+      </div>
+      <p id="remix-status" role="status"></p>
       <p id="public-duet-status" role="status"></p>
     </div>
     <div class="row exports">
@@ -481,7 +492,9 @@ function renderCard() {
     ? [card.title, `@${publicRecap.login}, ${publicRecap.year}`,
         card.value == null ? card.unit : `${card.value} ${card.unit}`,
         ...(card.items ?? []).map(([name, value]) => `${name} ${value}`),
-        ...(card.bins ?? []).map((value, month) => value ? `Month ${month + 1} had ${value} openings` : "").filter(Boolean)]
+        ...(card.bins ?? []).map((value, i) => value
+          ? `${card.bins.length === 24 ? "Hour " + i : "Month " + (i + 1)} had ${value} openings` : ""),
+        card.quip]
         .filter(Boolean).join(". ")
     : card.title;
   stage.replaceChildren();
@@ -490,7 +503,8 @@ function renderCard() {
   background(root, card, base, color, accent);
   const X = 92, WIDTH = 896;
   if (publicRecap && card.layout === "share") {
-    heading(root, card.title, X, 277, WIDTH, 88, 2, {weight: 780});
+    const titleEnd = heading(root, card.title, X, 277, WIDTH, 88, 2, {weight: 780});
+    if (card.quip) label(root, card.quip, X, titleEnd + 75, WIDTH, 39, {italic: true, weight: 550, fill: accent});
     const [[heroLabel, heroNumber], ...supporting] = card.items;
     const display = value => typeof value === "number" ? decimal.format(value) : value;
     label(root, display(heroNumber), X, 680, WIDTH, 256, {fill: accent, weight: 800});
@@ -787,6 +801,7 @@ $("replay").addEventListener("click", () => {
   $("deck-player").focus();
 });
 $("replay-public").addEventListener("click", () => {
+  answers.clear();
   show(0);
   $("deck-player").focus();
 });

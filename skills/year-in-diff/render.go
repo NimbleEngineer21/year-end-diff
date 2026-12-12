@@ -21,6 +21,15 @@ var deckTemplate string
 //go:embed assets/public-recap.js
 var publicRecapScript string
 
+//go:embed assets/public-variety.js
+var publicVarietyScript string
+
+//go:embed assets/public-story.js
+var publicStoryScript string
+
+//go:embed assets/public-remix.js
+var publicRemixScript string
+
 //go:embed assets/social-preview.png
 var socialPreviewPNG []byte
 
@@ -344,6 +353,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	previewTags := ""
 	coffeeSupport := ""
 	copilotLink := ""
+	var fallback string
 	if web != nil {
 		if strings.EqualFold(filepath.Base(out), socialPreviewFilename) {
 			return errors.New("web demo output path must differ from its social preview image")
@@ -352,7 +362,13 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 			return fmt.Errorf("write social preview: %w", err)
 		}
 		pageClass += " web-demo"
-		publicScript = "<script>\n" + publicRecapScript + "\n</script>"
+		// A preview without scripts cannot resolve the username in a shared URL.
+		// Never present the demo's synthetic counts as that person's recap.
+		fallback = `<article class="static-deck"><h2>Open your recap in a browser</h2>` +
+			`<p>Year-End Diff needs JavaScript to load public GitHub activity. Open the link in your browser with JavaScript enabled.</p>` +
+			`<p>Viewing a file preview? <a href="https://nimbleengineer21.github.io/year-in-diff/" rel="noreferrer">Open Year-End Diff</a> and enter your GitHub username.</p></article>`
+		publicScript = strings.Join([]string{"<script>", publicVarietyScript, publicStoryScript,
+			publicRemixScript, publicRecapScript, "</script>"}, "\n")
 		previewTags = socialPreviewTags
 		if web.copilotURL != "" {
 			copilotLink = `<div class="copilot-option"><a href="` + html.EscapeString(web.copilotURL) +
@@ -362,9 +378,11 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 			coffeeSupport = `<p id="coffee-support" hidden>Enjoyed your recap? <a href="https://ko-fi.com/` +
 				html.EscapeString(web.coffee) + `" rel="noreferrer">Buy me a coffee</a>.</p>`
 		}
+	} else {
+		fallback = staticDeck(s, cards)
 	}
 	// Replacer performs one pass so markers inside descriptions are left as data.
-	body := strings.NewReplacer("@@DATA@@", string(data), "@@FALLBACK@@", staticDeck(s, cards),
+	body := strings.NewReplacer("@@DATA@@", string(data), "@@FALLBACK@@", fallback,
 		"@@SHELL@@", pageClass, "@@PUBLIC_RECAP@@", publicScript,
 		"@@SOCIAL_PREVIEW@@", previewTags, "@@COFFEE_SUPPORT@@", coffeeSupport, "@@COPILOT_LINK@@", copilotLink).Replace(deckTemplate)
 	return writePrivate(out, []byte(body))
