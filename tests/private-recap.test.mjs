@@ -357,7 +357,9 @@ test("opt-in isolates repo and author, counts each SHA once and never returns ra
       assert.equal(byID["night-shift"].value,["only-commits","pr-only"].includes(mode)?2:3);
       if(mode!=="only-commits") {
         assert.equal(byID.minimalist.value,2);
-        assert.equal(byID.orchestrator.value,"40%");
+        assert.equal(byID.orchestrator,undefined);
+        assert.equal(byID["ai-credits"].value,"40%");
+        assert.match(byID["ai-credits"].unit,/2 of 5 sampled PR descriptions/);
       }
     }
   }

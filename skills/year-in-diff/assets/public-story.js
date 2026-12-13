@@ -22,7 +22,8 @@ function personalizePublicStory(cards, facts) {
   const peakMonth = ["January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"][months.indexOf(peak)];
   const allDates = allOpenings && months.reduce((sum, n) => sum + n, 0) === opened?.value;
-  const homeBase = allOpenings && opened?.value >= 4 && ranked.length === 1 && ranked[0][1] === opened.value;
+  const singleRepo = repos && opened && allOpenings && ranked.length === 1 && ranked[0][1] === opened.value;
+  const homeBase = singleRepo && opened.value >= 4;
 
   // Openings and merges are independent searches. A merge can belong to
   // last year's PR, so never present their ratio as a success rate.
@@ -61,7 +62,7 @@ function personalizePublicStory(cards, facts) {
 
   // Use only hooks that have a supporting card in this deck. Preserve the
   // original share title on sparse profiles instead of assigning a persona.
-  let opener = opened ?? merged ?? profile;
+  let opener = singleRepo ? repos : opened ?? merged ?? profile;
   // Preserve the evidence on the finale even when a remix omits the opener.
   function lead(card, title, quip, unit, value = card.value) {
     finale.focus = {id:card.id, value, unit};
@@ -115,5 +116,6 @@ function personalizePublicStory(cards, facts) {
     if (late.includes(card)) return early.length + 1 + late.indexOf(card);
     return early.length;
   }
-  return story.sort((a, b) => position(a) - position(b));
+  // A complete one-row repo map already gives the opening total and its context.
+  return story.filter(card => !singleRepo || card !== opened).sort((a,b) => position(a) - position(b));
 }

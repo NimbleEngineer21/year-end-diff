@@ -572,12 +572,12 @@ function evidence(root, fact, accent, y) {
       path("M0 42H"+8.96*percentile);
       dot(8.96*percentile,42,amber,21);
     }
-  } else if (id==="weekend" || id==="streak" || id==="months" || id==="orchestrator" || id==="peak-month") {
+  } else if (id==="weekend" || id==="streak" || id==="months" || id==="ai-credits" || id==="peak-month") {
     const total = id==="weekend"?7:["months","peak-month"].includes(id)?12:id==="streak"?Math.min(60,Number(fact.value)):100;
     for(let i=0;i<total;i++){
       const w=896/total;
       const active=id==="peak-month"?["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][i]===fact.value:
-        id==="months"&&fact.month!=null?i===fact.month:id==="weekend"?i>=5:id==="orchestrator"?i<parseInt(fact.value,10):true;
+        id==="months"&&fact.month!=null?i===fact.month:id==="weekend"?i>=5:id==="ai-credits"?i<parseInt(fact.value,10):true;
       svg(group,"rect",{x:i*w,y:0,width:w*.82,height:73,rx:Math.min(8,w/5),fill:accent,stroke:"none",opacity:active?1:.18});
       if(id==="weekend") label(root,["M","T","W","T","F","S","S"][i],92+i*w,y+130,w*.82,35,{center:true,mono:true});
     }
@@ -610,7 +610,12 @@ function finale(root, card, accent) {
   heading(root,fact.unit,92,759,896,50,2,{weight:510});
   if (fact.id==="public-repos") heading(root,card.quip,92,925,896,42,2,titleStyle);
   else evidence(root,fact,accent,865);
-  const totals = card.focus ? card.items : other;
+  // A headline can already be one of the totals. Compare meaning, not numbers.
+  const totals = card.focus ? card.items.filter(([name]) => {
+    if (fact.id==="opened" || (fact.id==="repos" && !String(fact.value).startsWith("≥"))) return !name.endsWith("PRs opened");
+    if (fact.id==="repos") return name!=="Other owners’ repos";
+    return true;
+  }) : other;
   const width = 896/Math.max(1,totals.length);
   totals.forEach(([name,value],i)=>{
     label(root,display(value),92+i*width,1095,width,53,{weight:700});
@@ -669,7 +674,7 @@ function renderCard() {
         ...(card.items ?? []).map(([name, value]) => `${name} ${value}`),
         ...(card.bins ?? []).map((value, i) => monthly ? months[i] + " " + value :
           value ? `Hour ${i} had ${value} openings` : ""),
-        card.quip]
+        card.focus && card.focus.id !== "public-repos" ? "" : card.quip]
         .filter(Boolean).join(". ")
     : card.title;
   stage.replaceChildren();
@@ -687,11 +692,20 @@ function renderCard() {
     heading(root,card.title,X,273,WIDTH,card.layout==="quiz"?87:96,2,titleStyle);
   }
   if (card.layout === "metric") {
+    const breakdown = ["ai-credits","ai_credits"].includes(card.id) && card.items?.length;
     const compact = typeof card.value==="number" || String(card.value).length<=8;
-    const valueY = heading(root,display(card.value),X,compact?658:596,WIDTH,compact?303:133,compact?1:2,
+    const valueY = heading(root,display(card.value),X,breakdown?535:compact?658:596,WIDTH,breakdown?222:compact?303:133,compact?1:2,
       {fill:accent,weight:740});
     heading(root,card.unit,X,valueY+90,WIDTH,48,2,{weight:510});
-    if (compact) evidence(root,card,accent,859);
+    if (breakdown) {
+      const group = svg(root,"g",{"data-evidence":"ai-credits"});
+      card.items.forEach(([name,value],i)=>{
+        const y = 796 + i*105;
+        svg(group,"path",{d:"M92 "+(y-69)+"h896",stroke:accent,opacity:.32,"stroke-width":2});
+        label(group,name,X,y,500,44,{weight:510});
+        label(group,display(value),597,y,391,53,{right:true,fill:accent,weight:700});
+      });
+    } else if (compact) evidence(root,card,accent,859);
   }
   if (card.layout === "hist") {
     const step = WIDTH / Math.max(card.bins.length, 1);

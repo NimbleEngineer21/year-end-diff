@@ -155,6 +155,11 @@ func cleanCard(c card, index int) (card, error) {
 	switch c.Layout {
 	case "cover":
 	case "metric":
+		if c.ID == "ai_credits" {
+			for _, p := range c.Items[:min(3, len(c.Items))] {
+				cleaned.Items = append(cleaned.Items, pair{text(p[0], 400), count(p[1])})
+			}
+		}
 		if c.ID == "repo_comeback" && len(c.Dates) == 2 {
 			cleaned.Dates = []string{text(c.Dates[0], 20), text(c.Dates[1], 20)}
 		}
@@ -200,6 +205,32 @@ func cleanCard(c card, index int) (card, error) {
 	return cleaned, nil
 }
 
+// Keep the full catalog for explicit selections and --all. In the default
+// story and its encore, don't spend a second card on a fact already shown.
+func repeatedFacts(cards []card) map[string]bool {
+	covered := map[string]bool{}
+	for _, c := range cards {
+		switch c.ID {
+		case "totals":
+			metrics := map[string]string{"Pull requests opened": "prs", "Reviews given": "reviews_given",
+				"Commits": "commits", "Tickets completed": "tickets_done", "Docs pages": "docs",
+				"PRs merged": "merges", "Reviews received": "reviews_received", "Tickets opened": "tickets"}
+			for _, p := range c.Items {
+				if id := metrics[fmt.Sprint(p[0])]; id != "" {
+					covered[id] = true
+				}
+			}
+		case "quiz":
+			covered["repo_range"] = true
+		case "monthly":
+			covered["peak_month"] = true
+		case "ai_credits":
+			covered["orchestrator"] = true
+		}
+	}
+	return covered
+}
+
 func choose(s summary, selected *selection, all bool) ([]card, error) {
 	byID := make(map[string]card)
 	for _, c := range s.Cards {
@@ -231,6 +262,11 @@ func choose(s summary, selected *selection, all bool) ([]card, error) {
 			extras[c.ID] = c
 		}
 	} else {
+		if !all {
+			for id := range repeatedFacts(s.Cards) {
+				delete(byID, id)
+			}
+		}
 		_, hasCover := byID["cover"]
 		if !all && hasCover {
 			for _, id := range defaultOrder {
@@ -311,7 +347,7 @@ func renderDeck(s summary, out string, selected *selection, all bool) ([]card, e
 }
 
 func additionalCards(s summary, highlights []card) []card {
-	used := make(map[string]bool, len(highlights))
+	used := repeatedFacts(s.Cards)
 	for _, c := range highlights {
 		used[c.ID] = true
 	}

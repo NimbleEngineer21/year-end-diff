@@ -191,3 +191,27 @@ func TestPrivateEntry(t *testing.T) {
 		t.Fatal("missing private recap choice")
 	}
 }
+
+func TestAutomaticStoryDoesNotReplayIndividualTotals(t *testing.T) {
+	s := summary{Cards: []card{
+		{ID: "cover", Layout: "cover"},
+		{ID: "totals", Layout: "bars", Items: []pair{{"Commits", 8}}},
+		{ID: "commits", Layout: "metric", Value: 8},
+		{ID: "reviews_received", Layout: "metric", Value: 8},
+		{ID: "monthly", Layout: "hist", Bins: []float64{8}},
+		{ID: "peak_month", Layout: "metric", Value: "Jan"},
+		{ID: "quiz", Layout: "quiz", Options: []any{1, 2}, Answer: intPointer(0)},
+		{ID: "repo_range", Layout: "metric", Value: 1},
+	}}
+	cards, err := choose(s, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cards) != 5 || len(additionalCards(s, cards)) != 0 {
+		t.Fatalf("unexpected story: %v", cards)
+	}
+	all, err := choose(s, nil, true)
+	if err != nil || len(all) != len(s.Cards) {
+		t.Fatal("full catalog must remain available", err)
+	}
+}

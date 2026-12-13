@@ -70,16 +70,15 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   assert.equal(await page.evaluate(() => window.created), 0);
   const count = await page.locator("#counter").getAttribute("data-total");
   assert.ok(Number(count) > 4);
-  await page.locator("#next").click(); // Home repo → PRs opened
-  const evidence = page.locator("#stage [data-evidence]");
-  assert.equal(await evidence.count(), 1);
-  assert.equal(await evidence.evaluate(el => getComputedStyle(el).animationName), "none");
+  assert.equal(await page.evaluate(() => cards.some(c => c.id === "opened")), false);
+  assert.equal(await page.locator("#stage svg").getAttribute("data-card"), "repos");
   await page.locator("#next").click();
   await page.getByRole("group", {name: "Quiz answers"}).getByText("Wednesday").click();
   assert.match(await page.locator('[data-result="correct"]').textContent(), /Wednesday/);
   await page.locator("#next").click();
   await page.locator("#next").click();
   assert.match(await page.locator("#stage svg").getAttribute("aria-label"), /Hour 10 had 5 openings/);
+  assert.equal(await page.locator("#stage .story-column").first().evaluate(el => getComputedStyle(el).animationName), "none");
   assert.equal(await page.locator("#stage .story-column").count(), 24);
   assert.equal(await page.locator('#stage .story-column[fill="#ffe0ad"]').count(), 1);
   if (process.env.YID_SCREENSHOTS) {
@@ -137,7 +136,7 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   assert.ok(result.events.some(e => e.event === "share link clicked" && e.properties.curation === "browser"));
   assert.ok(result.events.some(e => e.event === "browser curation" && e.properties.outcome === "ready"));
   await page.goto(cut);
-  await evidence.waitFor();
+  await page.locator("#stage [data-evidence]").waitFor();
   assert.doesNotMatch(await page.evaluate(() => JSON.stringify(publicRecap.cards)), /calendar asked/);
   await page.locator("#replay-public").click();
   await page.getByRole("img", {name: /rhythm/}).waitFor();

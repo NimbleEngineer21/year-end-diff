@@ -76,7 +76,12 @@ function publicStoryVariety(items, login, year) {
       quip: streak >= 7 ? "Even the weekend got a green square." :
         "A sequel. Then a sequel to the sequel.", theme: 2, motif: 12});
   }
-  if (sampleSize >= 4 && dates.length > 1 && peakWeekday !== -1) {
+  // A burst can account for the whole winning weekday. Don't quiz someone
+  // about that same set of PRs or retell it as a weekend story.
+  const burstWeekday = new Date(busiestDay * 86400000).getUTCDay();
+  const repeatedPeak = burst >= 3 && burstWeekday === peakWeekday && burst === weekdays[peakWeekday];
+  const quiz = sampleSize >= 4 && dates.length > 1 && peakWeekday !== -1 && !repeatedPeak;
+  if (quiz) {
     const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const choices = [...weekdays.keys()].sort((a, b) => weekdays[b] - weekdays[a])
       .slice(0, 4).map(day => names[day]).sort();
@@ -91,7 +96,10 @@ function publicStoryVariety(items, login, year) {
       quip: burst >= 6 ? "Did you leave any branch names for tomorrow?" :
         "The “New pull request” button remembers you.", theme: 1, motif: 9});
   }
-  if (weekend >= 2 && weekend * 3 >= sampleSize) {
+  const weekendDay = day => day === 0 || day === 6;
+  const weekendCovered = (burst >= 3 && weekendDay(burstWeekday) && weekend === burst) ||
+    (quiz && weekendDay(peakWeekday) && weekend === weekdays[peakWeekday]);
+  if (weekend >= 2 && weekend * 3 >= sampleSize && !weekendCovered) {
     cards.push({id: "weekend", layout: "metric", title: "Weekend edition", value: weekend,
       unit: `Of ${sampleSize} sampled public PRs opened on Saturday or Sunday (UTC)`,
       quip: "The diff missed your out-of-office reply.", theme: 4, motif: 11});

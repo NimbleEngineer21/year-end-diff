@@ -44,3 +44,24 @@ test("missing identity, invalid PRs and malformed search results cannot create c
   }
   assert.equal(calls.length,1);
 });
+
+test("one credit story keeps the percentage, its denominator and distinct sources", () => {
+  const lookup = (counts,scanned) => {
+    const cards = story({year, opened:7, merged:0, sample:[], credits:{counts,scanned,blank:0,overnight:0}});
+    const matches = cards.filter(c => ["ai-credits","orchestrator"].includes(c.id));
+    assert.equal(matches.length,1);
+    return matches[0];
+  };
+  const pr = lookup([4,1,2],[7,3,9]);
+  assert.equal(pr.value,"57%");
+  assert.match(pr.unit,/4 of 7 sampled PR descriptions/);
+  assert.deepEqual(pr.items,[["Merge commits","1 of 3"],["Other commits","2 of 9"]]);
+  const commit = lookup([1,1,2],[7,3,9]);
+  assert.equal(commit.value,"25%");
+  assert.match(commit.unit,/3 of 12 sampled commit messages/);
+  assert.equal(commit.items.length,3);
+  assert.deepEqual(lookup([0,0,2],[0,0,3]).items,[]);
+  const small = lookup([1,0,0],[2,0,0]);
+  assert.equal(small.value,undefined);
+  assert.deepEqual(small.items,[["PR descriptions","1 of 2"]]);
+});

@@ -48,7 +48,7 @@ analytics and the model prompt.
 
 **The Minimalist** appears when at least two PR descriptions are blank.
 Empty descriptions count in the sample. A missing field stays unknown.
-**The Orchestrator** shows the percentage of PR descriptions with credits
+**AI in the credits** also shows the percentage of PR descriptions with credits
 when at least two of three or more qualify. Otherwise it checks the same
 threshold for commit messages separately. **The Night Shift** counts two or
 more credited commits with author timestamps from midnight to 6 am UTC.

@@ -58,7 +58,7 @@
   const publicCardIDs = new Set([
     "opened", "merged", "repos", "months", "comeback", "public-repos", "review-duet", "public",
     "streak", "burst", "weekend", "weekday-quiz", "hours", "timestamp", "quick-merge", "ai-credits",
-    "minimalist", "orchestrator", "night-shift", "ai-reviews", "ai-approval"
+    "minimalist", "night-shift", "ai-reviews", "ai-approval"
   ]);
   const seenCards = new Set();
   let lastCard;
