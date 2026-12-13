@@ -15,7 +15,15 @@
     busy:"GitHub is limiting requests. Please try again later.",
     expired:"That sign-in expired or was cancelled. Sign in again to start a fresh recap.",
     empty:"No PRs opened or merged in the selected repositories in 2026. Check your selection or try your public recap.",
-    unavailable:"We couldn’t finish the recap. Check your connection and sign in again."
+    connection:"The recap service couldn’t reach GitHub for sign-in. Please try again later.",
+    redirect:"GitHub redirected the sign-in request. Please try again later.",
+    format:"GitHub sent an unexpected sign-in response. Please try again later.",
+    signin:"GitHub didn’t complete sign-in. Try signing in again in one tab.",
+    installations:"We couldn’t list your GitHub App installations. Check your GitHub account and try again.",
+    repositories:"We couldn’t list repositories for one of your installations. Check repository access for each account and sign in again.",
+    search:"GitHub couldn’t complete the pull request search. Try again later or select fewer repositories.",
+    timeout:"GitHub took too long to respond. Sign in again or select fewer repositories.",
+    unavailable:"We couldn’t finish the recap. Sign in again or try the local guide."
   };
   function failed(reason) {
     $("gate-status").textContent = messages[reason] || messages.unavailable;
@@ -51,7 +59,8 @@
       if (!response.ok) return failed(result.error);
       if (!result.cards.length) return failed("empty");
       $("scope").textContent = result.repositories + (result.repositories === 1 ? " selected repo" : " selected repos") +
-        " · " + result.privateRepositories + " private. " +
+        " · " + result.privateRepositories + " private" +
+        (result.installations > 1 ? " across " + result.installations + " installations" : "") + ". " +
         (result.sampled ? "Timing covers " + (result.sampled < result.opened ? "the latest " : "") +
           result.sampled + (result.sampled === 1 ? " PR." : " PRs.") : "");
       entry.hidden = true;

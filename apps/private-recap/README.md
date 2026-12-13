@@ -3,7 +3,12 @@
 The public site links to an isolated Worker origin. GitHub handles the app
 installation, account selection and any organization SSO or approval. Choose
 **Only select repositories** during installation. Existing users can sign
-in again without reinstalling. Check GitHub's [installation settings](https://github.com/settings/installations)
+in again without reinstalling. For multiple organizations on one GitHub
+identity, install once per account and then sign in once. The recap combines
+accessible installations and counts each repository ID once. The limits
+below apply to the combined selection. An inaccessible installation can
+prevent a complete result. Check each account’s approvals and SSO if this
+happens. No organization names or error responses from GitHub are shown. Check GitHub's [installation settings](https://github.com/settings/installations)
 to review, change or remove access. Installing an app persists at GitHub.
 Clearing a deck or revoking the user token does not uninstall the app.
 

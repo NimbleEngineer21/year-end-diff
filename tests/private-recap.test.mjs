@@ -59,7 +59,7 @@ test("only selected PRs enter the deck and GitHub revocation runs on success and
     const res=await finish(flow,github(mode,calls));
     assert.match(res.headers.get("cache-control"),/no-store/);
     assert.match(res.headers.get("set-cookie"),/Max-Age=0/);
-    assert.equal(calls[0].init.body.get("code_verifier"),flow.verifier);
+    assert.equal(new URLSearchParams(calls[0].init.body).get("code_verifier"),flow.verifier);
     assert.equal(calls.at(-1).init.method,"DELETE");
     assert.equal(JSON.parse(calls.at(-1).init.body).access_token,token);
     const data=await res.json();
@@ -131,4 +131,65 @@ test("old and new sign-ins use their own callback host and never trust a supplie
     assert.equal(new URL(response.headers.get("location")).searchParams.get("redirect_uri"),origin+"/callback");
   }
   assert.equal((await handle(new Request("https://unknown.test/start"),pair)).status,403);
+});
+
+test("one author across two orgs gets a single deduplicated recap or an explicit failure", async () => {
+  for (const mode of ["ok","missing","timeout","busy","limit","upstream"]) {
+    const calls = [];
+    const base = github("ok",calls);
+    const repo = (name,id) => ({node_id:id,full_name:name,private:true});
+    const request = async (target,init) => {
+      const path = new URL(target).pathname;
+      if (path === "/user/installations") return Response.json({total_count:3,
+        installations:[7,8,9].map(id=>({id,permissions:{pull_requests:"read"},suspended_at:id===9?"2026-01-01":null}))});
+      if (path === "/user/installations/8/repositories") {
+        if (mode==="timeout") throw new DOMException("private org details","TimeoutError");
+        if (mode==="missing") return new Response(null,{status:404});
+        if (mode==="busy") return new Response(null,{status:429});
+        if (mode==="upstream") return new Response(null,{status:503});
+        return Response.json({total_count:mode==="limit"?101:2,
+          repositories:[repo(secretRepo,"PRIVATE_ID"),repo("second-owner/second-project","SECOND_ID")]});
+      }
+      if (path === "/graphql") {
+        const {variables} = JSON.parse(init.body);
+        for (const query of Object.values(variables)) {
+          assert.match(query,/author:@me/);
+          assert.equal(query.split("repo:").length,3);
+          assert.ok(query.includes("repo:"+secretRepo));
+          assert.ok(query.includes("repo:second-owner/second-project"));
+        }
+        const nodes=["PRIVATE_ID","SECOND_ID"].map(id=>({repository:{id},
+          createdAt:"2026-04-01T00:00:00Z",mergedAt:null}));
+        return Response.json({data:{opened:{issueCount:2,nodes},merged:{issueCount:0}}});
+      }
+      assert.notEqual(path,"/user/installations/9/repositories");
+      return base(target,init);
+    };
+    const response=await finish(await start(),request);
+    const data=await response.json();
+    assert.equal(calls.at(-1).init.method,"DELETE");
+    assert.doesNotMatch(JSON.stringify(data),/PRIVATE_ID|SECOND_ID|second-owner|private-project|private org details|ghu_fixture/);
+    if (mode==="ok") {
+      assert.equal(data.opened,2);
+      assert.equal(data.repositories,2);
+      assert.equal(data.installations,2);
+      assert.equal(data.privateRepositories,2);
+      assert.ok(data.cards.length);
+    } else {
+      assert.deepEqual(data,{error:({missing:"access",timeout:"timeout",busy:"busy",limit:"large",upstream:"repositories"})[mode]});
+    }
+  }
+});
+
+test("sign-in separates expired codes from upstream failures and never forwards secrets",async()=>{
+  for (const [status,reason] of [[200,"expired"],[400,"expired"],[302,"redirect"],[503,"signin"]]) {
+    const res=await finish(await start(),async(target,init)=>{
+      assert.equal(target,"https://github.com/login/oauth/access_token");
+      assert.equal(init.redirect,"manual");
+      assert.equal(init.headers["content-type"],"application/x-www-form-urlencoded");
+      return Response.json({error:"bad_verification_code",error_description:"untrusted"},{status});
+    });
+    assert.equal(res.status,reason==="expired"?401:502);
+    assert.deepEqual(await res.json(),{error:reason});
+  }
 });

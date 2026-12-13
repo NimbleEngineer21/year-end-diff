@@ -58,7 +58,8 @@ export async function handle(req, env, request = fetch) {
     const {sample,...summary} = result;
     return send(JSON.stringify({...summary, sampled:sample.length, cards:story(result)}));
   } catch (e) {
-    return error(e instanceof Unavailable ? e.message : "unavailable",502);
+    const reason = e instanceof Unavailable ? e.message : "unavailable";
+    return error(reason,reason === "expired" ? 401 : 502);
   }
 }
 
