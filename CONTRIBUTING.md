@@ -119,8 +119,8 @@ node scripts/build-share-previews.mjs dist
 (cd apps/links && npx wrangler deploy)
 ```
 
-- `yearenddiff.dev` serves the public player. Keep GitHub Pages at its original
-  project URL for previously posted links.
+- `yearenddiff.dev` serves the public player. The GitHub Pages mirror lives at
+  [the renamed project URL](https://nimbleengineer21.github.io/year-end-diff/).
 - `mydiff.dev/LOGIN` shows a lookup prompt. Adding `/YEAR` opens the player
   immediately. Optional story artwork, duet and highlight IDs travel with
   the shared link. These are unsigned public lookups. They do not establish

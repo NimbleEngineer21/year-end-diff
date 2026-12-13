@@ -6,6 +6,7 @@ const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const root = path.resolve(process.argv[2] || "dist");
 const main = path.join(root, "index.html");
 const pageHTML = await readFile(main, "utf8");
+const favicon = pageHTML.match(/<link rel="icon" [^>]+>/)?.[0] ?? "";
 const marker = '<meta name="yid-story-previews" content="1">';
 const image = pageHTML.match(/<meta property="og:image" content="(https:[^"]+)">/)?.[1];
 if (!image || !pageHTML.includes("const storyPreviews =")) throw Error("Build the public site first");
@@ -60,6 +61,7 @@ try {
     await writeFile(path.join(dir, "index.html"), `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
+${favicon}
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>${title} · Year-End Diff</title>

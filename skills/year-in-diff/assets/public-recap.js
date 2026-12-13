@@ -193,7 +193,7 @@
     // Short links point only to the public player. A typed username alone
     // is a landing page, while the year path opens the recap immediately.
     const branded = (canonical.origin === "https://yearenddiff.dev" ||
-      (canonical.origin === "https://nimbleengineer21.github.io" && canonical.pathname.startsWith("/year-in-diff/")));
+      (canonical.origin === "https://nimbleengineer21.github.io" && canonical.pathname.startsWith("/year-end-diff/")));
     const link = branded ? new URL("https://mydiff.dev/" + rec.login + "/" + rec.year + (slug ? "/" + slug : ""))
       : slug ? new URL("share/" + slug + "/", canonical) : canonical;
     link.search = canonical.search;

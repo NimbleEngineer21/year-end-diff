@@ -34,6 +34,15 @@ test("public routes isolate hosts and constrain generated links", async()=>{
   assert.deepEqual(assetCalls,[primary+"/share/speedrunner/"]);
 });
 
+test("the player and short links use the same self-contained favicon", async () => {
+  const icon = /<link rel="icon" [^>]*href="(data:image\/svg\+xml,[^"]+)"/;
+  const player = await (await serve(primary + "/")).text();
+  const prompt = await serve(short + "/alex");
+  assert.match(player, icon);
+  assert.equal((await prompt.text()).match(icon)?.[1], player.match(icon)[1]);
+  assert.match(prompt.headers.get("content-security-policy"), /img-src data:/);
+});
+
 test("HTML stays unmodified on public and short-link hosts", async()=>{
   for (const method of ["GET", "HEAD"]) {
     for (const url of [primary+"/", primary+"/share/speedrunner/", short+"/Alex", short+"/Alex/2026/speedrunner"]) {
@@ -52,6 +61,7 @@ test("bare handles make zero GitHub calls and the public link plays a fresh reca
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:375,height:800}});
   page.setDefaultTimeout(7000);
+  const pages = "https://nimbleengineer21.github.io/year-end-diff/";
   const github=[],errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   await page.route("**/*",async route=>{
@@ -62,7 +72,7 @@ test("bare handles make zero GitHub calls and the public link plays a fresh reca
       return route.fulfill({json:u.pathname==="/users/alex"?{type:"User",login:"Alex"}:
         u.pathname==="/search/commits"?{items:[]}:{total_count:1,items:[pr]}});
     }
-    const r=await serve(u.href);
+    const r=await serve(u.href.startsWith(pages) ? primary + "/" : u.href);
     await route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()});
   });
   await page.goto(short+"/Alex");
@@ -80,5 +90,8 @@ test("bare handles make zero GitHub calls and the public link plays a fresh reca
   assert.equal(page.url(),primary+"/?u=alex&y=2026");
   await page.locator("#make-yours").click();
   assert.equal(page.url(),primary+"/");
+  await page.goto(pages+"?u=alex&y=2026");
+  await page.locator("#replay-public").waitFor();
+  assert.equal(await page.locator("#post-preview").getAttribute("href"),shared);
   assert.deepEqual(errors,[]);
 });
