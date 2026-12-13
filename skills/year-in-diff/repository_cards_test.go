@@ -59,8 +59,8 @@ func TestQuietAndNewOrganizationCardsRequirePriorEvidence(t *testing.T) {
 			t.Errorf("unexpected %s with no prior-year history", id)
 		}
 	}
-	if _, ok := lookup(s, "outside_repos"); !ok {
-		t.Fatal("missing outside repository contribution")
+	if c, ok := lookup(s, "outside_repos"); !ok || c.Layout != "list" || len(c.Items) != 2 {
+		t.Fatal("repository counts and event counts need separate metrics")
 	}
 }
 

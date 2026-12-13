@@ -141,6 +141,10 @@ func cleanCard(c card, index int) (card, error) {
 	if !safeID.MatchString(c.ID) {
 		return card{}, errors.New("every card needs a valid ID")
 	}
+	// Older summaries compared repositories and events on one bar scale.
+	if c.ID == "outside_repos" && c.Layout == "bars" {
+		c.Layout = "list"
+	}
 	cleaned := card{
 		ID: c.ID, Layout: c.Layout, Title: text(c.Title, 400), Unit: text(c.Unit, 400), Quip: text(c.Quip, 170),
 		Private: c.Private, Motif: intPointer(motifs[index]), Theme: intPointer(themes[index%len(themes)]),
@@ -399,6 +403,13 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	return writePrivate(out, []byte(body))
 }
 
+func asciiBar(value, top float64, width int) string {
+	if value <= 0 {
+		return ""
+	}
+	return strings.Repeat("#", max(1, int(math.RoundToEven(float64(width)*value/top))))
+}
+
 func asciiCard(c card, reveal bool) string {
 	var lines []string
 	lines = append(lines, c.Title, strings.Repeat("=", min(70, len([]rune(c.Title)))))
@@ -414,7 +425,7 @@ func asciiCard(c card, reveal bool) string {
 	}
 	for _, p := range c.Items {
 		if c.Layout == "bars" {
-			lines = append(lines, fmt.Sprintf("%-36s %5s  %s", text(p[0], 36), countText(count(p[1])), strings.Repeat("#", int(math.RoundToEven(22*count(p[1])/top)))))
+			lines = append(lines, fmt.Sprintf("%-36s %5s  %s", text(p[0], 36), countText(count(p[1])), asciiBar(count(p[1]), top, 22)))
 		} else {
 			lines = append(lines, fmt.Sprintf("%v: %v", p[0], p[1]))
 		}
@@ -427,7 +438,7 @@ func asciiCard(c card, reveal bool) string {
 		if len(c.Bins) == 12 {
 			i++
 		}
-		lines = append(lines, fmt.Sprintf("%02d %5s  %s", i, countText(n), strings.Repeat("#", int(math.RoundToEven(27*n/top)))))
+		lines = append(lines, fmt.Sprintf("%02d %5s  %s", i, countText(n), asciiBar(n, top, 27)))
 	}
 	lines = append(lines, c.Lines...)
 	for i, o := range c.Options {

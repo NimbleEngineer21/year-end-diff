@@ -100,6 +100,9 @@ test("private browser flow clears the callback, exports a masked PNG, and makes 
   if(process.env.YID_SCREENSHOTS) await page.screenshot({path:"output/private-intro.png",fullPage:true});
   await page.goto(url+"/installed?installation_id=71");
   assert.equal(page.url(),url+"/");
+  assert.match(await page.locator("#gate-copy").innerText(),/Step 2 of 2/);
+  assert.equal(await page.locator("#install").isVisible(),false);
+  assert.equal(await page.getByRole("link",{name:/Sign in with GitHub to build my recap/}).getAttribute("href"),"/start");
   await page.goto(url+"/callback?code=fixture-code&state="+flow.state);
   await page.locator("#private-result").waitFor().catch(async err=>{throw Error(String(err)+" "+errors+" "+await page.locator("#gate-status").textContent());});
   assert.equal(page.url(),url+"/");

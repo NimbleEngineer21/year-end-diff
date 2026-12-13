@@ -80,3 +80,44 @@ func TestPercentileUsesOnlyActiveMembers(t *testing.T) {
 		t.Fatal("inactive viewer has percentile")
 	}
 }
+
+func TestHumanReviewsOnBotPullRequests(t *testing.T) {
+	var rows []row
+	for _, id := range []string{"a", "b", "c", "d"} {
+		review := object{"id": id, "submittedAt": "2026-01-02T12:00:00Z", "author": object{"login": "me"}}
+		pr := object{"id": "pr-" + id, "author": object{"__typename": "Bot", "login": "renovate"}, "repository": object{"nameWithOwner": "org/" + id}}
+		rows = append(rows, ghReviewRow(review, pr))
+	}
+	rows = append(rows, rows[0], row{Kind: "review", ID: "automated", Source: "github", Actor: "renovate[bot]", Target: "me", At: rows[0].At})
+	s := analyze(rows, 2026, map[string]string{"github": "me"}, analysisOptions{Zone: time.UTC})
+	monthly, ok := lookup(s, "monthly")
+	if s.Stats["reviews_given"] != 4 || s.Stats["reviews_received"] != 0 || !ok || monthly.Bins[0] != 4 {
+		t.Fatalf("unexpected review totals: %+v", s.Stats)
+	}
+	for _, id := range []string{"review_duet", "code_twin"} {
+		if _, ok := lookup(s, id); ok {
+			t.Errorf("bot became a partner on %s", id)
+		}
+	}
+}
+
+func TestNameOnlyCardsRequireLabels(t *testing.T) {
+	rows := []row{
+		{Kind: "pr", Source: "github", ID: "1", Actor: "me", Group: "me/old", At: at("2025-01-01T12:00:00Z")},
+		{Kind: "pr", Source: "github", ID: "2", Actor: "me", Group: "me/old", At: at("2026-01-01T12:00:00Z")},
+		{Kind: "pr", Source: "github", ID: "3", Actor: "me", Group: "me/new", At: at("2026-09-01T12:00:00Z")},
+	}
+	for _, labels := range []bool{false, true} {
+		s := analyze(rows, 2026, map[string]string{"github": "me"}, analysisOptions{Zone: time.UTC, Labels: labels})
+		for _, id := range []string{"first_repo", "rare_repo", "deep_cut", "taste_shift"} {
+			if _, ok := lookup(s, id); ok != labels {
+				t.Errorf("%s eligibility with labels=%t", id, labels)
+			}
+		}
+		for _, id := range []string{"top_repos", "repo_range", "repo_comeback", "year_over_year"} {
+			if _, ok := lookup(s, id); !ok {
+				t.Errorf("lost %s with labels=%t", id, labels)
+			}
+		}
+	}
+}

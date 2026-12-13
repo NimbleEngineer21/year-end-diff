@@ -5,7 +5,7 @@ Use the executable for your platform and the providers’ read permissions. Demo
 | Provider | Credentials and scope |
 | --- | --- |
 | GitHub code | A signed-in `gh` for github.com or `GITHUB_TOKEN`. Grant access to the repositories you want covered. Commits come from default branches of repositories visible in the contribution index. GitHub's PR search determines visible PRs and review candidates. |
-| GitHub Issues | Same credential. Set `YID_GITHUB_ISSUES=1` or request `--sources github-issues`. Counts visible authored or currently assigned issues. |
+| GitHub Issues | Same credential. Use `--sources github,github-issues` for code and issues together. With automatic source detection, set `YID_GITHUB_ISSUES=1`. Counts visible authored or currently assigned issues. |
 | Jira Cloud | `JIRA_API_TOKEN`, `YID_JIRA_EMAIL`, and `YID_JIRA_SITE` such as `https://team.atlassian.net`. For a scoped token, set `YID_JIRA_CLOUD_ID` instead of the site. Counts visible reported or currently assigned issues. |
 | Linear | `LINEAR_API_KEY` from your own account. Counts visible issues you created or are currently assigned. |
 | Confluence Cloud | `CONFLUENCE_API_TOKEN`, `YID_CONFLUENCE_EMAIL`, and `YID_CONFLUENCE_SITE`. For a scoped token, set `YID_CONFLUENCE_CLOUD_ID` instead of the site. Counts pages created by the viewer or with the viewer as the latest editor. |

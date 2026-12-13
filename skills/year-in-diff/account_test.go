@@ -1,11 +1,67 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
+	"net/http"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 )
+
+func TestGitHubIssuesPreflight(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("GITHUB_TOKEN", "fixture-token")
+	t.Setenv("YID_GITHUB_ISSUES", "")
+	for _, sources := range []string{"github", "github,github-issues", "github-issues"} {
+		var out strings.Builder
+		if err := preflight([]string{"--sources", sources}, &out); err != nil {
+			t.Fatal(err)
+		}
+		var report struct{ Sources, Notes []string }
+		if err := json.Unmarshal([]byte(out.String()), &report); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Join(report.Sources, ",") != sources || strings.Contains(out.String(), "fixture-token") {
+			t.Fatal("unexpected preflight sources or token exposure")
+		}
+		if strings.Contains(strings.Join(report.Notes, " "), "--sources github,github-issues") != (sources == "github") {
+			t.Errorf("incorrect issue guidance for %s", sources)
+		}
+	}
+}
+
+func TestLiveCoverageNotes(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("GITHUB_TOKEN", "fixture-token")
+	previous := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = previous })
+	http.DefaultTransport = fixtureAPI(func(*http.Request) (int, string) {
+		return 200, `{"data":{"viewer":{"id":"1","login":"me","contributionsCollection":{"repositoryContributions":{"nodes":[]},"commitContributionsByRepository":[]},"repositories":{"nodes":[]}},"search":{"nodes":[]}}}`
+	}).http.Transport
+	for _, sources := range []string{"github", "github,github-issues"} {
+		dir := t.TempDir()
+		args := []string{"--sources", sources, "--data-dir", dir, "--year", "2026", "--no-cache", "--summary-only"}
+		if sources != "github" {
+			args = append(args, "--labels")
+		}
+		var out strings.Builder
+		if err := live(args, &out); err != nil {
+			t.Fatal(err)
+		}
+		var s summary
+		if err := readJSON(filepath.Join(dir, "2026", "summary.json"), &s); err != nil {
+			t.Fatal(err)
+		}
+		for _, hint := range []string{"--sources github,github-issues", "--labels"} {
+			want := sources == "github"
+			if strings.Contains(out.String(), hint) != want || strings.Contains(strings.Join(s.Notes, " "), hint) != want {
+				t.Errorf("wrong coverage note for %s: %s", sources, hint)
+			}
+		}
+	}
+}
 
 func TestNamedGitHubAccount(t *testing.T) {
 	t.Setenv("GITHUB_TOKEN", "personal")

@@ -15,7 +15,7 @@ try {
     page.on("pageerror", error => faults.push(error.message));
     return page;
   };
-  for (const name of ["demo", "catalog", "edge", "long", "xss"]) {
+  for (const name of ["demo", "catalog", "edge", "charts", "long", "xss"]) {
     const unexpectedRequests = [];
     const openFixture = async (startAt = 0) => {
       const page = await freshPage();
@@ -54,6 +54,30 @@ try {
       }));
       assert.ok(!details.invalid, `Invalid SVG in ${name}/${index}`);
       assert.deepEqual(details.overflows, [], `Text overflow in ${name}/${index}`);
+      if (name === "charts") {
+        const chart = await page.locator("#stage svg").evaluate(svg => {
+          const margins = [...svg.querySelectorAll("#margins rect")].map(rect => rect.getBBox());
+          const bars = [...svg.querySelectorAll(":scope > rect[rx]")].filter(rect => !rect.hasAttribute("opacity") || rect.getAttribute("rx") === "7");
+          return {
+            clipped: !!svg.querySelector('g[clip-path="url(#margins)"] > g > *') && margins.length > 0 &&
+              margins.every(r => r.x + r.width <= 92 || r.x >= 988 || r.y + r.height <= 180 || r.y >= 1160),
+            labels: [...svg.querySelectorAll('text[text-anchor="middle"]')].map(node => node.textContent),
+            sizes: bars.map(bar => [bar.width.baseVal.value, bar.height.baseVal.value])
+          };
+        });
+        assert.ok(chart.clipped, "decoration falls inside the chart");
+        if (index === 0) {
+          assert.match(details.motif, /^branches/);
+          assert.deepEqual(chart.sizes, [[10,8],[896,8]]);
+        } else if (index === 1) {
+          assert.match(await page.locator("#stage svg").getAttribute("aria-label"), /Jan 0\. Feb 4\. Mar 18\. Apr 1169/);
+          assert.deepEqual(chart.sizes.slice(0,4).map(([,h]) => h), [0,14,14,352]);
+          assert.deepEqual(chart.labels, ["0","Jan","4","Feb","18","Mar","1169","Apr","10","May","100","Jun",
+            "80","Jul","400","Aug","90","Sep","204","Oct","12","Nov","30","Dec"]);
+        } else {
+          assert.deepEqual(chart.sizes, [], "mixed units should be a list");
+        }
+      }
       assert.ok(!motifs.has(details.motif), `Repeated motif in ${name}`);
       motifs.add(details.motif);
       assert.notEqual(details.theme, lastTheme);
@@ -73,6 +97,7 @@ try {
       if (name === "demo" && imageFolder) {
         await download.saveAs(path.join(imageFolder, String(index).padStart(2, "0") + ".png"));
       }
+      if (name === "charts" && imageFolder) await download.saveAs(path.join(imageFolder, "chart-" + index + ".png"));
       if (index + 1 !== total) await page.keyboard.press("ArrowRight");
     }
     assert.equal(await page.evaluate(() => window.fixtureExecuted), undefined);

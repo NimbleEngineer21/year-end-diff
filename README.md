@@ -218,7 +218,9 @@ You can skip chat entirely and play the default deck.
 
 Choose **Sign in with GitHub** on the public site to open the separate
 [private recap](https://private.yearenddiff.dev/).
-Install the GitHub App on selected repositories, then sign in. The recap
+Install the GitHub App once to choose repositories. When GitHub sends you
+back, sign in to identify which pull requests are yours. On later visits
+you can go straight to sign-in. The recap
 covers your PRs across all accessible app installations. No private data
 is sent to analytics or AI. Private decks support masked PNG export only.
 Review counts and dates before posting. See [permissions, coverage and
@@ -240,6 +242,11 @@ locally with `gh auth login` if needed. Pick your year and run these commands.
 year-in-diff preflight --sources github
 year-in-diff live --year 2026 --sources github --no-cache
 ```
+
+To include GitHub Issues alongside PRs and commits, use
+`--sources github,github-issues` in both commands. Repository names stay
+hidden unless you add `--labels` to `live`. That includes names in the
+local summary and deck, so review them before sharing.
 
 Use the printed summary path with `year-in-diff play PATH_TO_SUMMARY` to replay.
 For Jira Cloud, Linear, GitHub Issues, Confluence Cloud or Notion, see

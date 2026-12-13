@@ -393,7 +393,11 @@ function label(parent, value, x, y, width, size, opts = {}) {
   if (measured > width - 12) {
     const resized = Math.floor(size * (width - 12) / measured);
     node.setAttribute("font-size", String(Math.max(20, resized)));
-    if (measure() > width - 12) {
+    const overflow = measure() > width - 12;
+    if (opts.numeric && overflow) {
+      node.setAttribute("textLength", width - 12);
+      node.setAttribute("lengthAdjust", "spacingAndGlyphs");
+    } else if (overflow) {
       const letters = Array.from(String(value));
       let low = 0, high = letters.length;
       while (low < high) {
@@ -405,7 +409,10 @@ function label(parent, value, x, y, width, size, opts = {}) {
       node.textContent = letters.slice(0, low).join("") + "…";
     }
   }
-  if (opts.right) {
+  if (opts.center) {
+    node.setAttribute("text-anchor", "middle");
+    node.setAttribute("x", String(x + width / 2));
+  } else if (opts.right) {
     node.setAttribute("text-anchor", "end");
     node.setAttribute("x", String(x + width - 4));
   } else {
@@ -549,7 +556,16 @@ function background(root, card, base, color, accent) {
   svg(glow, "stop", {offset: 1, "stop-color": accent, "stop-opacity": 0});
   svg(root, "rect", {width: W, height: H, fill: "url(#field)"});
   svg(root, "rect", {width: W, height: H, fill: "url(#glow)"});
-  motif(root, card.motif, accent);
+  let decoration = root;
+  if (["bars", "list", "share", "hist"].includes(card.layout)) {
+    // Keep the artwork around the edges, including in the exported SVG.
+    const margins = svg(defs, "clipPath", {id: "margins"});
+    svg(margins, "rect", {width: W, height: 168});
+    svg(margins, "rect", {y: 1190, width: W, height: H - 1190});
+    for (const x of [0, W - 64]) svg(margins, "rect", {x, width: 64, height: H});
+    decoration = svg(root, "g", {"clip-path": "url(#margins)"});
+  }
+  motif(decoration, card.motif, accent);
   const named = publicRecap?.login;
   const profile = named ? githubProfile(svg(root, "a"), publicRecap.login) : root;
   label(profile, named ? `@${publicRecap.login}` : "+ / −", 92, 122, named ? 896 : 180, 42,
@@ -608,12 +624,14 @@ function renderCard() {
   const [base, color, accent] = themes[card.theme];
   const family = motifs[card.motif % motifs.length];
   const variant = Math.floor(card.motif / motifs.length);
-  const description = publicRecap
-    ? [card.title, publicRecap.login ? `@${publicRecap.login}, ${publicRecap.year}` : String(publicRecap.year),
+  const monthly = card.layout === "hist" && card.bins.length === 12;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const description = publicRecap || monthly
+    ? [card.title, publicRecap?.login ? `@${publicRecap.login}, ${publicRecap.year}` : String(publicRecap?.year ?? deck.year),
         card.value == null ? card.unit : `${card.value} ${card.unit}`,
         ...(card.items ?? []).map(([name, value]) => `${name} ${value}`),
-        ...(card.bins ?? []).map((value, i) => value
-          ? `${card.bins.length === 24 ? "Hour " + i : "Month " + (i + 1)} had ${value} openings` : ""),
+        ...(card.bins ?? []).map((value, i) => monthly ? months[i] + " " + value :
+          value ? `Hour ${i} had ${value} openings` : ""),
         card.quip]
         .filter(Boolean).join(". ")
     : card.title;
@@ -662,7 +680,7 @@ function renderCard() {
     const ceiling = Math.max(1, ...card.bins);
     svg(root, "path", {d: `M${X} 809 H${X + WIDTH}`, stroke: accent, opacity: ".4", "stroke-width": 2});
     card.bins.forEach((value, i) => {
-      const size = Math.max(3, value / ceiling * 352);
+      const size = value > 0 ? Math.max(14, value / ceiling * 352) : 0;
       const peak = publicRecap && value === ceiling;
       const bar = svg(root, "rect", {x: X + i * step + 4, y: 806 - size, width: Math.max(1, step - 8),
         height: size, rx: 7, fill: peak ? "#ffcc52" : accent, opacity: value ? ".93" : ".4"});
@@ -670,12 +688,16 @@ function renderCard() {
         bar.setAttribute("class", "story-column");
         bar.style.animationDelay = `${i * 15}ms`;
       }
+      if (monthly) {
+        const x = X + i * step;
+        label(root, String(value), x, 792 - size, step, 31, {center: true, numeric: true, weight: 750});
+        label(root, months[i], x, 853, step, 28, {center: true, mono: true});
+      }
     });
-    const hour = card.bins.length === 24;
-    if (card.bins.length === 12 || hour) {
-      label(root, hour ? "00:00" : "Jan", X, 858, 147, 28, {mono: true});
-      label(root, hour ? "12:00" : "Jul", 500, 858, 147, 28, {mono: true});
-      label(root, hour ? "23:00" : "Dec", 856, 858, 131, 28, {mono: true, right: true});
+    if (card.bins.length === 24) {
+      label(root, "00:00", X, 858, 147, 28, {mono: true});
+      label(root, "12:00", 500, 858, 147, 28, {mono: true});
+      label(root, "23:00", 856, 858, 131, 28, {mono: true, right: true});
     }
     heading(root, card.unit, X, 945, WIDTH, 35, 2, {weight: 580});
   }
@@ -694,7 +716,7 @@ function renderCard() {
       if (isBars) {
         const width = WIDTH * Math.min(1, Number(value) / ceiling);
         svg(root, "rect", {x: X, y: y + 19, width: WIDTH, height: 8, rx: 4, fill: accent, opacity: ".19"});
-        if (width > 0) svg(root, "rect", {x: X, y: y + 19, width, height: 8, rx: 4, fill: accent});
+        if (width > 0) svg(root, "rect", {x: X, y: y + 19, width: Math.max(10, width), height: 8, rx: 4, fill: accent});
       } else if (i < card.items.length - 1) {
         svg(root, "path", {d: `M${X} ${y + 24} H${X + WIDTH}`, stroke: accent, opacity: ".25"});
       }
