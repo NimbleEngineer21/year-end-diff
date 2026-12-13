@@ -12,7 +12,7 @@ const ASSETS = {
   async fetch(request) {
     assetCalls.push(request.url);
     if (request.url===primary+"/") {
-      const html=await readFile(path.join(process.env.YID_FIXTURE_DIR||"output/decks","site.html"),"utf8");
+      const html=await readFile(path.join(process.env.YID_FIXTURE_DIR||"output/decks","site-hosted.html"),"utf8");
       return new Response(html.replace("</head>",'<meta name="yid-story-previews" content="1"></head>'),{headers:{"Content-Type":"text/html"}});
     }
     return new Response("",{status:request.url.startsWith(primary+"/share/speedrunner/")?200:404});
@@ -35,6 +35,14 @@ test("public routes isolate hosts and constrain generated links", async()=>{
   assert.deepEqual(assetCalls,[primary+"/share/speedrunner/"]);
 });
 
+test("LinkedIn previews have full descriptions even for long handles", async () => {
+  for (const url of [primary+"/",short+"/a",short+"/a/2026",short+"/a/2026/speedrunner",short+"/"+"x".repeat(39)+"/2026/speedrunner"]) {
+    const html = await (await serve(url)).text();
+    const description = html.match(/og:description" content="([^"]+)"/)?.[1];
+    assert.ok(description?.length >= 100 && description.length <= 160, url);
+  }
+});
+
 test("the player and short links use the same self-contained favicon", async () => {
   const icon = /<link rel="icon" [^>]*href="(data:image\/svg\+xml,[^"]+)"/;
   const player = await (await serve(primary + "/")).text();
@@ -42,6 +50,40 @@ test("the player and short links use the same self-contained favicon", async () 
   assert.match(player, icon);
   assert.equal((await prompt.text()).match(icon)?.[1], player.match(icon)[1]);
   assert.match(prompt.headers.get("content-security-policy"), /img-src data:/);
+});
+
+test("discovery endpoints list just the public homepage without changing bot policy", async()=>{
+  const before = assetCalls.length;
+  for (const method of ["GET","HEAD"]) {
+    for (const file of ["robots.txt","sitemap.xml"]) {
+      const response = await worker.fetch(new Request(primary+"/"+file+"?u=alex",{method}),{ASSETS});
+      assert.equal(response.status,200);
+      const xml = file==="sitemap.xml";
+      assert.match(response.headers.get("content-type"),xml ? /application\/xml/ : /text\/plain/);
+      if (method==="HEAD") assert.equal(response.body,null);
+      else if (xml) {
+        const body = await response.text();
+        assert.deepEqual([...body.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]),[primary+"/"]);
+        assert.doesNotMatch(body,/alex|private|mydiff/);
+      } else assert.equal(await response.text(),"Sitemap: "+primary+"/sitemap.xml\n");
+      assert.equal((await serve(short+"/"+file)).status,404);
+    }
+  }
+  assert.equal(assetCalls.length,before);
+});
+
+test("only homepage URLs without handles are indexable HTML", async()=>{
+  for (const method of ["GET","HEAD"]) {
+    for (const query of ["","?utm_source=linkedin","?u=alex","?%75=alex&y=2026","?duet=Sam"]) {
+      const response = await worker.fetch(new Request(primary+"/"+query,{method}),{ASSETS});
+      assert.equal(response.headers.get("x-robots-tag"),query.includes("alex")||query.includes("Sam")?"noindex":null);
+      assert.equal(assetCalls.at(-1),primary+"/");
+    }
+    for (const url of [primary+"/share/speedrunner/",short+"/alex",short+"/alex/2026"]) {
+      const response = await worker.fetch(new Request(url,{method}),{ASSETS});
+      assert.equal(response.headers.get("x-robots-tag"),"noindex");
+    }
+  }
 });
 
 test("HTML stays unmodified on public and short-link hosts", async()=>{
@@ -90,8 +132,19 @@ test("bare handles make zero GitHub calls and the public link plays a fresh reca
   assert.equal(page.url(),primary+"/?u=alex&y=2026");
   await page.locator("#make-yours").click();
   assert.equal(page.url(),primary+"/");
+  const robots=page.locator('meta[name="robots"]');
+  assert.equal(await robots.count(),0);
   await page.goto(pages+"?u=alex&y=2026");
   await page.locator("#replay-public").waitFor();
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"),primary+"/");
+  assert.equal(await robots.getAttribute("content"),"noindex");
   assert.equal(await page.locator("#post-preview").getAttribute("href"),shared);
+  await page.locator("#make-yours").click();
+  assert.equal(await robots.count(),0);
+  await page.goBack();
+  await page.locator("#replay-public").waitFor();
+  assert.equal(await robots.getAttribute("content"),"noindex");
+  await page.goto(pages+"?u=invalid%2Fusername");
+  assert.equal(await robots.getAttribute("content"),"noindex");
   assert.deepEqual(errors,[]);
 });

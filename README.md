@@ -32,6 +32,17 @@ to paste. You review and publish on the destination site. Link previews use
 artwork for the story on your final card when available. Choose **Download PNG** to
 attach your personal card instead. Each `@handle` opens that GitHub profile.
 
+### Read or reuse a recap
+
+Choose **View as text** to read the cards in order. Select a heading to jump
+back to that card. If you're using a browser agent, ask it to open this view
+and read the cards before picking highlights. The text includes quiz answers.
+
+Choose **Copy as Markdown** to preview the current deck, then **Copy Markdown**
+to put it on your clipboard. Review names, dates and counts before pasting
+into a README, team update or chat. If the browser blocks clipboard access,
+use your device's Copy command on the selected text.
+
 Your activity shapes the opening card, captions and finale. A long gap between
 PRs in the same repo might earn you **The Comeback Kid**. Depending on the
 evidence, you may see a weekday quiz, a streak, a burst of PRs, a quick merge,
@@ -116,9 +127,9 @@ in the highlights, or **Replay highlights** to start over.
 
 ## Run locally
 
-[beta-downloads]: https://github.com/NimbleEngineer21/year-end-diff/releases/tag/v0.2.0-beta.5
+[beta-downloads]: https://github.com/NimbleEngineer21/year-end-diff/releases/tag/v0.2.0-beta.6
 
-1. Download the platform ZIP from [v0.2.0-beta.5][beta-downloads] for the
+1. Download the platform ZIP from [v0.2.0-beta.6][beta-downloads] for the
    current recap features or from the [latest stable release](https://github.com/NimbleEngineer21/year-end-diff/releases/latest).
    Choose `darwin` for macOS, `linux` or `windows`, then `arm64` for Apple
    Silicon or ARM64, or `amd64` for Intel and AMD x64. The **Source code**
@@ -271,8 +282,9 @@ for one sign-in to count blank descriptions and explicit AI credits in your
 recent PRs and commit messages. The Worker searches indexed default branches
 across selected repositories and samples commits on recent PRs. Direct
 pushes can appear. Search, permissions and sampling can limit coverage.
-Private decks support masked PNG export only.
-Review counts and dates before posting. See [permissions, coverage and
+The private player hides names in the text view, Markdown and PNG exports.
+Counts and timing can still identify work. Review them before sharing.
+See [permissions, coverage and
 data handling](apps/private-recap/README.md).
 
 ## Work accounts behind SSO

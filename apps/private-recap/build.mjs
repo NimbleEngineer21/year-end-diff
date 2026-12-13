@@ -7,16 +7,19 @@ const asset = file => read("../../skills/year-in-diff/assets/"+file);
 const template = await asset("deck.html");
 const intro = await read("intro.html");
 const client = await read("client.js");
+const markdown = await asset("recap-markdown.js");
 const page = template
+  .replace('@@PAGE_META@@', '<title>Private recap · Year-End Diff</title>')
   .replace(/<aside class="web-intro">[\s\S]*?<\/aside>/,()=>intro)
   .replace('id="deck-player"', 'id="deck-player" hidden')
   .replace(/<div id="public-actions"[\s\S]*?<div class="row exports">/,'<button id="replay-public" hidden>Replay recap</button><div class="row exports">')
   .replace('@@SHELL@@','shell web-demo private')
   .replace('@@DATA@@', JSON.stringify({year:2026,mode:"private",cards:[]}))
+  .replace('@@RECAP_MARKDOWN@@',()=>markdown)
   .replace('@@PUBLIC_RECAP@@',()=>"<script>"+client+"</script>")
   .replace('@@SOCIAL_PREVIEW@@', '<meta name="referrer" content="no-referrer">')
   .replace('@@COFFEE_SUPPORT@@','').replace('@@FALLBACK@@','')
-  .replace('<div class="row exports">','<p class="export-note">PNGs hide names but include counts and timing. Review before sharing.</p><div class="row exports">')
+  .replace('<div class="row exports">','<p class="export-note">Exports hide names but include counts and timing. Review before sharing.</p><div class="row exports">')
   .replace(/\r\n?/g, "\n");
 if (/@(@[A-Z_]+)@@|posthog|social-links|public-form/i.test(page.replace(/<style>[\s\S]*?<\/style>/g,"")) || !page.includes("private-entry")) {
   throw Error("Check the shared deck template");

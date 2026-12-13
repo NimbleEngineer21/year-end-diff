@@ -5,8 +5,7 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%23201439'/%3E%3Cpath%20d='M8%2011h16M16%204v14'%20stroke='%23c1ff61'%20stroke-width='4'/%3E%3Cpath%20d='M8%2024h16'%20stroke='%23b595ff'%20stroke-width='4'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Year-End Diff turns pull requests, reviews, and repo comebacks into a shareable engineering recap.">
-<title>Year-End Diff</title>
+@@PAGE_META@@
 @@SOCIAL_PREVIEW@@
 <style>
   :root {
@@ -56,6 +55,33 @@
   #stage .github-profile { text-decoration: none; }
   #stage .github-profile:is(:hover, :focus-visible) text { text-decoration: underline; }
   #stage [data-quiz-art] { visibility: hidden; }
+  #text-view {
+    --inset: clamp(16px, 4vw, 32px);
+    padding: 0; width: min(40rem, 94vw); max-height: 88dvh;
+    background: #171524; color: var(--ink); border: 1px solid #fff3; border-radius: 18px;
+    overscroll-behavior: contain; scroll-padding-block: 6rem 1rem;
+    overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+  }
+  #text-view::backdrop { background: #090713db; }
+  .reader-bar { position: sticky; top: 0; display: flex; align-items: center; gap: 1rem;
+    justify-content: space-between; background: #171524; border-bottom: 1px solid #fff2;
+    padding: 12px var(--inset); }
+  .reader-bar h2 { margin: 0; font: 400 clamp(1.55rem, 5vw, 2.15rem)/1.1 Georgia, serif; letter-spacing: -.03em; }
+  .reader-bar button { flex-shrink: 0; }
+  #text-context, #text-cards { margin: 0; padding: 0 var(--inset); }
+  #text-context { padding-top: 1.2rem; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+  #text-cards { padding-left: calc(var(--inset) + 2rem); list-style: decimal-leading-zero; }
+  #text-cards li { padding-block: .75rem 1.1rem; }
+  #text-cards li + li { border-top: 1px solid #fff2; }
+  #text-cards li::marker { color: var(--muted); font: .85rem ui-monospace, monospace; }
+  #text-cards h3 { margin: 0; }
+  #text-cards button { display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+    width: 100%; padding: .35rem 0; background: none; border: none; border-radius: 3px; text-align: left;
+    color: var(--mint); font-size: 1.08rem; line-height: 1.25; overflow-wrap: anywhere; }
+  #text-cards button::after { content: ""; height: .5em; width: .5em; margin-right: 4px; flex: none;
+    border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  #text-cards button:hover { text-decoration: underline; text-underline-offset: .22em; }
+  #text-cards p { margin: .25rem 0; line-height: 1.5; }
   #quiz { position: absolute; inset: 34.5% 8.52% auto; display: grid; gap: max(5px, 1.7cqw); border: 0;
     margin: 0; padding: 0; min-width: 0; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden;
@@ -88,7 +114,20 @@
   .paging { flex-wrap: nowrap; }
   .paging button { width: 42px; padding: 0; font-size: 1.15rem; }
   .counter { min-width: 3.4rem; text-align: center; font: 550 .79rem ui-monospace, monospace; color: var(--muted); }
-  .exports { justify-content: center; gap: 20px; margin-top: 16px; }
+  .exports { justify-content: center; gap: 4px 10px; margin-top: 16px; }
+  .exports button { min-height:44px }
+  .deck-player { container-type:inline-size }
+  @container (max-width:400px) {
+    .exports { display:grid; grid-template-columns:1fr 1fr }
+  }
+  #markdown-review { color:var(--ink); background:#211931; border:1px solid #e8ddff45;
+    border-radius:20px; padding:clamp(16px,4vw,28px); width:min(590px,94vw); max-height:92dvh }
+  #markdown-review::backdrop { background:#090713cf }
+  #markdown-review h2 { margin:0; font-size:1.35rem }
+  #markdown-review p { margin:12px 0; font-size:.92rem; line-height:1.45; color:var(--muted) }
+  #markdown-preview { display:block; height:clamp(110px,43dvh,480px); margin-bottom:12px;
+    resize:vertical; font:1rem/1.45 ui-monospace,monospace }
+  #markdown-status:empty { display:none }
   #encore { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
   #more { background: var(--card-accent); color: #201735; margin-inline-start: auto; }
   #more:hover:not(:disabled) { background: var(--ink); }
@@ -324,9 +363,9 @@
   <div id="deck-controls" hidden>
     <nav class="controls" aria-label="Deck controls">
       <div class="row paging">
-        <button id="prev" aria-label="Previous card" aria-keyshortcuts="ArrowLeft">←</button>
-        <output id="counter" class="counter" aria-live="polite"></output>
-        <button id="next" aria-label="Next card" aria-keyshortcuts="ArrowRight">→</button>
+        <button id="prev" aria-controls="stage" aria-label="Previous card" aria-keyshortcuts="ArrowLeft">←</button>
+        <output id="counter" class="counter" aria-live="polite" aria-atomic="true"></output>
+        <button id="next" aria-controls="stage" aria-label="Next card" aria-keyshortcuts="ArrowRight">→</button>
       </div>
       <div class="row">
         <button id="autoplay" aria-pressed="false">Autoplay</button>
@@ -372,7 +411,20 @@
     <div class="row exports">
       <button id="copy">Copy PNG</button>
       <button id="download" class="primary">Download PNG</button>
+      <button id="view-text" type="button" aria-haspopup="dialog" aria-controls="text-view">View as text</button>
+      <button id="copy-markdown" type="button" aria-haspopup="dialog" aria-controls="markdown-review">Copy as Markdown</button>
     </div>
+    <dialog id="markdown-review" aria-labelledby="markdown-title" aria-describedby="markdown-help">
+      <h2 id="markdown-title">Review your Markdown</h2>
+      <p id="markdown-help"></p>
+      <textarea class="public-input" id="markdown-preview" aria-label="Recap Markdown" readonly
+                autocomplete="off" spellcheck="false" autofocus></textarea>
+      <form method="dialog" class="row">
+        <button type="button" class="primary" id="markdown-confirm">Copy Markdown</button>
+        <button>Close</button>
+      </form>
+      <p role="status" id="markdown-status"></p>
+    </dialog>
     <div id="sharing" role="group" aria-label="Share this card" hidden>
       <div class="row" id="native-share-row" hidden><button id="share-image">Share image</button></div>
       <p>Download the PNG and attach it to a new post. Your local deck stays on this device.</p>
@@ -385,6 +437,14 @@
   </div>
   </section>
 </main>
+<dialog id="text-view" aria-labelledby="text-title">
+  <div class="reader-bar">
+    <h2 id="text-title">Recap in text</h2>
+    <button type="button" id="close-text" autofocus>Close</button>
+  </div>
+  <p id="text-context"></p>
+  <ol id="text-cards" aria-label="Recap cards"></ol>
+</dialog>
 <script id="deck-data" type="application/json">@@DATA@@</script>
 <script>
 "use strict";
@@ -688,8 +748,9 @@ function renderCard() {
         card.dates?.join(" to ") ?? card.focus?.dates?.join(" to "),
         card.value == null ? card.unit : `${card.value} ${card.unit}`,
         ...(card.items ?? []).map(([name, value]) => `${name} ${value}`),
+        ...(card.lines ?? []),
         ...(card.bins ?? []).map((value, i) => monthly ? months[i] + " " + value :
-          value ? `Hour ${i} had ${value} openings` : ""),
+          value ? `Hour ${i} had ${value} ${card.id === "hours" ? "openings" : "commits"}` : ""),
         card.focus && card.focus.id !== "public-repos" ? "" : card.quip]
         .filter(Boolean).join(". ")
     : card.title;
@@ -791,11 +852,14 @@ function schedule() {
 
 function setAutoplay(active) {
   autoplay = active;
+  if (!active) clearTimeout(timer);
   $("autoplay").setAttribute("aria-pressed", String(active));
   $("autoplay").textContent = active ? "Pause autoplay" : "Autoplay";
 }
 
 function setStory(nextCards, first) {
+  if ($("text-view").open) closeTextView();
+  if ($("markdown-review").open) $("markdown-review").close();
   setAutoplay(false);
   cards = nextCards;
   sharesAt = cards.findIndex(card => card.layout === "share");
@@ -825,6 +889,7 @@ function show(to) {
   stage.toggleAttribute("data-navigable", card.layout !== "quiz" && cards.length > 1);
   renderCard();
   $("counter").value = `${index + 1} / ${cards.length}`;
+  $("counter").setAttribute("aria-label", `Card ${index + 1} of ${cards.length}. ${card.title}`);
   $("counter").dataset.total = cards.length;
   $("prev").disabled = index === 0;
   $("next").disabled = atEnd;
@@ -993,6 +1058,64 @@ function focusDeck() {
     player.scrollIntoView({block:"start"});
   }
 }
+
+// Build the transcript only on request. Reading the list never advances
+// the deck or reports its cards as viewed.
+function closeTextView() {
+  $("text-view").close();
+  $("text-cards").replaceChildren();
+  $("text-context").replaceChildren();
+}
+$("close-text").onclick = closeTextView;
+$("text-view").oncancel = closeTextView;
+window.addEventListener("pagehide", closeTextView);
+$("view-text").onclick = () => {
+  setAutoplay(false);
+  const dialog = $("text-view");
+  const context = $("text-context");
+  $("text-title").textContent = `${publicRecap?.year ?? deck.year} in text`;
+  context.textContent = "";
+  if (publicRecap?.login) {
+    const link = githubProfile(document.createElement("a"), publicRecap.login);
+    link.textContent = "@" + publicRecap.login;
+    context.append(link, " · ");
+  }
+  context.append(recapContext(), " Select a title to open that card.");
+  const list = $("text-cards");
+  list.replaceChildren();
+  recapSections().forEach(({title, lines}, i) => {
+    const item = document.createElement("li");
+    const heading = document.createElement("h3");
+    const jump = document.createElement("button");
+    jump.type = "button";
+    jump.textContent = title;
+    jump.setAttribute("aria-label", `Open card ${i + 1}. ${title}`);
+    if (i === index) jump.setAttribute("aria-current", "step");
+    jump.onclick = () => {
+      closeTextView();
+      show(i);
+      focusDeck();
+    };
+    heading.append(jump);
+    item.append(heading);
+    const partner = publicRecap?.login && cards[i].partner;
+    for (const line of lines) {
+      const text = document.createElement("p");
+      const at = partner ? line.indexOf("@" + partner) : -1;
+      if (at >= 0) {
+        const link = githubProfile(document.createElement("a"), partner);
+        link.textContent = "@" + partner;
+        text.append(line.slice(0, at), link, line.slice(at + link.textContent.length));
+      } else {
+        text.textContent = line;
+      }
+      item.append(text);
+    }
+    list.append(item);
+  });
+  dialog.showModal();
+  dialog.scrollTop = 0;
+};
 $("more").addEventListener("click", () => {
   const first = highlightShare < 0 ? highlights.length : highlightShare;
   setStory([...highlights.slice(0, first), ...extraCards, ...highlights.slice(first)], first);
@@ -1028,6 +1151,7 @@ progress.hidden = false;
 $("deck-controls").hidden = false;
 $("source").textContent = deck.mode === "demo" ? "Sample data" : String(deck.year);
 if (highlights.length) setStory(highlights, 0);
+@@RECAP_MARKDOWN@@
 </script>
 @@PUBLIC_RECAP@@
 </body>

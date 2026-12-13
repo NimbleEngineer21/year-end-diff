@@ -18,6 +18,9 @@ import (
 //go:embed assets/deck.html
 var deckTemplate string
 
+//go:embed assets/recap-markdown.js
+var recapMarkdownScript string
+
 //go:embed assets/credits.js
 var creditScript string
 
@@ -44,18 +47,45 @@ var socialPreviewPNG []byte
 
 const socialPreviewFilename = "social-preview.png"
 
+const defaultMeta = `<meta name="description" content="Year-End Diff turns pull requests, reviews, and repo comebacks into a shareable engineering recap.">
+<title>Year-End Diff</title>`
+
+// Hosts opt in to a canonical URL so a fork never claims another site's identity.
+func hostedMeta(home string) (string, error) {
+	const description = "Turn your public GitHub activity into shareable cards about pull requests, repo comebacks and AI credits. Free and open source. No sign-in required."
+	app, err := json.Marshal(map[string]any{
+		"@context": "https://schema.org", "@type": "WebApplication",
+		"name": "Year-End Diff", "url": home, "description": description,
+		"applicationCategory": "DeveloperApplication", "operatingSystem": "Any",
+		"browserRequirements": "Requires JavaScript", "isAccessibleForFree": true,
+		"offers": map[string]string{"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+	})
+	if err != nil {
+		return "", err
+	}
+	return `<title>Year-End Diff — Your GitHub Year in Review</title>
+<meta name="description" content="` + description + `">
+<link rel="canonical" href="` + html.EscapeString(home) + `">
+<script type="application/ld+json">` + string(app) + `</script>`, nil
+}
+
 // A static page receives no query parameters at build time. Leaving og:url
 // unset lets a chat crawler keep the username and year in the shared URL.
-const socialPreviewTags = `<meta property="og:type" content="website">
+func socialPreviewTags(home string) string {
+	if home == "" {
+		home = "https://yearenddiff.dev/"
+	}
+	return `<meta property="og:type" content="website">
 <meta property="og:site_name" content="Year-End Diff">
 <meta property="og:title" content="Year-End Diff">
-<meta property="og:description" content="Open this public GitHub recap or make one for your own year in code.">
-<meta property="og:image" content="https://yearenddiff.dev/` + socialPreviewFilename + `">
+<meta property="og:description" content="Which repo did you bring back to life? Turn your public GitHub activity into a free, shareable year in review. No sign-in required.">
+<meta property="og:image" content="` + html.EscapeString(home) + socialPreviewFilename + `">
 <meta property="og:image:alt" content="Year-End Diff and a sample recap card">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">`
+}
 
 var motifs = []int{0, 10, 7, 20, 3, 13, 26, 8, 14, 5, 18, 2, 11, 21, 4, 29, 16, 24, 1, 17, 9, 15, 22, 12, 27, 6, 30, 25, 19, 23, 28, 31, 32, 33, 34, 35, 36, 37, 38, 39}
 var themes = []int{0, 2, 1, 4, 5, 3}
@@ -379,6 +409,7 @@ type postHogConfig struct {
 type webDeckOptions struct {
 	coffee     string
 	posthog    *postHogConfig
+	publicURL  string
 	privateURL string
 }
 
@@ -403,6 +434,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 		return err
 	}
 	pageClass := "shell"
+	pageMeta := defaultMeta
 	publicScript := ""
 	previewTags := ""
 	shareLinks := ""
@@ -425,7 +457,13 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 			`<p>Viewing a file preview? <a href="https://yearenddiff.dev/" rel="noreferrer">Open Year-End Diff</a> and enter your GitHub username.</p></article>`
 		publicScript = strings.Join([]string{"<script>", publicVarietyScript, publicStoryScript, publicPreviewScript,
 			publicRemixScript, "const creditLine = new RegExp(" + strconv.Quote(creditPattern) + ", 'i');", "const codingApp = new RegExp(" + strconv.Quote(codingAppPattern) + ", 'i');", creditScript, publicRecapScript, "</script>"}, "\n")
-		previewTags = socialPreviewTags
+		if web.publicURL != "" {
+			pageMeta, err = hostedMeta(web.publicURL)
+			if err != nil {
+				return err
+			}
+		}
+		previewTags = socialPreviewTags(web.publicURL)
 		shareLinks = socialLinks
 		if web.privateURL != "" {
 			usernameLabel = "Public GitHub username"
@@ -447,7 +485,8 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	}
 	// Replacer performs one pass so markers inside descriptions are left as data.
 	body := strings.NewReplacer("@@DATA@@", string(data), "@@FALLBACK@@", fallback,
-		"@@SHELL@@", pageClass, "@@PUBLIC_RECAP@@", publicScript,
+		"@@SHELL@@", pageClass, "@@PAGE_META@@", pageMeta, "@@PUBLIC_RECAP@@", publicScript,
+		"@@RECAP_MARKDOWN@@", recapMarkdownScript,
 		"@@SOCIAL_LINKS@@", shareLinks, "@@SOCIAL_PREVIEW@@", previewTags,
 		"@@PRIVACY_NOTICE@@", notice,
 		"@@USERNAME_LABEL@@", usernameLabel,

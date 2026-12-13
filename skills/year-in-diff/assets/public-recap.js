@@ -646,7 +646,19 @@ What’s your ${rec.year} GitHub story?`;
     $("create-card").textContent = busy ? "Looking up…" : "Make my recap";
   }
 
+  // Static mirrors cannot vary HTTP headers by query. Mark personalized
+  // URLs before lookup (including failed lookups) and on history changes.
+  const recapRobots = document.createElement("meta");
+  recapRobots.name = "robots";
+  recapRobots.content = "noindex";
+  function syncRecapIndexing() {
+    const params = new URLSearchParams(location.search);
+    if (params.has("u") || params.has("duet")) document.head.append(recapRobots);
+    else recapRobots.remove();
+  }
+
   function showLookup() {
+    syncRecapIndexing();
     dialog.close();
     manual.disabled = false;
     pendingRemix?.abort();
@@ -691,6 +703,7 @@ What’s your ${rec.year} GitHub story?`;
   }
 
   function showPublic(rec, shared, partner) {
+    syncRecapIndexing();
     publicRecap = rec;
     draft.value = initialCaption(rec);
     entry = shared ? "shared" : "created";
