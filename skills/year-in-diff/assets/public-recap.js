@@ -263,11 +263,21 @@ What’s your ${rec.year} GitHub story?`;
     return "unknown";
   }
 
-  async function github(path, signal) {
+  async function github(path, signal, budget) {
+    if (budget) budget.remaining--;
     const response = await fetch(apiRoot + path, {
       signal, credentials: "omit", referrerPolicy: "no-referrer",
       headers: { Accept: "application/vnd.github+json" }
     });
+    if (budget) {
+      // Concurrent searches can finish out of order. Never increase the
+      // local allowance based on an older response or a cached page.
+      const remaining = response.headers.get("x-ratelimit-remaining");
+      if (remaining !== null && /^\d+$/.test(remaining)) {
+        budget.remaining = Math.min(budget.remaining, Number(remaining));
+      }
+      if (response.status === 403 || response.status === 429) budget.remaining = 0;
+    }
     if (response.status === 404 && path.startsWith("/users/")) {
       throw new LookupError("not_found", "GitHub couldn’t find that profile. Check the spelling or try another username.");
     }
@@ -282,22 +292,23 @@ What’s your ${rec.year} GitHub story?`;
     return response.json();
   }
 
-  function searchPulls(query, perPage, signal, page = 1) {
+  function searchPulls(query, perPage, signal, page = 1, budget) {
     const params = new URLSearchParams({q: query, per_page: String(perPage), sort: "created", order: "desc"});
     if (page > 1) params.set("page", String(page));
-    return github(`/search/issues?${params}`, signal);
+    return github(`/search/issues?${params}`, signal, budget);
   }
 
   // A single optional second page reaches older disclosures without making
   // large accounts exhaust the unauthenticated search budget. Keep the
   // first page and its independent annual total if the second page fails.
-  async function publicOpenings(query, signal) {
-    const first = await searchPulls(query, searchPageSize, signal);
+  async function publicOpenings(query, signal, budget) {
+    const first = await searchPulls(query, searchPageSize, signal, 1, budget);
     if (first?.incomplete_results || first?.items?.length !== searchPageSize ||
         !(searchTotal(first) > searchPageSize)) return first;
+    if (!budget.remaining) return {...first, samplePartial:true};
     try {
       const next = await searchPulls(query, searchPageSize,
-        AbortSignal.any([signal, AbortSignal.timeout(3000)]), 2);
+        AbortSignal.any([signal, AbortSignal.timeout(3000)]), 2, budget);
       if (searchTotal(next) === first.total_count && next.items.length ===
           Math.min(searchPageSize, first.total_count - searchPageSize)) {
         const items = first.items.concat(next.items);
@@ -433,13 +444,18 @@ What’s your ${rec.year} GitHub story?`;
 
   function creditCards(pulls, commits, login, year) {
     const seen = new Set();
+    const matches = new Set();
     const counts = [0, 0, 0];
     const scanned = [0, 0, 0];
     let overnight = 0, blank = 0;
-    function check(key, kind, value, author, date) {
+    function check(key, kind, value, author, date, repoID) {
       const at = new Date(githubTime(date));
-      if (!key || seen.has(key) || typeof value !== "string" || typeof author !== "string" ||
+      if (!key || typeof value !== "string" || typeof author !== "string" ||
           author.toLowerCase() !== login.toLowerCase() || at.getUTCFullYear() !== year) return;
+      // GitHub counts a SHA in each repo where it appears. Verify coverage
+      // per repository, but count each commit only once for attribution.
+      if (kind !== 0) matches.add(`${repoID ?? ""}/${key}`);
+      if (seen.has(key)) return;
       seen.add(key);
       scanned[kind]++;
       if (kind === 0 && !value.trim()) blank++;
@@ -454,33 +470,60 @@ What’s your ${rec.year} GitHub story?`;
     for (const item of commits) {
       if (!Array.isArray(item?.parents)) continue;
       const kind = item.parents.length > 1 ? 1 : 2;
-      check(item?.sha, kind, item?.commit?.message, item?.author?.login, item?.commit?.author?.date);
+      check(item?.sha, kind, item?.commit?.message, item?.author?.login, item?.commit?.author?.date, item?.repository?.id);
     }
-    return creditStories({counts, scanned, blank, overnight});
+    return {stories: creditStories({counts, scanned, blank, overnight}), checked: matches.size, unique: scanned[1] + scanned[2]};
   }
 
-  // Best effort. A slow or rate-limited commit lookup must never block the PR deck.
-  async function publicCommits(login, period, signal) {
+  // Start the first page alongside PRs, then use only the remaining search
+  // allowance. Leave two requests for a Review Duet and time for the deck.
+  async function publicCommits(login, period, signal, budget, pulls) {
     const params = new URLSearchParams({q: `author:${login} author-date:${period}`,
       sort: "author-date", order: "desc", per_page: String(searchPageSize)});
-    const timeout = AbortSignal.timeout(3000);
-    try {
-      const data = await github("/search/commits?" + params, AbortSignal.any([signal, timeout]));
-      if (!Array.isArray(data?.items)) throw new LookupError("invalid_response", "Missing commits");
-      return data;
-    } catch (error) {
-      if (timeout.aborted) throw new LookupError("timeout", "Commit search timed out.");
-      throw error;
+    const deadline = AbortSignal.timeout(8500);
+    const result = {items: [], total: null, notice: ""};
+    for (let page = 1; ; page++) {
+      if (page > 1) {
+        await pulls;
+        if (budget.remaining <= 2) {
+          result.notice = "Stopped early to stay within GitHub’s search limit.";
+          break;
+        }
+        params.set("page", String(page));
+      }
+      const timeout = AbortSignal.any([deadline, AbortSignal.timeout(3000)]);
+      try {
+        const data = await github("/search/commits?" + params, AbortSignal.any([signal, timeout]), budget);
+        if (!Array.isArray(data?.items)) throw new LookupError("invalid_response", "Missing commits");
+        if (data.incomplete_results) {
+          result.items.push(...data.items);
+          result.notice = "GitHub returned partial commit results.";
+          break;
+        }
+        const total = searchTotal(data);
+        if (page === 1) result.total = total;
+        if (total !== result.total) {
+          result.notice = "GitHub’s commit count changed during the search.";
+          break;
+        }
+        result.items.push(...data.items);
+        if (total === null || result.items.length >= total) break;
+        if (data.items.length !== searchPageSize) {
+          result.notice = "GitHub returned partial commit results.";
+          break;
+        }
+      } catch (error) {
+        result.notice = commitWarning(error, timeout);
+        break;
+      }
     }
+    return result;
   }
 
   // A failed CORS check and an offline connection both reject fetch with
   // TypeError. A browser cannot tell us the HTTP status in that case.
-  function commitWarning(result, signal) {
-    if (result.status === "fulfilled") {
-      return result.value.incomplete_results ? "GitHub returned partial commit results." : "";
-    }
-    switch (failureReason(result.reason, signal)) {
+  function commitWarning(error, signal) {
+    switch (failureReason(error, signal)) {
       case "rate_limit": return "GitHub limited commit searches.";
       case "denied": return "GitHub denied the commit search.";
       case "timeout": return "Commit search timed out.";
@@ -544,10 +587,11 @@ What’s your ${rec.year} GitHub story?`;
       id: "public", layout: "share", items, title: `${year} in diff`, theme: 3, motif: 5,
       unit: partial ? "Available public GitHub results" : "Public activity found by GitHub search"
     });
-    cards.splice(-1, 0, ...creditCards(sample, commits, profile.login, year));
+    const {stories, checked, unique} = creditCards(sample, commits, profile.login, year);
+    cards.splice(-1, 0, ...stories);
     const variety = publicStoryVariety(sample, profile.login, year);
     cards.splice(cards.length - 1, 0, ...variety.cards);
-    return personalizePublicStory(cards, {...variety.facts, ranked, outside, months, allOpenings, partial});
+    return {checked, unique, cards: personalizePublicStory(cards, {...variety.facts, ranked, outside, months, allOpenings, partial})};
   }
 
   async function loadPublicRecap(login, year, signal) {
@@ -558,10 +602,13 @@ What’s your ${rec.year} GitHub story?`;
         "Enter a personal GitHub username to make a card.");
     }
     const period = `${year}-01-01..${year}-12-31`;
-    const [opened, merged, commits] = await Promise.allSettled([
-      publicOpenings(`is:pr author:${canonical} created:${period}`, signal),
-      searchPulls(`is:pr is:merged author:${canonical} merged:${period}`, 1, signal),
-      publicCommits(canonical, period, signal)
+    const budget = {remaining: 10};
+    const pulls = Promise.allSettled([
+      publicOpenings(`is:pr author:${canonical} created:${period}`, signal, budget),
+      searchPulls(`is:pr is:merged author:${canonical} merged:${period}`, 1, signal, 1, budget)
+    ]);
+    const [[opened, merged], commits] = await Promise.all([
+      pulls, publicCommits(canonical, period, signal, budget, pulls)
     ]);
     const pullCount = searchTotal(opened.value);
     const mergedCount = searchTotal(merged.value);
@@ -573,8 +620,13 @@ What’s your ${rec.year} GitHub story?`;
       Boolean(opened.value?.incomplete_results || merged.value?.incomplete_results);
     const duetItems = [opened.value, merged.value].flatMap(value => Array.isArray(value?.items) ? value.items : []);
     const openingsPartial = pullCount === null || Boolean(opened.value?.samplePartial || opened.value?.incomplete_results);
-    const commitNotice = commitWarning(commits, signal);
-    const cards = makeStory({profile, year, opened: opened.value, pullCount, mergedCount, partial, commits: commits.value?.items ?? []});
+    const {cards, checked, unique} = makeStory({profile, year, opened: opened.value, pullCount, mergedCount, partial, commits: commits.items});
+    const commitNotice = commits.notice || (commits.total !== null && checked !== commits.total ?
+      "Some commit results were duplicates or couldn’t be verified." : "");
+    const commitCoverage = commits.total === null ?
+      (checked ? `Checked ${decimal.format(unique)} unique public commits.` : "") :
+      `Checked ${decimal.format(checked)} of ${decimal.format(commits.total)} public commit results.` +
+      (checked > unique ? ` Counted ${decimal.format(unique)} unique commits across repositories.` : "");
     const credits = cards.find(card => card.id === "ai-credits");
     if (credits && (openingsPartial || commitNotice)) {
       const notice = openingsPartial && commitNotice ? "PR and commit search incomplete." :
@@ -582,7 +634,7 @@ What’s your ${rec.year} GitHub story?`;
       credits.quip = notice + " Credits don’t measure code written.";
     }
     return {
-      login: canonical, year, partial, openingsPartial, commitNotice, cards,
+      login: canonical, year, partial, openingsPartial, commitNotice, commitCoverage, cards,
       duetPulls: reviewPaths(duetItems, canonical, duetSampleSize)
     };
   }
@@ -660,6 +712,7 @@ What’s your ${rec.year} GitHub story?`;
     $("commit-coverage").textContent = [
       rec.openingsPartial && "PR sampling was incomplete.",
       rec.commitNotice,
+      rec.commitCoverage,
       (rec.openingsPartial || rec.commitNotice) && "Some credits may be missing."
     ].filter(Boolean).join(" ");
     capture("recap ready", {...playback(), partial: rec.partial});

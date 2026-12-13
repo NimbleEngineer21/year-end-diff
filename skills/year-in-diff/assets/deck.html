@@ -360,8 +360,9 @@
       <p id="ai-review-status" role="status"></p>
       <details class="ai-evidence">
         <summary>How do you spot AI assistance?</summary>
-        <p>We check up to 200 recent public PR descriptions and 100 recent commit messages for explicit credits like “Co-authored-by: Claude.” Missing credits and false matches are possible. The percentage measures messages with credits, never the amount of code AI wrote.</p>
-        <p>Blank descriptions count toward the sample. Missing fields are unknown. <span id="commit-coverage"></span></p>
+        <p>We check up to 200 recent public PR descriptions and search the year’s public commits on default branches for explicit credits like “Co-authored-by: Claude.” Missing credits and false matches are possible. The percentage measures messages with credits, never the amount of code AI wrote.</p>
+        <p>Blank descriptions count toward the sample. Missing fields are unknown.</p>
+        <p id="commit-coverage"></p>
         <p>The optional review check looks at up to five PRs with explicit credits or a recognized coding app as author. A review doesn’t tell us who ran the app. We never infer AI use from speed or volume.</p>
       </details>
       <p id="public-duet-status" role="status"></p>

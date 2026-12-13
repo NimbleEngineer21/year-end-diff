@@ -41,15 +41,22 @@ If GitHub cannot return the second page, the recap uses the first page
 and flags the gap in the AI assistance disclosure.
 
 **AI in the credits** counts explicit attribution lines in sampled PR
-descriptions and up to 100 recent public commit messages attributed to the
-account, separating merge commits from other commits. Explicit statements
+descriptions and public commit messages attributed to the account on
+default branches. It separates merge commits from other commits. Explicit statements
 such as “Written with AI assistance” also count. Merely naming a tool does not. A missed or omitted
 credit is possible, as is a false match. The counts say nothing about how
 much code an assistant wrote. Commit search is best effort and the card
 only appears when there's a match. The raw text stays out of the draft,
 analytics and the model prompt.
 
-If commit search fails, the recap still uses available PR descriptions.
+The recap pages through the year’s [GitHub commit search](https://docs.github.com/en/rest/search/search#search-commits)
+results, 100 at a time. It uses up to eight anonymous searches across PRs
+and commits, leaving room for two Review Duet searches in a fresh minute.
+A lower remaining quota or timeout can shorten the scan. The disclosure
+shows how many results we checked. A commit found in multiple repositories
+counts once toward AI credits, even though GitHub returns it in each repo.
+
+If a page fails, the recap still uses earlier pages and available PR descriptions.
 **How do you spot AI assistance?** explains a timeout, a visible GitHub
 denial or rate limit, partial results, or an unreadable response. A browser
 can hide the HTTP status when it blocks a cross-origin response. The app
