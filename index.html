@@ -123,6 +123,7 @@
   .intro-actions { margin-top: 24px; gap: 16px; }
   .intro-actions button { min-height: 46px; padding-inline: 1.24rem; }
   .intro-actions a { color: var(--ink); font-size: .86rem; text-underline-offset: .25em; }
+  .web-intro .privacy-note { font-size:.82rem; line-height:1.45; margin:10px 0 0; color:var(--muted); }
   .private-option { margin-top: 22px; }
   .private-option a { display: inline-flex; align-items: center; gap: 10px; background: #baf4dc; color: #10241d;
     font-weight: 720; text-decoration: none; padding: 14px 22px; border-radius: 30px; }
@@ -267,7 +268,7 @@
     <div id="public-entry">
       <h1>A year of<br>changes.</h1>
       <p>Which repo got a second act? What day did you open the most PRs? Find the stories in your GitHub activity.</p>
-<div class="private-option"><a href="https://private.yearenddiff.dev/" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Sign in with GitHub</a><p>Include private PRs from repositories you select. Read-only access. No tracking in private recaps.</p></div>
+<div class="private-option"><a href="https://private.yearenddiff.dev/" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Sign in with GitHub</a><p>Include private PRs from repositories you select. Read-only access. No tracking or saved results in private recaps.</p></div>
       <form id="public-form" hidden>
         <div class="public-field">
           <label for="github-username">Or use a public GitHub username</label>
@@ -276,6 +277,7 @@
           <button class="primary" id="create-card" type="submit">Make my recap</button>
         </div>
         <p id="public-status" role="status"></p>
+        <p class="privacy-note">Public recaps use anonymous analytics. We don’t send usernames to analytics or save your deck.</p>
       </form>
       <div class="row intro-actions">
         <button id="start-demo" hidden>Start demo</button>
@@ -1456,6 +1458,65 @@ async function choosePublicCut(model, cards, signal, progress) {
 
 const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?authored[- ]by|assisted[- ]by|generated-by|ai-assisted-by|ai assistance|ai tools? used|ai attribution|ai-assisted|ai agent):[ \\t]*(\\*\\*|__)?[ \\t]*\\[?(github copilot|copilot|claude( code)?|openai codex|codex|chatgpt|cursor( agent)?|gemini( cli)?|google gemini|devin|qwen( code)?|grok|aider|windsurf|amazon q|codeium|opencode|openai chatgpt|gpt-[0-9.]+)(\\[bot\\])?([ \\t]+(opus|sonnet|haiku|pro|flash))?([ \\t]+[0-9.]+)?\\]?(\\([^)]*\\))?[.!*_]*$|co-authored-by:[^<>]*<(noreply@anthropic\\.com|cursoragent@cursor\\.com|copilot@github\\.com|[0-9]+\\+(copilot|(claude|cursor|copilot-swe-agent|devin-ai-integration|chatgpt-codex-connector)\\[bot\\])@users\\.noreply\\.github\\.com)>$|((this |the )?(pr|pull request|commit|code|description|patch|change) (was |is )?)?(generated|written|created|drafted|implemented|co-authored|assisted) (with|by|using) (the help of )?\\[?((github copilot|copilot|claude( code)?|openai codex|codex|chatgpt|cursor( agent)?|gemini( cli)?|google gemini|devin|qwen( code)?|grok|aider|windsurf|amazon q|codeium|opencode|openai chatgpt|gpt-[0-9.]+)|ai)(\\[bot\\])?([ \\t]+(opus|sonnet|haiku|pro|flash))?([ \\t]+[0-9.]+)?\\]?(\\([^)]*\\))?[.!*_]*$)", 'i');
 const codingApp = new RegExp("^(copilot(\\[bot\\])?|(copilot-swe-agent|claude|cursor|devin-ai-integration|chatgpt-codex-connector)\\[bot\\])$", 'i');
+function hasCredit(value) {
+  if (typeof value !== "string") return false;
+  let fence = "";
+  for (const raw of value.replace(/<!--[\s\S]*?(?:-->|$)/g, "").split("\n")) {
+    if (/^(?:    |\t)/.test(raw)) continue;
+    const line = raw.trim();
+    if (fence) {
+      if (line.startsWith(fence)) fence = "";
+    } else if (/^(```|~~~)/.test(line)) {
+      fence = line.slice(0, 3);
+    } else if (creditLine.test(line)) return true;
+  }
+  return false;
+}
+
+// GitHub timestamps must include a time and zone. A date alone could
+// otherwise turn into a midnight commit or an invented approval time.
+function githubTime(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value)) return NaN;
+  const day = new Date(value.slice(0, 10));
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== value.slice(0, 10)) return NaN;
+  return Date.parse(value);
+}
+
+// Only aggregate counts reach the renderer. Each collector verifies scope
+// and deduplicates the PRs and commits before counting their text.
+function creditStories({counts, scanned, blank, overnight}) {
+  const stories = [];
+  if (blank >= 2) {
+    stories.push({id: "minimalist", layout: "metric", title: "The Minimalist", value: blank,
+      unit: `Of ${scanned[0]} sampled PRs had a blank description`,
+      quip: "The diff had the floor.", theme: 5, motif: 24});
+  }
+  if (!counts.some(Boolean)) return stories;
+  const labels = ["PR descriptions", "Merge commits", "Other commits"];
+  stories.push({
+    id: "ai-credits", layout: "list", title: "AI in the credits", theme: 1, motif: 11,
+    items: labels.flatMap((name, i) => scanned[i] ? [[name, `${counts[i]} of ${scanned[i]}`]] : []),
+    unit: "Explicit AI credits in a public sample",
+    quip: "Credits can be left out. They can’t tell us how much code AI wrote."
+  });
+  // Keep PR and commit samples separate. A single change can appear in both.
+  const usePRs = counts[0] >= 2 && scanned[0] >= 3;
+  const hits = usePRs ? counts[0] : counts[1] + counts[2];
+  const total = usePRs ? scanned[0] : scanned[1] + scanned[2];
+  if (hits >= 2 && total >= 3) {
+    stories.push({id: "orchestrator", layout: "metric", title: "The Orchestrator",
+      value: Math.round(100 * hits / total) + "%",
+      unit: `${hits} of ${total} sampled ${usePRs ? "PR descriptions" : "commit messages"} explicitly credited AI`,
+      quip: "Credits can be left out. They can’t tell us how much code AI wrote.", theme: 4, motif: 19});
+  }
+  if (overnight >= 2) {
+    stories.push({id: "night-shift", layout: "metric", title: "The Night Shift", value: overnight,
+      unit: "Sampled AI-credited commits authored from midnight to 6 am UTC",
+      quip: "Somewhere, it was still yesterday.", theme: 3, motif: 20});
+  }
+  return stories;
+}
+
 "use strict";
 (() => {
   const shell = document.querySelector(".web-demo");
@@ -1840,30 +1901,6 @@ What’s your ${rec.year} GitHub story?`;
     return null;
   }
 
-  function hasCredit(value) {
-    if (typeof value !== "string") return false;
-    let fence = "";
-    for (const raw of value.replace(/<!--[\s\S]*?(?:-->|$)/g, "").split("\n")) {
-      if (/^(?:    |\t)/.test(raw)) continue;
-      const line = raw.trim();
-      if (fence) {
-        if (line.startsWith(fence)) fence = "";
-      } else if (/^(```|~~~)/.test(line)) {
-        fence = line.slice(0, 3);
-      } else if (creditLine.test(line)) return true;
-    }
-    return false;
-  }
-
-  // GitHub timestamps must include a time and zone. A date alone could
-  // otherwise turn into a midnight commit or an invented approval time.
-  function githubTime(value) {
-    if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value)) return NaN;
-    const day = new Date(value.slice(0, 10));
-    if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== value.slice(0, 10)) return NaN;
-    return Date.parse(value);
-  }
-
   function creditCards(pulls, commits, login, year) {
     const seen = new Set();
     const counts = [0, 0, 0];
@@ -1889,36 +1926,7 @@ What’s your ${rec.year} GitHub story?`;
       const kind = item.parents.length > 1 ? 1 : 2;
       check(item?.sha, kind, item?.commit?.message, item?.author?.login, item?.commit?.author?.date);
     }
-    const stories = [];
-    if (blank >= 2) {
-      stories.push({id: "minimalist", layout: "metric", title: "The Minimalist", value: blank,
-        unit: `Of ${scanned[0]} sampled PRs had a blank description`,
-        quip: "The diff had the floor.", theme: 5, motif: 24});
-    }
-    if (!counts.some(Boolean)) return stories;
-    const labels = ["PR descriptions", "Merge commits", "Other commits"];
-    stories.push({
-      id: "ai-credits", layout: "list", title: "AI in the credits", theme: 1, motif: 11,
-      items: labels.flatMap((name, i) => scanned[i] ? [[name, `${counts[i]} of ${scanned[i]}`]] : []),
-      unit: "Explicit AI credits in a public sample",
-      quip: "Credits can be left out. They can’t tell us how much code AI wrote."
-    });
-    // Keep PR and commit samples separate. A single change can appear in both.
-    const usePRs = counts[0] >= 2 && scanned[0] >= 3;
-    const hits = usePRs ? counts[0] : counts[1] + counts[2];
-    const total = usePRs ? scanned[0] : scanned[1] + scanned[2];
-    if (hits >= 2 && total >= 3) {
-      stories.push({id: "orchestrator", layout: "metric", title: "The Orchestrator",
-        value: Math.round(100 * hits / total) + "%",
-        unit: `${hits} of ${total} sampled ${usePRs ? "PR descriptions" : "commit messages"} explicitly credited AI`,
-        quip: "Credits can be left out. They can’t tell us how much code AI wrote.", theme: 4, motif: 19});
-    }
-    if (overnight >= 2) {
-      stories.push({id: "night-shift", layout: "metric", title: "The Night Shift", value: overnight,
-        unit: "Sampled AI-credited commits authored from midnight to 6 am UTC",
-        quip: "Somewhere, it was still yesterday.", theme: 3, motif: 20});
-    }
-    return stories;
+    return creditStories({counts, scanned, blank, overnight});
   }
 
   // Best effort. A slow or rate-limited commit lookup must never block the PR deck.
