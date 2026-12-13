@@ -9,7 +9,7 @@
   $("source").textContent = "Private recap";
   $("start-demo").hidden = true;
   const messages = {
-    install:"No accessible repositories yet. Install the app and select repositories, or check whether approval is pending.",
+    install:"No accessible repositories yet. If approval is pending, ask your organization admin to approve the installation.",
     access:"GitHub couldn’t confirm access. Check the app permissions and your organization’s SSO session.",
     large:"This beta supports up to 100 repositories across ten installations. Narrow the selection on GitHub or use the local skill.",
     busy:"GitHub is limiting requests. Please try again later.",
@@ -29,6 +29,23 @@
   const insights = $("insights");
   insights.checked = false;
   insights.disabled = false;
+  const headingText = $("gate-heading").textContent;
+  const introText = $("gate-copy").textContent;
+  function selectStep(signingIn) {
+    $("install").hidden = $("returning").hidden = signingIn;
+    $("returning").setAttribute("aria-expanded",String(signingIn));
+    $("signin-panel").hidden = !signingIn;
+    $("gate-heading").textContent = signingIn ? "One step left." : headingText;
+    $("gate-copy").textContent = signingIn ?
+      "Step 2 of 2 · Sign in to read pull requests from the repositories you chose." : introText;
+    insights.checked = false;
+  }
+  $("returning").onclick = () => { selectStep(true); insights.focus(); };
+  $("change-repos").onclick = () => {
+    if (starting) return;
+    selectStep(false);
+    $("install").focus();
+  };
   let starting = false;
   $("sign-in").addEventListener("click", async event => {
     if (!insights.checked) return;
@@ -49,6 +66,7 @@
     }
   });
   function failed(reason) {
+    selectStep(!["install","large","repositories"].includes(reason));
     $("gate-status").textContent = messages[reason] || messages.unavailable;
     insights.checked = false;
     $("gate-actions").hidden = false;
@@ -61,7 +79,8 @@
     stage.replaceChildren();
     player.hidden = true;
     insights.checked = false;
-    $("scope").textContent = $("coverage").textContent = "";
+    $("coverage-info").open = false;
+    $("scope").textContent = $("coverage").textContent = $("timing").textContent = "";
     $("coverage").hidden = true;
     $("private-result").hidden = true;
     entry.hidden = false;
@@ -98,8 +117,9 @@
       }
       $("scope").textContent = result.repositories + (result.repositories === 1 ? " selected repo" : " selected repos") +
         " · " + result.privateRepositories + " private" +
-        (result.installations > 1 ? " across " + result.installations + " installations" : "") + ". " +
-        (result.sampled ? "Timing covers " + (result.sampled < result.opened ? "the latest " : "") +
+        (result.installations > 1 ? " across " + result.installations + " installations" : "") + ".";
+      $("coverage-info").querySelector("summary").textContent = result.coverage?.partial ? "Partial results · See coverage" : "What’s included?";
+      $("timing").textContent = (result.sampled ? "Timing covers " + (result.sampled < result.opened ? "the latest " : "") +
           result.sampled + (result.sampled === 1 ? " PR." : " PRs.") : "");
       entry.hidden = true;
       $("private-result").hidden = player.hidden = false;
@@ -115,12 +135,6 @@
   if (path === "/callback") finish();
   if (path === "/installed") {
     if (params.get("setup_action")==="request") return failed("install");
-    $("gate-heading").textContent = "One step left.";
-    $("gate-copy").textContent = "Step 2 of 2 · Sign in with GitHub so we can find your pull requests in the repositories you chose. You don’t need to select them again.";
-    $("install").hidden = true;
-    const login = $("sign-in");
-    login.textContent = "Sign in with GitHub to build my recap";
-    login.className = "cta";
-    $("returning").replaceChildren(login);
+    selectStep(true);
   }
 })();

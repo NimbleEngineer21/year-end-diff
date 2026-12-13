@@ -11,10 +11,10 @@
 <style>
   :root {
     color-scheme: dark;
-    --paper: #15121f;
-    --ink: #fbf6ff;
+    --paper: #100f19;
+    --ink: #fffaf1;
     --muted: #c7bed4;
-    --card-color: #454cba;
+    --mint: #baf4dc;
     --card-accent: #ffe0ad;
     font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
     color: var(--ink);
@@ -22,8 +22,6 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100svh; }
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background: radial-gradient(ellipse at 50% 34%, color-mix(in srgb, var(--card-color) 33%, transparent), transparent 70%); }
   .shell {
     width: min(calc(100% - 32px), 508px, max(304px, calc((100svh - 192px) * .8)));
     margin: auto;
@@ -32,25 +30,26 @@
   header { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin-bottom: 16px; }
   .brand { display: flex; align-items: center; gap: .6rem; font-size: 1rem; font-weight: 750; }
   .brand-mark { color: var(--card-accent); font: 700 .86rem ui-monospace, monospace; white-space: nowrap; }
-  #source { color: var(--muted); font-size: .78rem; }
-  #progress { display: flex; gap: clamp(2px, .55vw, 5px); margin-bottom: 10px; }
+  #source { color: var(--muted); font-size: .82rem; }
+  #source a { display: inline-block; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+  #progress { display: flex; gap: clamp(2px, .55vw, 5px); margin-bottom: clamp(14px, 2svh, 20px); }
   #progress span { flex: 1; height: 3px; border-radius: 2px; background: #fff3; }
   #progress .seen { background: #fffc; }
   #progress .current { background: var(--card-accent); }
   .story { position: relative; container-type: inline-size; }
   #stage {
     aspect-ratio: 4 / 5;
-    background: #292040;
-    border-radius: clamp(17px, 4cqw, 25px);
+    background: #171524;
+    border-radius: clamp(15px, 4cqw, 21px);
     overflow: hidden;
-    box-shadow: 0 20px 55px #0906118c, 0 0 0 1px #fff2;
+    box-shadow: 0 0 0 1px #fff3;
   }
   #stage[data-navigable] { cursor: pointer; }
   #stage:has(.static-deck) { aspect-ratio: auto; min-height: 300px; }
   .static-deck { padding: 24px; }
   .static-deck h2 { font-size: 1.05rem; }
   .static-deck a { color: var(--card-accent); }
-  .static-deck pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .static-deck pre { font: .8rem/1.5 ui-monospace, monospace; white-space: pre; overflow-x: auto; }
   #stage > svg { display: block; inline-size: 100%; height: auto; }
   .github-profile { cursor: pointer; color: var(--card-accent); text-underline-offset: .17em; overflow-wrap: anywhere; }
   .github-profile:hover { color: var(--ink); }
@@ -62,13 +61,13 @@
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap; }
   button { min-height: 42px; appearance: none; border: 1px solid #fff3; background: #ffffff0d;
-    color: var(--ink); padding: .5rem .82rem; border-radius: 999px;
+    color: var(--ink); padding: .5rem .82rem; border-radius: 10px;
     font-family: inherit; font-size: .83rem; font-weight: 600; line-height: 1.15;
     cursor: pointer; }
   button:hover:not(:disabled):not([aria-disabled="true"]) { background: #fff2; }
   button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   button:disabled { opacity: .42; cursor: default; }
-  button[aria-pressed="true"], button.primary { background: var(--ink); color: var(--paper); }
+  button[aria-pressed="true"], button.primary { background: var(--mint); color: var(--paper); }
   button.primary:hover:not(:disabled), button[aria-pressed="true"]:hover:not(:disabled) { background: var(--card-accent); }
   button.quiz-choice { display: grid; grid-template-columns: 1em minmax(0, 1fr) 1em;
     align-items: center; gap: .65em; padding: .2em 4.4%; min-height: max(34px, 8.7cqw);
@@ -85,12 +84,12 @@
   button.quiz-choice[data-result="incorrect"] { border-color: #ffa6aa; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .controls { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px;
-    flex-wrap: wrap; margin-top: 14px; }
+    flex-wrap: wrap; margin-top: clamp(18px, 2.6svh, 26px); }
   .paging { flex-wrap: nowrap; }
   .paging button { width: 42px; padding: 0; font-size: 1.15rem; }
   .counter { min-width: 3.4rem; text-align: center; font: 550 .79rem ui-monospace, monospace; color: var(--muted); }
-  .exports { justify-content: flex-end; margin-top: 8px; }
-  #encore { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+  .exports { justify-content: center; gap: 20px; margin-top: 16px; }
+  #encore { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
   #more { background: var(--card-accent); color: #201735; margin-inline-start: auto; }
   #more:hover:not(:disabled) { background: var(--ink); }
   #sharing { display: grid; justify-items: end; gap: 7px; margin-top: 13px; text-align: end; }
@@ -108,7 +107,7 @@
   .web-demo > header { border-bottom: 1px solid #e8ddff29; padding-bottom: 16px; margin-bottom: 28px; }
   .web-demo .deck-player { max-inline-size: min(100%, 445px); margin-inline: auto; }
   .web-demo .web-intro { display: block; margin: 0 auto 30px; max-inline-size: 445px; }
-  .web-intro h1 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(3.4rem, 8vw, 7.4rem);
+  .web-intro h1 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(3.25rem, 7vw, 6.15rem);
     letter-spacing: -.065em; line-height: .92; margin: 0; text-wrap: balance; }
   .web-intro p { max-inline-size: 33ch; color: #d4cbe2; font-size: 1.06rem; line-height: 1.58; margin: 20px 0 0; }
   .intro-actions { margin-top: 24px; gap: 16px; }
@@ -116,12 +115,8 @@
   .intro-actions a { color: var(--ink); font-size: .86rem; text-underline-offset: .25em; }
   .web-intro .privacy-note { font-size:.82rem; line-height:1.45; margin:10px 0 0; color:var(--muted); }
   .private-option { margin-top: 22px; }
-  .private-option a { display: inline-flex; align-items: center; gap: 10px; background: #baf4dc; color: #10241d;
-    font-weight: 720; text-decoration: none; padding: 14px 22px; border-radius: 30px; }
-  .private-option a:hover { background: #e3fff2; }
-  .web-intro .private-option p { font-size: .86rem; margin-top: 9px; max-inline-size: 44ch; }
-  .private-option + #public-form { border-top: 1px solid #e8ddff31; padding-top: 18px; margin-top: 20px; }
-  .private-option + #public-form .public-field label { color: var(--ink); }
+  .private-option a { display:inline-flex; align-items:center; gap:8px; color:var(--mint); font-weight:650; text-underline-offset:4px; }
+  .web-intro .private-option p { font-size:.88rem; margin-top:6px; max-inline-size:45ch; }
   #public-form { max-inline-size: 460px; margin-top: 24px; }
   .public-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .public-field > label { grid-column: 1 / -1; color: var(--muted); font-size: .86rem; }
@@ -136,7 +131,9 @@
   .local-guide a:hover { color: #baf4dc; }
   #public-actions .local-guide { margin-top: 18px; }
   #public-status:empty { display: none; }
-  #public-actions { margin-block: 13px 9px; max-width: 440px; }
+  #public-actions { margin-block: 22px 14px; max-width: 440px; }
+  #public-actions > .row:first-child { column-gap: clamp(9px, 2vw, 16px); }
+  #public-actions #public-details { margin-top: 14px; }
   #public-actions p { max-inline-size: none; }
   #handoff { color: var(--ink); background: #211931; border: 1px solid #e8ddff45; border-radius: 20px;
     padding: clamp(16px, 4vw, 28px); width: min(480px, 92vw); max-height: 90dvh; }
@@ -191,17 +188,10 @@
   @media (prefers-reduced-motion: no-preference) {
     .showing-public #stage > svg { animation: card-reveal .32s ease-out both; }
     #stage[data-back] { --slide: -5%; }
-    .story-badge, .story-column {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: stamp .46s .06s cubic-bezier(.18,.8,.3,1.26) backwards;
-    }
     .story-column {
+      transform-box: fill-box;
       transform-origin: bottom;
       animation: lift .4s ease-out backwards;
-    }
-    @keyframes stamp {
-      from { opacity: 0; transform: scale(.64) rotate(-15deg); }
     }
     @keyframes lift {
       from { transform: scaleY(.02); }
@@ -216,19 +206,20 @@
     content: "Loading your recap…"; display: grid; place-items: center; position: absolute; inset: 0 0 auto;
     aspect-ratio: 4 / 5; border-radius: 24px; background: #292040; color: var(--card-accent);
   }
+  .deck-player { scroll-margin-top: 14px; }
   .deck-player:focus-visible { outline: 2px solid var(--card-accent); outline-offset: 6px; }
   [hidden] { display: none !important; }
   @media (min-width: 760px) {
-    .web-demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
-      column-gap: clamp(32px, 8vw, 106px); padding-top: 30px; align-items: start; }
+    .web-demo { display: grid; grid-template-columns: minmax(0,1fr) min(43vw,440px);
+      column-gap: clamp(32px, 7vw, 106px); padding-top: 30px; align-items: start; }
     .web-demo > header { grid-column: 1 / -1; margin-bottom: 34px; }
-    .web-demo .web-intro { max-inline-size: none; margin: clamp(54px, 14vh, 136px) 0 0; }
+    .web-demo .web-intro { max-inline-size: none; margin: clamp(22px, 6vh, 76px) 0 0; }
     .web-demo .deck-player { width: 100%; margin: 0; }
     .web-intro h1 { text-wrap: unset; }
     .showing-public .web-intro { margin-top: 10px; min-width: 0; }
     #public-result-heading { font-size: clamp(3.3rem, 6.6vw, 5.5rem); }
     #public-result-copy { margin-top: 14px; }
-    .web-intro #public-actions { margin-top: 16px; }
+    .web-intro #public-actions { margin-top: 24px; }
     .web-intro .recap-options { margin-top: 16px; }
   }
   @media (min-width: 760px) and (max-width: 999px) {
@@ -238,7 +229,6 @@
   }
   @media (max-width: 759px) {
     .web-demo { width: calc(100% - 32px); }
-    .deck-player { scroll-margin-top: 14px; }
     .web-demo.showing-public .web-intro { display: none; }
   }
   @media (pointer: coarse) {
@@ -249,6 +239,52 @@
     .controls { justify-content: center; }
     .exports { justify-content: center; }
   }
+  .web-demo:not(.private):not(.showing-public) #deck-player:not(.playing) :is(#deck-controls,#progress) { display:none }
+  .web-demo:not(.private):not(.showing-public) #deck-player:not(.playing) #stage { cursor:pointer }
+  #public-entry .privacy-note { max-inline-size:49ch; }
+  #public-entry .privacy-note strong { display:block; color:var(--ink); margin-bottom:3px; }
+  #public-status { color:#ffe0ad }
+  .web-demo .web-intro { min-width:0 }
+  .recipient #make-yours { order:-1 }
+  #public-actions .recap-options button, #make-yours:not(.primary), .exports button, #post-toggle {
+    background:none; border-color:transparent; text-underline-offset:4px; text-decoration:underline;
+    padding-inline:4px; color:var(--muted) }
+  #public-actions .recap-options button:hover, #make-yours:not(.primary):hover, .exports button:hover, #post-toggle:hover { color:var(--ink) }
+  #extras { margin-top:16px; border-top:1px solid #ffffff24 }
+  #extras summary { padding:13px 0 5px; cursor:pointer; font-size:.95rem; font-weight:620 }
+  #public-actions .recap-options { margin:6px 0; gap:0 12px }
+  #public-actions .ai-evidence { margin-top:0 }
+  #replay-public { padding-inline:9px }
+  #deck-controls:has(#replay-public:not([hidden])) :is(#share,#autoplay) { display:none }
+  #deck-controls:has(#replay-public:not([hidden])) #replay-public { color:var(--mint) }
+  .controls button { padding-inline:10px }
+  .paging button { padding:0 }
+  .controls .paging { gap:clamp(4px, 1vw, 10px) }
+  #post-toggle[aria-expanded=true] { color:var(--mint) }
+  #composer { scroll-margin-block:20px }
+  #public-actions .local-guide { margin-top:14px }
+  .web-demo .intro-actions { margin-top:20px }
+  .web-demo #start-demo { min-height:42px }
+  @media (max-width:759px) {
+    .web-demo > header { margin-bottom:clamp(18px, 2.8svh, 28px); padding-bottom:14px }
+    .web-intro p { margin-top:14px; line-height:1.43 }
+    #public-form { margin-top:18px }
+    .private-option { margin-top:14px }
+    .web-demo .intro-actions { gap:10px }
+    .web-demo .intro-actions a,.web-demo .intro-actions .local-guide { font-size:.8rem }
+    .web-demo .web-intro { margin-bottom:22px }
+    .web-demo .deck-player { max-inline-size:min(100%, max(295px,calc((100svh - 256px)*.8)),445px) }
+    .web-demo.showing-public #public-actions { margin-top:clamp(20px, 3svh, 28px) }
+    .controls { justify-content:space-between }
+  }
+  @media (max-width:365px) {
+    .controls { gap:4px }
+    .controls button { padding-inline:7px; font-size:.78rem }
+    .paging button { width:36px; padding:0; font-size:1rem }
+    .controls .row { gap:3px }
+    .counter { min-width:3.1rem }
+    .public-field button { padding-inline:9px }
+  }
 </style>
 </head>
 <body>
@@ -256,9 +292,8 @@
   <header><span class="brand"><span class="brand-mark" aria-hidden="true">+ / −</span>Year-End Diff</span><span id="source"></span></header>
   <aside class="web-intro">
     <div id="public-entry">
-      <h1>A year of<br>changes.</h1>
-      <p>Which repo got a second act? What day did you open the most PRs? Find the stories in your @@ACTIVITY_LABEL@@.</p>
-@@PRIVATE_LINK@@
+      <h1>Your GitHub<br>year in cards.</h1>
+      <p>Which repo got a second act? See the stories in your public GitHub activity.</p>
       <form id="public-form" hidden>
         <div class="public-field">
           <label for="github-username">@@USERNAME_LABEL@@</label>
@@ -267,8 +302,9 @@
           <button class="primary" id="create-card" type="submit">Make my recap</button>
         </div>
         <p id="public-status" role="status"></p>
-        <p class="privacy-note">@@PRIVACY_NOTICE@@</p>
+        <p class="privacy-note"><strong>Public activity only. No sign-in needed.</strong>@@PRIVACY_NOTICE@@</p>
       </form>
+@@PRIVATE_LINK@@
       <div class="row intro-actions">
         <button id="start-demo" hidden>Start demo</button>
         <span class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-end-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></span>
@@ -294,7 +330,7 @@
       </div>
       <div class="row">
         <button id="autoplay" aria-pressed="false">Autoplay</button>
-        <button id="share" hidden>Share card</button>
+        <button id="share" hidden>Summary</button>
       </div>
     </nav>
     <div id="encore" hidden>
@@ -303,25 +339,30 @@
     </div>
     <div id="public-actions" hidden>
       <div class="row">
-        <button class="primary" id="share-public"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align: -.22em"><path d="M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m-4-10 3-3a4 4 0 0 1 6 6l-3 3"/></svg> Share link</button>
+        <button id="share-public"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align: -.22em"><path d="M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m-4-10 3-3a4 4 0 0 1 6 6l-3 3"/></svg> <span id="share-label">Share link</span></button>
+        <button id="post-toggle" aria-controls="composer" aria-expanded="false">Create post</button>
         <button id="make-yours">Make yours</button>
         <button id="replay-public" hidden>Replay recap</button>
       </div>
       <input id="public-link" class="public-input" readonly aria-label="Public card link" hidden>
       <p id="link-status" role="status"></p>
       <p id="public-details"></p>
-      <div class="row recap-options">
+      <details id="extras">
+        <summary>More stories and remixes</summary>
+        <div class="row recap-options">
         <button id="public-duet" type="button" hidden>Find a review duet</button>
         <button id="ai-reviews" type="button" aria-describedby="ai-review-status">Find AI-linked reviews</button>
-        <button id="manual-copilot" type="button" hidden>Remix with Copilot</button>
+        <button id="manual-copilot" type="button" hidden>Pick highlights in Copilot</button>
         <button id="remix" type="button" aria-describedby="remix-status" hidden>Remix with local AI</button>
       </div>
+      </details>
       <p id="remix-status" role="status"></p>
       <p id="ai-review-status" role="status"></p>
       <details class="ai-evidence">
         <summary>How do you spot AI assistance?</summary>
-        <p>We check up to 50 public PR descriptions and 50 commit messages for explicit credits like “Co-authored-by: Claude.” Missing credits and false matches are possible. The percentage measures messages with credits, never the amount of code AI wrote.</p>
-        <p>Blank descriptions count toward the sample. Missing fields are unknown. <span id="commit-coverage"></span></p>
+        <p>We check up to 200 recent public PR descriptions and search the year’s public commits on default branches for explicit credits like “Co-authored-by: Claude.” Missing credits and false matches are possible. The percentage measures messages with credits, never the amount of code AI wrote.</p>
+        <p>Blank descriptions count toward the sample. Missing fields are unknown.</p>
+        <p id="commit-coverage"></p>
         <p>The optional review check looks at up to five PRs with explicit credits or a recognized coding app as author. A review doesn’t tell us who ran the app. We never infer AI use from speed or volume.</p>
       </details>
       <p id="public-duet-status" role="status"></p>
@@ -359,16 +400,14 @@ for (const card of [...highlights, ...extraCards]) {
 }
 const NS = "http://www.w3.org/2000/svg";
 const W = 1080, H = 1350;
-const INK = "#fff8f1";
+const INK = "#fffaf1";
 const FONT = '"Avenir Next", "Segoe UI", system-ui, sans-serif';
 const MONO = "ui-monospace, Menlo, Consolas, monospace";
 const decimal = new Intl.NumberFormat("en-US");
 const themes = [
-  ["#211349", "#4c54cb", "#ffe0ad"], ["#49182e", "#bb376b", "#ffd0c2"],
-  ["#082d33", "#14766d", "#baf4dc"], ["#341637", "#824597", "#f9d9ff"],
-  ["#142947", "#305da6", "#cfebff"], ["#49232d", "#a1533a", "#ffe0ab"]
+  ["#171524","#baf4dc"], ["#2a1b32","#ffd6b1"], ["#102e30","#baf4dc"],
+  ["#171524","#baf4dc"], ["#1e213f","#cbc1ff"], ["#302125","#ffe0ad"]
 ];
-const motifs = ["branches", "patch", "contours", "waves", "contributions", "constellation", "traces", "orbits"];
 const $ = id => document.getElementById(id);
 const stage = $("stage");
 const quiz = $("quiz");
@@ -397,7 +436,7 @@ function label(parent, value, x, y, width, size, opts = {}) {
   if (value === "") return null;
   const node = svg(parent, "text", {
     x, y, "font-size": size, "font-weight": opts.weight || 600,
-    "font-family": opts.mono ? MONO : FONT,
+    "font-family": opts.serif ? "Georgia, serif" : opts.mono ? MONO : FONT,
     "font-style": opts.italic ? "italic" : "normal",
     fill: opts.fill || INK, "data-max-width": width, "data-min-x": x,
     "text-anchor": "start"
@@ -410,21 +449,24 @@ function label(parent, value, x, y, width, size, opts = {}) {
   const measured = measure();
   if (measured > width - 12) {
     const resized = Math.floor(size * (width - 12) / measured);
-    node.setAttribute("font-size", String(Math.max(20, resized)));
+    node.setAttribute("font-size", String(Math.max(Math.min(size, 34), resized)));
     const overflow = measure() > width - 12;
     if (opts.numeric && overflow) {
       node.setAttribute("textLength", width - 12);
       node.setAttribute("lengthAdjust", "spacingAndGlyphs");
     } else if (overflow) {
       const letters = Array.from(String(value));
+      const shorten = n => String(value).includes("/") && n>2 ?
+        letters.slice(0,Math.floor(n/2)).join("")+"…"+letters.slice(-Math.ceil(n/2)).join("") :
+        letters.slice(0,n).join("")+"…";
       let low = 0, high = letters.length;
       while (low < high) {
         const end = Math.ceil((low + high) / 2);
-        node.textContent = letters.slice(0, end).join("") + "…";
+        node.textContent = shorten(end);
         if (measure() <= width - 12) low = end;
         else high = end - 1;
       }
-      node.textContent = letters.slice(0, low).join("") + "…";
+      node.textContent = shorten(low);
     }
   }
   if (opts.center) {
@@ -444,7 +486,7 @@ function heading(parent, value, x, y, width, size, maxLines, opts = {}) {
   if (!String(value).trim()) return y;
   const words = String(value).trim().split(/\s+/);
   const probe = svg(parent, "text", {"font-size": size, "font-weight": opts.weight || 750,
-    "font-family": opts.mono ? MONO : FONT, "font-style": opts.italic ? "italic" : "normal", visibility: "hidden"});
+    "font-family": opts.serif ? "Georgia, serif" : opts.mono ? MONO : FONT, "font-style": opts.italic ? "italic" : "normal", visibility: "hidden"});
   const lines = [];
   let line = "";
   while (words.length && lines.length + 1 < maxLines) {
@@ -464,95 +506,6 @@ function heading(parent, value, x, y, width, size, maxLines, opts = {}) {
   return y + (lines.length - 1) * size * 1.12;
 }
 
-function motif(parent, code, accent) {
-  const family = motifs[code % motifs.length];
-  const variation = Math.floor(code / motifs.length);
-  const g = svg(parent, "g", {stroke: accent, fill: "none", "stroke-linecap": "round"});
-  switch (family) {
-    case "branches": {
-      for (let lane = 0; lane < 5; lane += 1) {
-        const x = 720 + lane * 82 + variation * 23;
-        const y = 192 + (lane * 147 + variation * 74) % 552;
-        svg(g, "path", {d: `M${-215 + lane * 194} 1388 C${100 + lane * 125} 1150 ${x} 1090 ${x} 809 V${y}`,
-          "stroke-width": lane % 2 ? 5 : 3, opacity: lane === 1 ? ".34" : ".22"});
-        for (const offset of [0, 126]) {
-          svg(g, "circle", {cx: x, cy: y + offset, r: offset ? 8 : 13, fill: accent, stroke: "none", opacity: ".29"});
-        }
-      }
-      break;
-    }
-    case "patch": {
-      for (let row = 0; row < 22; row += 1) {
-        const x = -170 + (row * 167 + variation * 97) % 1040;
-        const y = 58 + row * 63;
-        svg(g, "path", {d: `M${x} ${y} h14 ${row % 3 ? `m-7 -7 v14 m24 -7` : `m17 0`} h${80 + row * 39 % 275}`,
-          "stroke-width": row % 4 === 0 ? 5 : 3, opacity: row % 4 === 0 ? ".22" : ".12"});
-      }
-      break;
-    }
-    case "contours": {
-      const x = 1060 - 112 * variation;
-      const y = 1145 - 108 * variation;
-      for (let band = 1; band <= 12; band += 1) {
-        const r = band * 65;
-        svg(g, "path", {d: `M${x - r} ${y} c0 ${-r * 1.1} ${r * 1.62} ${-r} ${r * 1.89} ${-r * .37}
-          s${-r * .31} ${r * 1.74} ${-r * 1.45} ${r * 1.12} q${-r * .45} ${-r * .31} ${-r * .44} ${-r * .75}Z`,
-          "stroke-width": band % 4 === 0 ? 5 : 3, opacity: band % 4 === 0 ? ".23" : ".13"});
-      }
-      break;
-    }
-    case "waves": {
-      for (let wave = 0; wave < 11; wave += 1) {
-        const y = 580 + (wave - variation) * 78;
-        svg(g, "path", {d: `M-60 ${y + 230} C320 ${y + 500} 420 ${y - 192} 756 ${y + 22} S1080 ${y + 132} 1160 ${y - 84}`,
-          "stroke-width": wave % 3 === 0 ? 5 : 3, opacity: wave % 3 === 0 ? ".24" : ".14"});
-      }
-      break;
-    }
-    case "contributions": {
-      for (let col = 0; col < 12; col += 1) {
-        for (let row = 0; row < 8; row += 1) {
-          const value = (col * 23 + row * 41 + row * col * 11 + variation * 17) % 43;
-          if (value < 14) continue;
-          svg(g, "rect", {x: 216 + col * 85 - variation * 76, y: 751 + row * 85 - col * 19,
-            width: 60, height: 60, rx: 12, fill: accent, stroke: "none", opacity: (value - 12) / 190});
-        }
-      }
-      break;
-    }
-    case "constellation": {
-      for (let i = 0; i < 26; i += 1) {
-        const x = 92 + (i * 173 + variation * 211) % 950;
-        const y = 45 + (i * 431 + variation * 71) % 1280;
-        if (i % 3 === 0) {
-          svg(g, "path", {d: `M${x} ${y} l${123 + (i * 43) % 189} ${-112 + (i * 33) % 190}`,
-            "stroke-width": 2, opacity: ".19"});
-        }
-        svg(g, "circle", {cx: x, cy: y, r: i % 3 === 0 ? 8 : 3, fill: accent, stroke: "none", opacity: ".31"});
-      }
-      break;
-    }
-    case "traces": {
-      for (let lane = 0; lane < 14; lane += 1) {
-        const x = 45 + lane * 76;
-        const y = 250 + (lane * 131 + variation * 91) % 980;
-        svg(g, "path", {d: `M${x} 1390 V${y} l${lane % 2 ? -56 : 56} -60 v-100`,
-          "stroke-width": lane % 3 === 0 ? 5 : 2, opacity: lane % 3 === 0 ? ".21" : ".11"});
-      }
-      break;
-    }
-    case "orbits": {
-      const x = 910 - variation * 128, y = 970 - variation * 79;
-      for (let orbit = 1; orbit <= 12; orbit += 1) {
-        const r = 68 * orbit;
-        svg(g, "ellipse", {cx: x, cy: y, rx: r, ry: r * .66, transform: `rotate(-23 ${x} ${y})`,
-          "stroke-width": orbit % 4 === 0 ? 5 : 3, opacity: orbit % 4 === 0 ? ".25" : ".15"});
-      }
-      break;
-    }
-  }
-}
-
 // Only use validated GitHub logins, never arbitrary card or provider text.
 function githubProfile(link, login) {
   link.setAttribute("class", "github-profile");
@@ -563,152 +516,212 @@ function githubProfile(link, login) {
   return link;
 }
 
-function background(root, card, base, color, accent) {
-  const defs = svg(root, "defs");
-  const gradient = svg(defs, "linearGradient", {id: "field", x1: 0, y1: 0, x2: 1, y2: 1});
-  svg(gradient, "stop", {offset: 0, "stop-color": base});
-  svg(gradient, "stop", {offset: ".40", "stop-color": base});
-  svg(gradient, "stop", {offset: 1, "stop-color": color});
-  const glow = svg(defs, "radialGradient", {id: "glow", cx: ".92", cy: ".92", r: ".7"});
-  svg(glow, "stop", {offset: 0, "stop-color": accent, "stop-opacity": ".27"});
-  svg(glow, "stop", {offset: 1, "stop-color": accent, "stop-opacity": 0});
-  svg(root, "rect", {width: W, height: H, fill: "url(#field)"});
-  svg(root, "rect", {width: W, height: H, fill: "url(#glow)"});
-  let decoration = root;
-  if (["bars", "list", "share", "hist"].includes(card.layout)) {
-    // Keep the artwork around the edges, including in the exported SVG.
-    const margins = svg(defs, "clipPath", {id: "margins"});
-    svg(margins, "rect", {width: W, height: 168});
-    svg(margins, "rect", {y: 1190, width: W, height: H - 1190});
-    for (const x of [0, W - 64]) svg(margins, "rect", {x, width: 64, height: H});
-    decoration = svg(root, "g", {"clip-path": "url(#margins)"});
-  }
-  motif(decoration, card.motif, accent);
+function publicProfileLink(link, login) {
+  githubProfile(link, login);
+  link.setAttribute("aria-label", "Public GitHub profile for @" + login);
+  if (link.namespaceURI !== NS) link.textContent = "Public GitHub";
+  return link;
+}
+
+function background(root, card, base, accent) {
+  svg(root, "rect", {width:W, height:H, fill:base});
   const named = publicRecap?.login;
-  const profile = named ? githubProfile(svg(root, "a"), publicRecap.login) : root;
-  label(profile, named ? `@${publicRecap.login}` : "+ / −", 92, 122, named ? 896 : 180, 42,
-        {mono: true, fill: accent, weight: 800});
-  label(root, deck.mode === "private" ? "Year-End Diff · Selected repos" : publicRecap ? "Year-End Diff · Public GitHub" : deck.mode === "demo" ? "Year-End Diff · Demo data" : "Year-End Diff",
-        92, 1256, 540, 27, {fill: INK, weight: 650});
-  if (publicRecap || card.private || card.layout === "share") {
-    label(root, card.private ? "Private card" : String(publicRecap?.year ?? deck.year), 738, 1256, 250, 27,
-          {right: true, fill: accent});
+  const profile = named ? githubProfile(svg(root,"a"), named) : root;
+  const scope = deck.mode === "private" ? "Selected repos" : publicRecap ? "Public GitHub" :
+    card.private ? "Private card" : deck.mode === "demo" ? "Sample data" : "Local recap";
+  label(profile, named ? "@"+named : "+ / −", 92,110,723,42,{mono:true,weight:700});
+  label(root,String(publicRecap?.year ?? deck.year),820,110,168,41,{right:true,mono:true,fill:accent});
+  svg(root,"path",{d:"M92 1201H988",stroke:INK,opacity:.36,"stroke-width":2});
+  const source = named ? publicProfileLink(svg(root,"a"), named) : root;
+  label(source,scope,92,1280,484,36,{mono:true,fill:accent});
+  label(root,"Year-End Diff",594,1280,394,38,{mono:true,right:true});
+}
+
+const titleStyle = {serif:true, italic:true, weight:400};
+const display = value => typeof value === "number" ? decimal.format(value) : value;
+
+// Draw the observation itself into the SVG. Export and playback use the same marks.
+function evidence(root, fact, accent, y) {
+  const id = fact.id.replaceAll("_","-");
+  const group = svg(root,"g",{transform:"translate(92 "+y+")", "data-evidence":id,
+    "stroke-linecap":"round",stroke:accent,fill:"none","stroke-width":7,"aria-hidden":"true"});
+  const path = (d,opts={}) => svg(group,"path",{d,...opts});
+  const dot = (cx,cy,fill=accent,r=15) => svg(group,"circle",{cx,cy,r,fill,stroke:"none"});
+  const faint = {opacity:.35,"stroke-width":3,"stroke-dasharray":"6 17"};
+  const amber = "#ffe0ad";
+  if (id==="comeback" || id==="repo-comeback") {
+    path("M16 75H880",faint);
+    path("M16 75C100 75 110 -8 195 -8H701C786 -8 796 75 880 75");
+    dot(16,75,amber,19);
+    dot(880,75,accent,19);
+    if (fact.dates) {
+      label(root,fact.dates[0],92,y+148,350,39,{mono:true});
+      label(root,fact.dates[1],638,y+148,350,39,{mono:true,right:true});
+    }
+  } else if (id==="night-shift") {
+    path("M0 74H896",faint);
+    path("M20 74Q448 -76 876 74");
+    dot(20,74); dot(876,74,amber);
+    label(root,"00:00",92,y+147,230,36,{mono:true});
+    label(root,"06:00 UTC",585,y+147,403,36,{mono:true,right:true});
+  } else if (["quick-merge","ai-approval"].includes(id)) {
+    const clock = id==="quick-merge" && fact.value <= 60;
+    for (let i=0;i<=60;i++) {
+      const x = 8 + i*14.65;
+      path("M"+x+" 68v-"+(i%5===0?68:26), {opacity:!clock || i<=fact.value?1:.25,stroke:i%5===0?amber:accent});
+    }
+    if (clock) {
+      dot(8+fact.value*14.65,105,amber);
+      label(root,"0 s",92,y+161,160,34,{mono:true});
+      label(root,"60 s",828,y+161,160,34,{mono:true,right:true});
+    }
+  } else if (id==="percentile") {
+    const percentile = Number.parseInt(fact.value,10);
+    path("M0 42H896",faint);
+    if (percentile>=0 && percentile<=100) {
+      path("M0 42H"+8.96*percentile);
+      dot(8.96*percentile,42,amber,21);
+    }
+  } else if (id==="weekend" || id==="streak" || id==="months" || id==="ai-credits" || id==="peak-month") {
+    const total = id==="weekend"?7:["months","peak-month"].includes(id)?12:id==="streak"?Math.min(60,Number(fact.value)):100;
+    for(let i=0;i<total;i++){
+      const w=896/total;
+      const active=id==="peak-month"?["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][i]===fact.value:
+        id==="months"&&fact.month!=null?i===fact.month:id==="weekend"?i>=5:id==="ai-credits"?i<parseInt(fact.value,10):true;
+      svg(group,"rect",{x:i*w,y:0,width:w*.82,height:73,rx:Math.min(8,w/5),fill:accent,stroke:"none",opacity:active?1:.18});
+      if(id==="weekend") label(root,["M","T","W","T","F","S","S"][i],92+i*w,y+130,w*.82,35,{center:true,mono:true});
+    }
+  } else if (id==="tickets" || id==="tickets-done") {
+    [0,312,624].forEach((x,i) => {
+      svg(group,"rect",{x,y:0,width:260,height:100,rx:12,opacity:.5});
+      if (id==="tickets-done" || i===0) path("M"+(x+94)+" 44l26 28 48 -48",{stroke:amber});
+    });
+  } else if (["minimalist","docs"].includes(id)) {
+    path("M0 0H895M0 39H670M0 78H470",{opacity:.29,"stroke-width":13});
+    path("M0 78h100",{stroke:amber,"stroke-width":13});
+  } else if (["commits","commit-burst","burst","direct-pushes","active-days"].includes(id)) {
+    path("M16 42H880");
+    for (const x of [16,220,496,570,644,880]) dot(x,42,x===880?amber:accent,19);
+  } else {
+    const merged = ["merged","merges","ai-reviews","reviews-received","reviews-given"].includes(id);
+    if (merged) group.setAttribute("transform","translate(988 "+y+") scale(-1 1)");
+    path("M16 74H880", {opacity:.5});
+    path("M160 74C270 74 278 -12 390 -12H880");
+    dot(16,74); dot(160,74); dot(880,74); dot(880,-12,amber,20);
   }
 }
 
-// Draw directly into the exported SVG so the PNG gets the same illustration.
-// Keep the badge inside the right third of the number row.
-function storyBadge(root, id, value, base, accent, y) {
-  const group = svg(root, "g", {transform: `translate(838 ${y})`, "aria-hidden": "true"});
-  const badge = svg(group, "g", {class: "story-badge", stroke: accent, fill: base,
-    "stroke-width": 12, "stroke-linecap": "round", "stroke-linejoin": "round"});
-  const path = (d, attrs = {}) => svg(badge, "path", {d, fill: "none", ...attrs});
-  const disk = (cx, cy, r, attrs = {}) => svg(badge, "circle", {cx, cy, r, ...attrs});
-  const pop = "#ffcc52";
-  path("M-154 -48h65 M-188 1h83 M-142 53h55", {"stroke-width": 8, opacity: .65});
-  if (id === "minimalist") {
-    path("M-75 -106H30L81 -55V105H-75Z", {fill: base});
-    path("M30 -103V-55H78");
-    path("M-41 56H6", {stroke: pop});
-  } else if (id === "night-shift") {
-    path("M24 -102A107 107 0 1 0 104 48A93 93 0 0 1 24 -102Z", {fill:base});
-    path("M68 -78v52 M42 -52h52 M112 -103v20 M102 -93h20", {stroke:pop});
-  } else if (id === "orchestrator") {
-    disk(0, 0, 105, {"stroke-width":7});
-    path("M-52 -49h104 M-52 0h104 M-52 49h104");
-    for (const [x,y] of [[-20,-49],[28,0],[-6,49]]) disk(x, y, 12, {fill:pop,stroke:pop});
-  } else if (id === "ai-reviews") {
-    path("M0 -112Q48 -76 94 -77V-10Q94 67 0 110Q-94 67 -94 -10V-77Q-48 -76 0 -112Z", {fill:base});
-    path("M-45 -5l31 32 60 -65", {stroke:pop,"stroke-width":18});
-  } else if (id === "ai-approval") {
-    path("M-90 48V28Q-90 7 -67 7H-31V-17C-31 -45 -51 -48 -51 -74A51 51 0 0 1 51 -74C51 -48 31 -45 31 -17V7H67Q90 7 90 28V48Z", {fill:base});
-    path("M-73 76h146 M-87 105h174", {stroke:pop});
-  } else if (id === "quick-merge") {
-    path("M0 -97v-33 M-25 -130h50 M77 -76l17 -17", {"stroke-width": 17});
-    disk(0, 0, 103);
-    for (let i = 0; i < 12; i++) {
-      path("M0 -82v11", {transform: `rotate(${i * 30})`, "stroke-width": 6});
+function finale(root, card, accent) {
+  const [first,...other] = card.items;
+  const fact = card.focus ?? {id:first[0].toLowerCase().includes("merged")?"merged":"opened",
+    value:first[1],unit:first[0]};
+  heading(root,card.title,92,287,896,100,2,titleStyle);
+  label(root,display(fact.value),78,674,925,324,{weight:760,fill:accent,numeric:true});
+  heading(root,fact.unit,92,759,896,50,2,{weight:510});
+  if (fact.id==="public-repos") heading(root,card.quip,92,925,896,42,2,titleStyle);
+  else evidence(root,fact,accent,865);
+  // A headline can already be one of the totals. Compare meaning, not numbers.
+  const totals = card.focus ? card.items.filter(([name]) => {
+    if (fact.id==="opened" || (fact.id==="repos" && !String(fact.value).startsWith("≥"))) return !name.endsWith("PRs opened");
+    if (fact.id==="repos") return name!=="Other owners’ repos";
+    return true;
+  }) : other;
+  // The signed-in summary has two short PR labels and a longer commit
+  // label. Keep each count aligned with its label, even when reordered.
+  const weights = totals.map(([name]) => name === "Sampled commits" ? 1.5 : 1);
+  const scale = 896 / Math.max(1, weights.reduce((sum, weight) => sum + weight, 0));
+  let x = 92;
+  totals.forEach(([name,value],i)=>{
+    const width = scale * weights[i];
+    label(root,display(value),x,1095,width,53,{weight:700});
+    const short = name.replace(/^Public PRs /,"PRs ").replace("Other owners’ repos","Outside repos");
+    label(root,short,x,1152,width,37,{weight:500});
+    x += width;
+  });
+  if (!totals.length) heading(root,card.unit,92,1138,896,37,1,{weight:500});
+}
+
+function duet(root,card,accent) {
+  card.items.forEach(([name,value],i)=>{
+    const row = card.partner && publicRecap?.login ? githubProfile(svg(root,"a"),card.partner) : root;
+    const y = 465+i*282;
+    label(row,name,92,y,896,48,{right:!!i,weight:520});
+    label(root,display(value),i?593:92,y+178,395,172,{right:!!i,weight:740,fill:accent});
+    svg(root,"path",{d:"M514 0H962m-55 -54 55 54-55 54",transform:i?"translate(1080 "+(y+115)+") scale(-1 1)":"translate(0 "+(y+115)+")",
+      stroke:i?"#ffe0ad":accent,"stroke-width":9,"stroke-linejoin":"round","stroke-linecap":"round",fill:"none"});
+  });
+  heading(root,card.unit,92,1010,896,37,1,{weight:500});
+}
+
+function rows(root,card,accent) {
+  if (["review-duet","review_duet"].includes(card.id)) return duet(root,card,accent);
+  const bars = card.layout==="bars" && card.id!=="totals";
+  const max = Math.max(1,...card.items.map(item=>Number(item[1])||0));
+  const count = card.items.length;
+  const step = Math.min(194,480/Math.max(1,count-1));
+  const top = count<4 ? 508 : 468;
+  const wideValues = card.items.some(([,v])=>String(v).length>10);
+  const split = wideValues?402:650;
+  card.items.forEach(([name,value],i)=>{
+    const y = top+step*i;
+    label(root,name,92,y,split-12,count<=4?47:41,{weight:510});
+    label(root,display(value),92+split,y,896-split,count<=3?70:47,{right:true,fill:accent,weight:690});
+    if (bars) {
+      const width = 896*Number(value)/max;
+      svg(root,"rect",{x:92,y:y+20,width:896,height:8,rx:4,fill:accent,opacity:.19});
+      if (width>0) svg(root,"rect",{x:92,y:y+20,width:Math.max(10,width),height:8,rx:4,fill:accent});
+    } else if (i<count-1) {
+      svg(root,"path",{d:"M92 "+(y+25)+"h896",stroke:accent,opacity:.33,"stroke-width":2});
     }
-    const degrees = 360 * value / (value < 60 ? 60 : 3600);
-    path("M0 13V-61", {transform: `rotate(${degrees})`, stroke: pop});
-    disk(0, 0, 9, {fill: pop, stroke: pop});
-  } else if (id === "streak" || id === "weekend" || id === "comeback") {
-    svg(badge, "rect", {x: -107, y: -92, width: 214, height: 192, rx: 25});
-    path("M-107 -39h214 M-56 -112v44 M56 -112v44");
-    if (id === "comeback") {
-      path("M-38 12a49 44 0 1 1 -3 48 M-39 -11v31h33", {stroke: pop});
-    } else {
-      path("M-48 25l32 32 65 -63", {stroke: pop, "stroke-width": 20});
-    }
-  } else {
-    disk(0, 0, 113, {"stroke-width": 6});
-    const merged = id === "merged";
-    path("M-44 -53V53");
-    path(merged ? "M46 53C46 -12 -44 21 -44 -53" : "M46 53V-16Q46 -52 9 -52H0M23 -75L0 -52L23 -29",
-      {stroke: pop});
-    disk(-44, -53, 17);
-    disk(-44, 53, 17);
-    disk(46, 53, 17, {stroke: pop});
-  }
-  path("M110 41Q114 73 144 74Q114 78 110 108Q106 78 76 74Q106 72 110 41Z",
-    {stroke: "none", fill: INK});
+  });
+  if (card.unit) heading(root,card.unit,92,top+step*(count-1)+78,896,36,card.quip?1:2,{weight:520});
 }
 
 function renderCard() {
   const card = cards[index];
-  const [base, color, accent] = themes[card.theme];
-  const family = motifs[card.motif % motifs.length];
-  const variant = Math.floor(card.motif / motifs.length);
+  const [base, accent] = themes[card.theme];
   const monthly = card.layout === "hist" && card.bins.length === 12;
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const description = publicRecap || monthly
+  const description = card.layout !== "quiz" || publicRecap
     ? [card.title, publicRecap?.login ? `@${publicRecap.login}, ${publicRecap.year}` : String(publicRecap?.year ?? deck.year),
+        card.focus && display(card.focus.value)+" "+card.focus.unit,
+        card.dates?.join(" to ") ?? card.focus?.dates?.join(" to "),
         card.value == null ? card.unit : `${card.value} ${card.unit}`,
         ...(card.items ?? []).map(([name, value]) => `${name} ${value}`),
         ...(card.bins ?? []).map((value, i) => monthly ? months[i] + " " + value :
           value ? `Hour ${i} had ${value} openings` : ""),
-        card.quip]
+        card.focus && card.focus.id !== "public-repos" ? "" : card.quip]
         .filter(Boolean).join(". ")
     : card.title;
   stage.replaceChildren();
   const root = svg(stage, "svg", { xmlns: NS, viewBox: `0 0 ${W} ${H}`, width: W, height: H, overflow: "hidden",
-    role: "img", "aria-label": description, "data-motif": `${family}-${variant}`, "data-theme": card.theme });
-  background(root, card, base, color, accent);
+    role: "img", "aria-label": description, "data-card":card.id, "data-theme": card.theme });
+  background(root, card, base, accent);
   const X = 92, WIDTH = 896;
-  if (publicRecap && card.layout === "share") {
-    const titleEnd = heading(root, card.title, X, 277, WIDTH, 88, 2, {weight: 780});
-    if (card.quip) label(root, card.quip, X, titleEnd + 75, WIDTH, 39, {italic: true, weight: 550, fill: accent});
-    const [[heroLabel, heroNumber], ...supporting] = card.items;
-    const display = value => typeof value === "number" ? decimal.format(value) : value;
-    const lead = (publicRecap.original ?? cards)[0];
-    storyBadge(root, lead.id, lead.value, base, accent, titleEnd > 300 ? 616 : 575);
-    label(root, display(heroNumber), X, 680, 550, 256, {fill: accent, weight: 800});
-    label(root, heroLabel, X + 6, 765, WIDTH - 6, 49, {weight: 650});
-    supporting.forEach(([name, value], i) => {
-      const y = 921 + i * 94;
-      svg(root, "path", {d: `M${X} ${y - 55} H${X + WIDTH}`, stroke: accent, opacity: ".33"});
-      label(root, name, X, y, 650, 36, {weight: 550});
-      label(root, display(value), 754, y, 234, 47, {right: true, fill: accent, weight: 750});
-    });
-    label(root, card.unit, X, 1130, WIDTH, 30, {weight: 550});
-    return;
-  }
+  if (publicRecap && card.layout === "share") return finale(root,card,accent);
   if (card.layout === "cover") {
-    label(root, String(deck.year), X, 518, WIDTH, 252, {weight: 800, fill: accent});
-    heading(root, card.id === "cover" ? "in Diff" : card.title, X, 720, WIDTH, 188, 1, {weight: 800});
-    heading(root, card.unit, X + 9, 842, WIDTH - 18, 48, 2, {weight: 550});
-    if (card.quip) heading(root, card.quip, X + 9, 1052, WIDTH - 18, 40, 2, {italic: true, weight: 550});
-    return;
+    label(root, String(deck.year), X, 517, WIDTH, 309, {weight:740,fill:accent});
+    heading(root,card.id==="cover"?"in Diff":card.title,X,699,WIDTH,185,1,titleStyle);
+    heading(root,card.unit,X,801,WIDTH,48,2,{weight:510});
+    evidence(root,card,accent,946);
+  } else {
+    heading(root,card.title,X,273,WIDTH,card.layout==="quiz"?87:96,2,titleStyle);
   }
-
-  const headlineY = heading(root, card.title, X, 277, WIDTH, card.layout === "quiz" ? 78 : 92, 2, {weight: 780});
   if (card.layout === "metric") {
-    const numeric = typeof card.value === "number";
-    const illustrated = publicRecap && (numeric || card.id === "orchestrator" || card.id === "ai-approval");
-    if (illustrated) storyBadge(root, card.id, card.value, base, accent, 561);
-    const valueY = heading(root, numeric ? decimal.format(card.value) : card.value,
-                           X, 654, illustrated ? 550 : WIDTH, numeric ? 248 : 144, numeric ? 1 : 2, {fill: accent, weight: 800});
-    heading(root, card.unit, X + 5, valueY + 110, WIDTH - 10, 40, 2, {weight: 550});
+    const breakdown = ["ai-credits","ai_credits"].includes(card.id) && card.items?.length;
+    const compact = typeof card.value==="number" || String(card.value).length<=8;
+    const valueY = heading(root,display(card.value),X,breakdown?535:compact?658:596,WIDTH,breakdown?222:compact?303:133,compact?1:2,
+      {fill:accent,weight:740});
+    heading(root,card.unit,X,valueY+90,WIDTH,48,2,{weight:510});
+    if (breakdown) {
+      const group = svg(root,"g",{"data-evidence":"ai-credits"});
+      card.items.forEach(([name,value],i)=>{
+        const y = 796 + i*105;
+        svg(group,"path",{d:"M92 "+(y-69)+"h896",stroke:accent,opacity:.32,"stroke-width":2});
+        label(group,name,X,y,500,44,{weight:510});
+        label(group,display(value),597,y,391,53,{right:true,fill:accent,weight:700});
+      });
+    } else if (compact) evidence(root,card,accent,859);
   }
   if (card.layout === "hist") {
     const step = WIDTH / Math.max(card.bins.length, 1);
@@ -716,9 +729,9 @@ function renderCard() {
     svg(root, "path", {d: `M${X} 809 H${X + WIDTH}`, stroke: accent, opacity: ".4", "stroke-width": 2});
     card.bins.forEach((value, i) => {
       const size = value > 0 ? Math.max(14, value / ceiling * 352) : 0;
-      const peak = publicRecap && value === ceiling;
+      const peak = value === ceiling;
       const bar = svg(root, "rect", {x: X + i * step + 4, y: 806 - size, width: Math.max(1, step - 8),
-        height: size, rx: 7, fill: peak ? "#ffcc52" : accent, opacity: value ? ".93" : ".4"});
+        height: size, rx: 7, fill: peak ? "#ffe0ad" : accent, opacity: value ? ".93" : ".4"});
       if (publicRecap) {
         bar.setAttribute("class", "story-column");
         bar.style.animationDelay = `${i * 15}ms`;
@@ -734,30 +747,10 @@ function renderCard() {
       label(root, "12:00", 500, 858, 147, 28, {mono: true});
       label(root, "23:00", 856, 858, 131, 28, {mono: true, right: true});
     }
-    heading(root, card.unit, X, 945, WIDTH, 35, 2, {weight: 580});
+    if (!card.bins.some(Boolean)) label(root,"No activity in this sample",X,670,WIDTH,52,{weight:510});
+    heading(root, card.unit, X, 945, WIDTH, 42, 2, {weight: 510});
   }
-  if (["bars", "list", "share"].includes(card.layout)) {
-    const isBars = card.layout === "bars";
-    const isShare = card.layout === "share";
-    const ceiling = Math.max(1, ...card.items.map(item => Number(item[1]) || 0));
-    const step = Math.min(129, 514 / Math.max(1, card.items.length));
-    const top = Math.max(435, headlineY + 80);
-    card.items.forEach(([name, value], i) => {
-      const y = top + step * i;
-      const row = publicRecap && card.id === "review-duet" ? githubProfile(svg(root, "a"), card.partner) : root;
-      label(row, name, X, y, 600, isShare ? 43 : 38, {weight: 550});
-      label(root, typeof value === "number" ? decimal.format(value) : value,
-            707, y, 281, isShare ? 58 : 42, {right: true, fill: accent, weight: 750});
-      if (isBars) {
-        const width = WIDTH * Math.min(1, Number(value) / ceiling);
-        svg(root, "rect", {x: X, y: y + 19, width: WIDTH, height: 8, rx: 4, fill: accent, opacity: ".19"});
-        if (width > 0) svg(root, "rect", {x: X, y: y + 19, width: Math.max(10, width), height: 8, rx: 4, fill: accent});
-      } else if (i < card.items.length - 1) {
-        svg(root, "path", {d: `M${X} ${y + 24} H${X + WIDTH}`, stroke: accent, opacity: ".25"});
-      }
-    });
-    if (card.unit) heading(root, card.unit, X, top + step * (card.items.length - 1) + 76, WIDTH, 34, 1);
-  }
+  if (["bars","list","share"].includes(card.layout)) rows(root,card,accent);
   if (card.layout === "quiz") {
     // Browser controls sit over this artwork. PNG export uses the artwork by itself.
     const panel = svg(root, "g", {"data-quiz-art": "", "aria-hidden": "true"});
@@ -782,12 +775,11 @@ function renderCard() {
     });
   }
   if (card.layout === "poem") {
-    card.lines.forEach((line, i) => label(root, line, X, 521 + i * 118, WIDTH, 60,
-                                         {fill: i === 1 ? accent : INK, weight: 650, italic: true}));
+    card.lines.forEach((line, i) => label(root, line, X, 521 + i * 118, WIDTH, 73,
+                                         {...titleStyle, fill:i===1?accent:INK}));
   }
   if (card.quip) {
-    svg(root, "path", {d: `M${X} 1083 h44`, stroke: accent, "stroke-width": 4, "stroke-linecap": "round"});
-    heading(root, card.quip, X, 1146, WIDTH, 38, 2, {weight: 570, italic: true});
+    heading(root, card.quip, X, 1115, WIDTH, 39, 2, titleStyle);
   }
 }
 
@@ -828,8 +820,7 @@ function show(to) {
   index = Math.max(0, Math.min(to, cards.length - 1));
   const card = cards[index];
   const atEnd = index === cards.length - 1;
-  const [, color, accent] = themes[card.theme];
-  document.documentElement.style.setProperty("--card-color", color);
+  const [, accent] = themes[card.theme];
   document.documentElement.style.setProperty("--card-accent", accent);
   stage.toggleAttribute("data-navigable", card.layout !== "quiz" && cards.length > 1);
   renderCard();
@@ -882,6 +873,16 @@ function show(to) {
     if (answers.has(index)) markQuiz(card);
   }
   $("status").textContent = "";
+  if (publicRecap?.login) {
+    const primary = atEnd && !$("public-actions").classList.contains("recipient");
+    if (!$("public-actions").classList.contains("recipient")) {
+      $("public-result-copy").textContent = atEnd ? "Share a link to your public recap or write a post." :
+        publicRecap.cut ? "Here are your three highlights. Share this mix or return to the full recap." :
+        "Explore your cards or skip to the summary.";
+    }
+    $("share-public").classList.toggle("primary", primary);
+    $("share-label").textContent = primary ? "Share my recap" : "Share link";
+  }
   if (publicRecap) onPublicCard?.(card.id, index + 1, cards.length);
   schedule();
 }
@@ -971,6 +972,7 @@ $("copy").addEventListener("click", async () => {
 $("prev").addEventListener("click", () => show(index - 1));
 $("next").addEventListener("click", () => show(index + 1));
 stage.addEventListener("click", event => {
+  if (!publicRecap && $("public-entry")) $("deck-player").classList.add("playing");
   if (event.target.closest("a") || !stage.hasAttribute("data-navigable")) return;
   const {left, width} = stage.getBoundingClientRect();
   show(index + (event.clientX - left < width * .25 ? -1 : 1));
@@ -981,25 +983,35 @@ $("autoplay").addEventListener("click", () => {
   setAutoplay(!autoplay && cards.length > 1);
   schedule();
 });
+// The player includes everything below the card. Centering that whole
+// region on focus can move the story itself out of view.
+function focusDeck() {
+  const player = $("deck-player");
+  player.focus({preventScroll:true});
+  if (player.getBoundingClientRect().top < 0 ||
+      player.querySelector(".controls").getBoundingClientRect().bottom > innerHeight) {
+    player.scrollIntoView({block:"start"});
+  }
+}
 $("more").addEventListener("click", () => {
   const first = highlightShare < 0 ? highlights.length : highlightShare;
   setStory([...highlights.slice(0, first), ...extraCards, ...highlights.slice(first)], first);
-  $("deck-player").focus();
+  focusDeck();
 });
 $("replay").addEventListener("click", () => {
   answers.clear();
   setStory(highlights, 0);
-  $("deck-player").focus();
+  focusDeck();
 });
+$("share").after($("replay-public"));
 $("replay-public").addEventListener("click", () => {
   answers.clear();
   show(0);
-  $("deck-player").focus();
+  focusDeck();
 });
 $("start-demo").hidden = false;
 $("start-demo").addEventListener("click", () => {
-  if (index >= cards.length - 1) show(0);
-  if (index === 0) show(1);
+  $("deck-player").classList.add("playing");
   $("deck-player").focus({preventScroll: true});
   if (matchMedia("(max-width: 759px)").matches) $("deck-player").scrollIntoView({block: "start"});
 });
@@ -1008,6 +1020,7 @@ document.addEventListener("keydown", event => {
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
+    if (!publicRecap && $("public-entry")) $("deck-player").classList.add("playing");
     show(index + (event.key === "ArrowLeft" ? -1 : 1));
   }
 });

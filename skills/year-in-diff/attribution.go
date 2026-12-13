@@ -50,7 +50,7 @@ func hasCredit(message string) bool {
 			fence = line[:3]
 			continue
 		}
-		if creditLine.MatchString(line) {
+		if !strings.HasPrefix(line, ">") && creditLine.MatchString(line) {
 			return true
 		}
 	}
@@ -129,21 +129,26 @@ func addCreditCards(list *cardList, prs, merged, commits []row, chronotype bool)
 		}
 	}
 	if descriptions+len(mergeIDs)+ordinary > 0 {
-		list.add(card{ID: "ai_credits", Layout: "bars", Title: "AI in the credits",
+		credit := card{ID: "ai_credits", Layout: "bars", Title: "AI in the credits",
 			Items: []pair{{"PR descriptions", descriptions}, {"Merge messages", len(mergeIDs)}, {"Other commits", ordinary}},
-			Unit:  "Explicit credits only. Uncredited AI help is invisible.",
-			Quip:  "A mention in the credits tells us nothing about who wrote which lines."})
-	}
-	label := "commit messages"
-	total := scannedCommits
-	if descriptions >= 2 && scannedPRs >= 3 {
-		label, hits, total = "PR descriptions", descriptions, scannedPRs
-	}
-	if hits >= 2 && total >= 3 {
-		list.add(card{ID: "orchestrator", Layout: "metric", Title: "The Orchestrator",
-			Value: fmt.Sprintf("%.0f%%", math.Round(100*float64(hits)/float64(total))),
-			Unit:  fmt.Sprintf("%d of %d collected %s explicitly credited AI", hits, total, label),
-			Quip:  "Credits can be left out. They can’t tell us how much code AI wrote."})
+			Unit:  "Explicit AI credits by source",
+			Quip:  "Credits can be left out. They can’t tell us how much code AI wrote."}
+		// A merged PR and its commit can describe the same work. Never pool them.
+		label, total := "authored commit messages", scannedCommits
+		if descriptions >= 2 && scannedPRs >= 3 {
+			label, hits, total = "PR descriptions", descriptions, scannedPRs
+			credit.Items = credit.Items[1:]
+		}
+		if hits >= 2 && total >= 3 {
+			credit.Layout = "metric"
+			credit.Value = fmt.Sprintf("%.0f%%", math.Round(100*float64(hits)/float64(total)))
+			credit.Unit = fmt.Sprintf("%d of %d collected %s explicitly credited AI", hits, total, label)
+			// Merge messages may include a maintainer’s squash commit.
+			credit.Items = slices.DeleteFunc(credit.Items, func(p pair) bool {
+				return p[1] == 0 || (p[0] == "Other commits" && label == "authored commit messages" && ordinary == hits)
+			})
+		}
+		list.add(credit)
 	}
 	if chronotype && overnight >= 2 {
 		list.add(card{ID: "night_shift", Layout: "metric", Title: "The Night Shift", Value: overnight, Private: true,
@@ -233,10 +238,6 @@ func addAIReviewCards(list *cardList, rows []row, viewer string, start, end time
 	}
 	slices.Sort(times)
 	seconds := (times[len(times)/2] + times[(len(times)-1)/2]) / 2
-	title := "On your watch"
-	if seconds <= 300 {
-		title = "The Rubber Stamp?"
-	}
 	scale, unit := 1.0, "sec"
 	switch {
 	case seconds >= 86400:
@@ -246,7 +247,7 @@ func addAIReviewCards(list *cardList, rows []row, viewer string, start, end time
 	case seconds >= 60:
 		scale, unit = 60, "min"
 	}
-	list.add(card{ID: "ai_approval", Layout: "metric", Title: title, Value: fmt.Sprintf("%.0f %s", math.Round(seconds/scale), unit), Private: true,
+	list.add(card{ID: "ai_approval", Layout: "metric", Title: "Time to first approval", Value: fmt.Sprintf("%.0f %s", math.Round(seconds/scale), unit), Private: true,
 		Unit: fmt.Sprintf("Median from opening to your first approval on %d AI-linked PRs", len(times)),
 		Quip: "The clock includes waiting. Your reading speed remains a mystery."})
 }

@@ -76,3 +76,16 @@ test("reject malformed or unrelated records, count IDs once, and keep source str
   assert.equal(result.facts.sampleSize, 1);
   assert.doesNotMatch(JSON.stringify(result), /secret-title|octocat|someone-else/i);
 });
+
+test("a single Saturday burst doesn't become a quiz and weekend card too", () => {
+  const saturday = Array.from({length: 3}, () => pr("03-07"));
+  const burst = story([...saturday, pr("03-09")]);
+  assert.ok(find(burst,"burst"));
+  assert.equal(find(burst,"weekday-quiz"), undefined);
+  assert.equal(find(burst,"weekend"), undefined);
+  const split = story([...saturday, pr("03-08"), pr("03-09")]);
+  assert.equal(find(split,"weekend").value,4);
+  const differentDays = story([pr("03-07"), pr("03-14"), pr("03-09"), pr("03-10")]);
+  assert.ok(find(differentDays,"weekday-quiz"));
+  assert.equal(find(differentDays,"weekend"), undefined);
+});

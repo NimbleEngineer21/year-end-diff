@@ -8,7 +8,7 @@ function hasCredit(value) {
       if (line.startsWith(fence)) fence = "";
     } else if (/^(```|~~~)/.test(line)) {
       fence = line.slice(0, 3);
-    } else if (creditLine.test(line)) return true;
+    } else if (!line.startsWith(">") && creditLine.test(line)) return true;
   }
   return false;
 }
@@ -33,22 +33,25 @@ function creditStories({counts, scanned, blank, overnight}) {
   }
   if (!counts.some(Boolean)) return stories;
   const labels = ["PR descriptions", "Merge commits", "Other commits"];
-  stories.push({
-    id: "ai-credits", layout: "list", title: "AI in the credits", theme: 1, motif: 11,
-    items: labels.flatMap((name, i) => scanned[i] ? [[name, `${counts[i]} of ${scanned[i]}`]] : []),
-    unit: "Explicit AI credits in a public sample",
-    quip: "Credits can be left out. They can’t tell us how much code AI wrote."
-  });
+  const card = {id: "ai-credits", layout: "list", title: "AI in the credits", theme: 1, motif: 11,
+    unit: "Explicit AI credits in the sample",
+    quip: "Credits can be left out. They can’t tell us how much code AI wrote."};
   // Keep PR and commit samples separate. A single change can appear in both.
   const usePRs = counts[0] >= 2 && scanned[0] >= 3;
   const hits = usePRs ? counts[0] : counts[1] + counts[2];
   const total = usePRs ? scanned[0] : scanned[1] + scanned[2];
   if (hits >= 2 && total >= 3) {
-    stories.push({id: "orchestrator", layout: "metric", title: "The Orchestrator",
-      value: Math.round(100 * hits / total) + "%",
-      unit: `${hits} of ${total} sampled ${usePRs ? "PR descriptions" : "commit messages"} explicitly credited AI`,
-      quip: "Credits can be left out. They can’t tell us how much code AI wrote.", theme: 4, motif: 19});
+    card.layout = "metric";
+    card.value = Math.round(100 * hits / total) + "%";
+    card.unit = `${hits} of ${total} sampled ${usePRs ? "PR descriptions" : "commit messages"} explicitly credited AI`;
   }
+  // Show only sources that add information beyond the headline.
+  const splitCommits = scanned[1] && scanned[2];
+  card.items = labels.flatMap((name, i) => {
+    if (!scanned[i] || (card.value && (usePRs ? i === 0 : i !== 0 && !splitCommits))) return [];
+    return [[name, `${counts[i]} of ${scanned[i]}`]];
+  });
+  stories.push(card);
   if (overnight >= 2) {
     stories.push({id: "night-shift", layout: "metric", title: "The Night Shift", value: overnight,
       unit: "Sampled AI-credited commits authored from midnight to 6 am UTC",

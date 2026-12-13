@@ -1,3 +1,4 @@
+import {testPage} from "./browser-coverage.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
@@ -19,8 +20,7 @@ const approval = (seconds, user = viewer, state = "APPROVED") => ({
 
 async function open(t, mode = "normal") {
   const browser = await chromium.launch();
-  t.after(() => browser.close());
-  const page = await browser.newPage({viewport:{width:375,height:812}, reducedMotion:"reduce"});
+  const page = await testPage(t, browser, {viewport:{width:375,height:812}, reducedMotion:"reduce"});
   page.setDefaultTimeout(5000);
   const errors = [], requests = [], events = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -78,6 +78,7 @@ async function open(t, mode = "normal") {
   });
   await page.goto(origin+"?u=fox&y=2026");
   await page.locator("#replay-public").waitFor();
+  await page.click("#extras summary");
   return {page,requests,errors,events};
 }
 
@@ -93,16 +94,16 @@ test("AI cards distinguish credits, verified app PRs, and time to first approval
   assert.match(requests[4].searchParams.get("q"),/reviewed-by:fox -author:fox/);
   assert.deepEqual(requests.slice(5).map(u=>u.pathname.split("/").at(-2)).sort(),["1","2","3","4","5"]);
   const expected = {
-    orchestrator:/67%.*2 of 3 sampled PR descriptions/,
+    "ai-credits":/67%.*2 of 3 sampled PR descriptions/,
     "night-shift":/2 Sampled AI-credited commits/,
-    "ai-approval":/The Rubber Stamp\?.*20 sec.*first approval on 3 sampled/,
+    "ai-approval":/Time to first approval.*20 sec.*first approval on 3 sampled/,
     "ai-reviews":/Trust, but Verify/
   };
   for (const [id, pattern] of Object.entries(expected)) {
     await page.evaluate(id => show(cards.findIndex(c=>c.id===id)),id);
     const svg = page.locator("#stage svg");
     assert.match(await svg.getAttribute("aria-label"),pattern);
-    assert.equal(await svg.locator(".story-badge").count(),1);
+    assert.equal(await svg.locator("[data-evidence]").count(),1);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
     if (process.env.YID_AI_PREVIEW) await svg.screenshot({path:path.join(process.env.YID_AI_PREVIEW,id+".png")});
   }
@@ -141,15 +142,19 @@ for (const mode of ["empty","blocked","partial"]) {
 test("empty PRs stay in totals and credit denominators, missing descriptions stay unknown", async t => {
   const {page,errors} = await open(t,"blank");
   const deck = await page.evaluate(() => Object.fromEntries(publicRecap.cards.map(c=>[c.id,c])));
-  assert.equal(deck.opened.value,7);
+  assert.equal(deck.opened,undefined);
+  assert.equal(deck.repos.items[0][1],7);
+  assert.deepEqual(deck.public.items[0],["Public PRs opened",7]);
   assert.equal(deck.minimalist.value,3);
   assert.match(deck.minimalist.unit,/6 sampled/);
-  assert.equal(deck.orchestrator.value,"33%");
-  assert.deepEqual(deck["ai-credits"].items,[["PR descriptions","2 of 6"]]);
-  assert.match(await page.locator("#commit-coverage").textContent(),/incomplete/);
+  assert.equal(deck.orchestrator,undefined);
+  assert.equal(deck["ai-credits"].value,"33%");
+  assert.deepEqual(deck["ai-credits"].items,[]);
+  assert.match(deck["ai-credits"].quip,/GitHub limited commit searches/);
+  assert.match(await page.locator("#commit-coverage").textContent(),/GitHub limited commit searches/);
   await page.evaluate(() => show(cards.findIndex(c=>c.id==="minimalist")));
   const svg = page.locator("#stage svg");
-  assert.equal(await svg.locator(".story-badge").count(),1);
+  assert.equal(await svg.locator("[data-evidence]").count(),1);
   if (process.env.YID_AI_PREVIEW) await svg.screenshot({path:path.join(process.env.YID_AI_PREVIEW,"minimalist.png")});
   assert.deepEqual(errors,[]);
 });

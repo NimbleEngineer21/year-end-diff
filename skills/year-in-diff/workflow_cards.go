@@ -91,6 +91,7 @@ func addComebackCard(list *cardList, current, previous []row, labels map[string]
 		return time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() / 86400
 	}
 	longest, label := 89, ""
+	var dates []string
 	for _, repo := range slices.Sorted(maps.Keys(byRepo)) {
 		events := byRepo[repo]
 		slices.SortFunc(events, func(a, b activity) int {
@@ -102,10 +103,12 @@ func addComebackCard(list *cardList, current, previous []row, labels map[string]
 			}
 			if gap := int(day(event.at) - day(events[i-1].at)); gap > longest {
 				longest, label = gap, event.label
+				dates = []string{events[i-1].at.In(zone).Format("Jan 2, 2006"), event.at.In(zone).Format("Jan 2, 2006")}
 			}
 		}
 	}
 	if label != "" {
-		list.metric("repo_comeback", "Back in the rotation", longest, "Days between your visible contributions to "+label)
+		list.add(card{ID: "repo_comeback", Layout: "metric", Title: "Back in the rotation", Value: longest,
+			Unit: "Days between your visible contributions to " + label, Dates: dates})
 	}
 }

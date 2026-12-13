@@ -30,7 +30,6 @@ export function story({year,opened,merged,sample,credits}) {
     finale.items.unshift(finale.items.pop());
   }
   for (const card of ordered) {
-    if (card.id === "ai-credits") card.unit = "Explicit AI credits in your sample";
     // The shared narrative templates describe the public sample by default.
     for (const field of ["quip","unit"]) if (card[field]) card[field]=card[field].replace(/\bpublic /gi,"");
   }

@@ -155,6 +155,14 @@ func cleanCard(c card, index int) (card, error) {
 	switch c.Layout {
 	case "cover":
 	case "metric":
+		if c.ID == "ai_credits" {
+			for _, p := range c.Items[:min(3, len(c.Items))] {
+				cleaned.Items = append(cleaned.Items, pair{text(p[0], 400), count(p[1])})
+			}
+		}
+		if c.ID == "repo_comeback" && len(c.Dates) == 2 {
+			cleaned.Dates = []string{text(c.Dates[0], 20), text(c.Dates[1], 20)}
+		}
 		switch c.Value.(type) {
 		case int, int64, float64, json.Number:
 			cleaned.Value = count(c.Value)
@@ -197,6 +205,32 @@ func cleanCard(c card, index int) (card, error) {
 	return cleaned, nil
 }
 
+// Keep the full catalog for explicit selections and --all. In the default
+// story and its encore, don't spend a second card on a fact already shown.
+func repeatedFacts(cards []card) map[string]bool {
+	covered := map[string]bool{}
+	for _, c := range cards {
+		switch c.ID {
+		case "totals":
+			metrics := map[string]string{"Pull requests opened": "prs", "Reviews given": "reviews_given",
+				"Commits": "commits", "Tickets completed": "tickets_done", "Docs pages": "docs",
+				"PRs merged": "merges", "Reviews received": "reviews_received", "Tickets opened": "tickets"}
+			for _, p := range c.Items {
+				if id := metrics[fmt.Sprint(p[0])]; id != "" {
+					covered[id] = true
+				}
+			}
+		case "quiz":
+			covered["repo_range"] = true
+		case "monthly":
+			covered["peak_month"] = true
+		case "ai_credits":
+			covered["orchestrator"] = true
+		}
+	}
+	return covered
+}
+
 func choose(s summary, selected *selection, all bool) ([]card, error) {
 	byID := make(map[string]card)
 	for _, c := range s.Cards {
@@ -228,6 +262,11 @@ func choose(s summary, selected *selection, all bool) ([]card, error) {
 			extras[c.ID] = c
 		}
 	} else {
+		if !all {
+			for id := range repeatedFacts(s.Cards) {
+				delete(byID, id)
+			}
+		}
 		_, hasCover := byID["cover"]
 		if !all && hasCover {
 			for _, id := range defaultOrder {
@@ -287,7 +326,7 @@ func staticDeck(s summary, cards []card) string {
 		content := strings.TrimPrefix(asciiCard(c, false), strings.Split(asciiCard(c, false), "\n")[0]+"\n")
 		_, content, _ = strings.Cut(content, "\n")
 		if content != "" {
-			fmt.Fprintf(&out, "<pre>%s</pre>", html.EscapeString(content))
+			fmt.Fprintf(&out, `<pre tabindex="0">%s</pre>`, html.EscapeString(content))
 		}
 		out.WriteString("</section>")
 	}
@@ -308,7 +347,7 @@ func renderDeck(s summary, out string, selected *selection, all bool) ([]card, e
 }
 
 func additionalCards(s summary, highlights []card) []card {
-	used := make(map[string]bool, len(highlights))
+	used := repeatedFacts(s.Cards)
 	for _, c := range highlights {
 		used[c.ID] = true
 	}
@@ -370,7 +409,6 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	coffeeSupport := ""
 	privateLink := ""
 	usernameLabel := "GitHub username"
-	activityLabel := "public GitHub activity"
 	var fallback string
 	if web != nil {
 		if strings.EqualFold(filepath.Base(out), socialPreviewFilename) {
@@ -390,10 +428,9 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 		previewTags = socialPreviewTags
 		shareLinks = socialLinks
 		if web.privateURL != "" {
-			usernameLabel = "Or use a public GitHub username"
-			activityLabel = "GitHub activity"
+			usernameLabel = "Public GitHub username"
 			privateLink = `<div class="private-option"><a href="` + html.EscapeString(web.privateURL) +
-				`" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Sign in with GitHub</a><p>Include private PRs from repositories you select. Read-only access. No tracking or saved results in private recaps.</p></div>`
+				`" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Include private repos</a><p>Sign in with GitHub for read-only access to selected repos. No tracking or saved results in private recaps.</p></div>`
 		}
 		if web.coffee != "" {
 			coffeeSupport = `<p id="coffee-support" hidden><a href="https://ko-fi.com/` +
@@ -413,7 +450,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 		"@@SHELL@@", pageClass, "@@PUBLIC_RECAP@@", publicScript,
 		"@@SOCIAL_LINKS@@", shareLinks, "@@SOCIAL_PREVIEW@@", previewTags,
 		"@@PRIVACY_NOTICE@@", notice,
-		"@@USERNAME_LABEL@@", usernameLabel, "@@ACTIVITY_LABEL@@", activityLabel,
+		"@@USERNAME_LABEL@@", usernameLabel,
 		"@@COFFEE_SUPPORT@@", coffeeSupport, "@@PRIVATE_LINK@@", privateLink).Replace(deckTemplate)
 	return writePrivate(out, []byte(body))
 }

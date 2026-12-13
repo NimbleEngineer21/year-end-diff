@@ -1,3 +1,4 @@
+import {testPage} from "./browser-coverage.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {handle} from "../apps/private-recap/worker.mjs";
@@ -99,8 +100,7 @@ test("only selected PRs enter the deck and GitHub revocation runs on success and
 
 test("private browser flow clears the callback, exports a masked PNG, and makes no analytics or third-party requests",async t=>{
   const browser=await chromium.launch();
-  t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});
+  const page=await testPage(t, browser, {viewport:{width:390,height:844},reducedMotion:"reduce"});
   page.setDefaultTimeout(5000);
   const errors=[],calls=[],external=[];
   page.on("pageerror",err=>errors.push(err.message));
@@ -118,6 +118,12 @@ test("private browser flow clears the callback, exports a masked PNG, and makes 
   await page.goto(url);
   assert.equal(await page.locator("#install").getAttribute("href"),"https://github.com/apps/test-app/installations/new");
   if(process.env.YID_SCREENSHOTS) await page.screenshot({path:"output/private-intro.png",fullPage:true});
+  assert.ok(await page.locator("#insights").isHidden());
+  await page.click("#returning");
+  await page.check("#insights");
+  await page.click("#change-repos");
+  assert.ok(await page.locator("#insights").isHidden());
+  assert.equal(await page.locator("#insights").isChecked(),false);
   await page.goto(url+"/installed?installation_id=71");
   assert.equal(page.url(),url+"/");
   assert.match(await page.locator("#gate-copy").innerText(),/Step 2 of 2/);
@@ -351,7 +357,9 @@ test("opt-in isolates repo and author, counts each SHA once and never returns ra
       assert.equal(byID["night-shift"].value,["only-commits","pr-only"].includes(mode)?2:3);
       if(mode!=="only-commits") {
         assert.equal(byID.minimalist.value,2);
-        assert.equal(byID.orchestrator.value,"40%");
+        assert.equal(byID.orchestrator,undefined);
+        assert.equal(byID["ai-credits"].value,"40%");
+        assert.match(byID["ai-credits"].unit,/2 of 5 sampled PR descriptions/);
       }
     }
   }
@@ -359,8 +367,7 @@ test("opt-in isolates repo and author, counts each SHA once and never returns ra
 
 test("private UI opts in once and clears the anonymous deck on exit", async t=>{
   const browser=await chromium.launch();
-  t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width:375,height:812},reducedMotion:"reduce"});
+  const page=await testPage(t, browser, {viewport:{width:375,height:812},reducedMotion:"reduce"});
   page.setDefaultTimeout(6000);
   const calls=[],external=[],errors=[];
   const fixture=enhancedGithub("ok",calls);
@@ -392,7 +399,8 @@ test("private UI opts in once and clears the anonymous deck on exit", async t=>{
   assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
   assert.equal((await page.context().cookies()).length,0);
   await page.locator("#clear").click();
-  await page.locator("#insights").waitFor();
+  await page.locator("#returning").waitFor();
+  assert.ok(await page.locator("#insights").isHidden());
   assert.equal(await page.locator("#insights").isChecked(),false);
   assert.equal(await page.locator("#coverage").textContent(),"");
   assert.deepEqual(external,[]);
@@ -413,5 +421,79 @@ test("private Worker keeps observability, persistent bindings and app logging of
   }
   for(const file of ["worker.mjs","github.mjs","insights.mjs","client.js","story.js"]) {
     assert.doesNotMatch(await read(file),/console\.|caches\.|indexedDB|localStorage|sessionStorage|sendBeacon/);
+  }
+});
+
+test("a failed opt-in clears consent and a retry requires another explicit choice", async t => {
+  const browser = await chromium.launch();
+  const page = await testPage(t, browser, {viewport:{width:320,height:680}});
+  page.setDefaultTimeout(5000);
+  const starts = [];
+  await page.route("**/*", async route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path === "/start") {
+      starts.push([request.method(),request.postDataJSON()]);
+      return route.fulfill({json:{location:"https://other.test/"}});
+    }
+    if (path === "/api/recap") {
+      return route.fulfill({json:{cards:[],coverage:{descriptions:0,commits:0}}});
+    }
+    const result = await handle(new Request(request.url()), env);
+    return route.fulfill({body:await result.text(),headers:Object.fromEntries(result.headers)});
+  });
+  await page.goto(url+"/installed?setup_action=request");
+  assert.match(await page.locator("#gate-status").innerText(),/approval is pending/);
+  await page.goto(url+"/callback?code=fixture&state=fixture");
+  await page.getByText(/No PRs or matching commits/).waitFor();
+  assert.equal(page.url(),url+"/");
+  assert.equal(await page.locator("#deck-player").isVisible(),false);
+  const consent = page.locator("#insights");
+  await consent.check();
+  await page.locator("#sign-in").click();
+  await page.getByText(/didn’t complete sign-in/).waitFor();
+  assert.equal(await consent.isChecked(),false);
+  assert.equal(await consent.isEnabled(),true);
+  assert.deepEqual(starts,[["POST",{insights:true}]]);
+  assert.equal(page.url(),url+"/");
+});
+
+test("transport failures give actionable results without forwarding provider details", async () => {
+  for (const [expected,request] of [
+    ["format",async () => new Response("unreadable")],
+    ["connection",async () => {throw new Error(secretRepo)}],
+    ["signin",async () => Response.json({error:secretRepo})],
+    ["expired",async () => new Response(null,{status:401})],
+    ["access",async () => new Response(null,{status:403})],
+    ["busy",async () => new Response(null,{status:403,headers:{"retry-after":"60"}})]
+  ]) {
+    const res = await finish(await start(),request);
+    assert.deepEqual(await res.json(),{error:expected});
+  }
+});
+
+test("bad installation scope stops collection and revocation failures stay visible", async () => {
+  const fixture = github("ok",[]);
+  for (const mode of ["scope","offline","revoke"]) {
+    const paths = [];
+    const res = await finish(await start(),async (target,init) => {
+      const path = new URL(target).pathname;
+      paths.push(path);
+      if (mode==="scope" && path==="/user/installations") {
+        return Response.json({installations:[{id:7,permissions:{}}],total_count:1});
+      }
+      if ((mode==="offline" && path==="/user/installations") ||
+          (mode==="revoke" && init.method==="DELETE")) throw new Error(secretRepo);
+      return fixture(target,init);
+    });
+    const data = await res.json();
+    assert.equal(paths.at(-1),"/applications/fixture/token");
+    if (mode==="revoke") {
+      assert.equal(data.revocationPending,true);
+      assert.ok(data.cards.length);
+    } else {
+      assert.deepEqual(data,{error:mode==="scope"?"access":"installations"});
+      assert.ok(!paths.includes("/graphql"));
+    }
   }
 });

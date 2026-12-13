@@ -46,7 +46,7 @@ func TestComebackUsesAdjacentVisibleActivityAndMasksTheRepo(t *testing.T) {
 	}
 	s := analyze(rows, 2026, map[string]string{"github": "self"}, analysisOptions{Zone: time.UTC})
 	c, ok := lookup(s, "repo_comeback")
-	if !ok || c.Value != 118 || c.Unit != "Days between your visible contributions to Repository B" {
+	if !ok || c.Value != 118 || len(c.Dates) != 2 || c.Dates[0] != "Dec 31, 2025" || c.Dates[1] != "Apr 28, 2026" || c.Unit != "Days between your visible contributions to Repository B" {
 		t.Fatalf("comeback = %+v", c)
 	}
 }

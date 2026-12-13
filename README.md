@@ -25,7 +25,7 @@ to start their own. A bare `mydiff.dev/USERNAME` link asks before looking up
 public data. A dated link opens the recap immediately. Anyone can generate
 these public links, including for another profile. Slack and Discord can show a branded preview of the link.
 
-Under **Start a post**, edit the suggested caption and review the attached
+Select **Create post**, then edit the suggested caption and review the attached
 link. X, Threads, Bluesky and Mastodon receive the caption and link. LinkedIn
 and Facebook receive the link and the app tries to copy your caption for you
 to paste. You review and publish on the destination site. Link previews use
@@ -36,28 +36,44 @@ Your activity shapes the opening card, captions and finale. A long gap between
 PRs in the same repo might earn you **The Comeback Kid**. Depending on the
 evidence, you may see a weekday quiz, a streak, a burst of PRs, a quick merge,
 weekend or hourly activity, or the date of a recent PR. Times are UTC. The
-sample covers up to 50 recent public PR openings in the selected year.
+sample covers up to 200 recent public PR openings in the selected year.
+If GitHub cannot return the second page, the recap uses the first page
+and flags the gap in the AI assistance disclosure.
 
 **AI in the credits** counts explicit attribution lines in sampled PR
-descriptions and up to 50 recent public commit messages attributed to the
-account, separating merge commits from other commits. A missed or omitted
+descriptions and public commit messages attributed to the account on
+default branches. It separates merge commits from other commits. Explicit statements
+such as “Written with AI assistance” also count. Merely naming a tool does not. A missed or omitted
 credit is possible, as is a false match. The counts say nothing about how
 much code an assistant wrote. Commit search is best effort and the card
 only appears when there's a match. The raw text stays out of the draft,
 analytics and the model prompt.
 
+The recap pages through the year’s [GitHub commit search](https://docs.github.com/en/rest/search/search#search-commits)
+results, 100 at a time. It uses up to eight anonymous searches across PRs
+and commits, leaving room for two Review Duet searches in a fresh minute.
+A lower remaining quota or timeout can shorten the scan. The disclosure
+shows how many results we checked. A commit found in multiple repositories
+counts once toward AI credits, even though GitHub returns it in each repo.
+
+If a page fails, the recap still uses earlier pages and available PR descriptions.
+**How do you spot AI assistance?** explains a timeout, a visible GitHub
+denial or rate limit, partial results, or an unreadable response. A browser
+can hide the HTTP status when it blocks a cross-origin response. The app
+doesn't count an unavailable search as zero credits or retry it automatically.
+
 **The Minimalist** appears when at least two PR descriptions are blank.
 Empty descriptions count in the sample. A missing field stays unknown.
-**The Orchestrator** shows the percentage of PR descriptions with credits
+**AI in the credits** also shows the percentage of PR descriptions with credits
 when at least two of three or more qualify. Otherwise it checks the same
 threshold for commit messages separately. **The Night Shift** counts two or
 more credited commits with author timestamps from midnight to 6 am UTC.
 
-Choose **Find AI-linked reviews** to check up to five matching PRs among
+Open **More stories and remixes** and choose **Find AI-linked reviews** to check up to five matching PRs among
 50 recent public search results. We check the author’s GitHub account type
 and a list of known coding apps, or an explicit credit on a person's PR.
 **Trust, but Verify** counts distinct PRs with your submitted review in the
-selected year. **The Rubber Stamp?** or **On your watch** shows the median
+selected year. **Time to first approval** shows the median
 time from opening to your first recorded approval across at least three PRs.
 That includes time waiting. Reviewing an app’s PR doesn't prove you ran it.
 These bonus cards stay in the tab. Download a PNG to share one.
@@ -66,7 +82,7 @@ On supported devices, **Remix with local AI** lets the browser pick and order
 three highlights when there are at least four eligible cards. The browser
 may first offer a large model download. This is optional. The
 [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) receives card IDs
-and numbers only. You can also choose **Remix with Copilot** to review a
+and numbers only. You can also choose **Pick highlights in Copilot** to review a
 prompt, paste it into GitHub Copilot chat using your own account and bring
 back the JSON reply. Your plan and usage limits apply. Neither flow changes
 measurements. Optional captions appear in this tab and exported PNGs. The shared link
@@ -139,7 +155,7 @@ Small changes add up fast.
 
 Open `year-in-diff-demo.txt` in any text editor or `year-in-diff-demo.html`
 in a browser. Use arrows or **Autoplay**, then **Download PNG** to export
-a 1080 × 1350 card. **Share card** opens the aggregate recap.
+a 1080 × 1350 card. **Summary** opens the aggregate recap.
 
 <details>
 <summary>Preview the synthetic deck</summary>
@@ -235,7 +251,7 @@ You can skip chat entirely and play the default deck.
 
 ## Include private pull requests
 
-Choose **Sign in with GitHub** on the public site to open the separate
+Choose **Include private repos** on the public site to open the separate
 [private recap](https://private.yearenddiff.dev/).
 Install the GitHub App once to choose repositories. When GitHub sends you
 back, sign in to identify which pull requests are yours. On later visits
@@ -246,7 +262,7 @@ doesn’t save or log your credentials, activity or results. The Worker uses
 request memory and asks GitHub to revoke the visitor token after collection.
 Only aggregate cards and counts reach your tab.
 
-Standard sign-in skips PR text and commits. Check **Include commit history**
+Standard sign-in skips PR text and commits. Select **Check PR descriptions and commit messages for AI credits**
 for one sign-in to count blank descriptions and explicit AI credits in your
 recent PRs and commit messages. The Worker searches indexed default branches
 across selected repositories and samples commits on recent PRs. Direct

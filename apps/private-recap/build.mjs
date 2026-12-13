@@ -16,7 +16,7 @@ const page = template
   .replace('@@PUBLIC_RECAP@@',()=>"<script>"+client+"</script>")
   .replace('@@SOCIAL_PREVIEW@@', '<meta name="referrer" content="no-referrer">')
   .replace('@@COFFEE_SUPPORT@@','').replace('@@FALLBACK@@','')
-  .replace('Share card</button>', 'Summary</button>')
+  .replace('<div class="row exports">','<p class="export-note">PNGs hide names but include counts and timing. Review before sharing.</p><div class="row exports">')
   .replace(/\r\n?/g, "\n");
 if (/@(@[A-Z_]+)@@|posthog|social-links|public-form/i.test(page.replace(/<style>[\s\S]*?<\/style>/g,"")) || !page.includes("private-entry")) {
   throw Error("Check the shared deck template");

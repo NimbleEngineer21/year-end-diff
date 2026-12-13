@@ -1,3 +1,4 @@
+import {openPage, closePage} from "./browser-coverage.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 
@@ -20,7 +21,7 @@ const browser = await chromium.launch({headless: true});
 const faults = [];
 try {
   async function open(url, {pause, resume, resumed, limited = false} = {}) {
-    const page = await browser.newPage();
+    const page = await openPage(browser);
     const evidenceCalls = [];
     page.on("pageerror", error => faults.push(error.message));
     await page.addInitScript(() => {
@@ -87,6 +88,7 @@ try {
   }
 
   const {page: creator, evidenceCalls} = await open(ordinaryLink);
+  await creator.click("#extras summary");
   await creator.getByRole("button", {name: "Find a review duet"}).waitFor();
   assert.equal(evidenceCalls.length, 0, "Normal recap links only load the base recap");
   await creator.getByRole("button", {name: "Find a review duet"}).click();
@@ -109,22 +111,23 @@ try {
   await creator.getByRole("button", {name: "Share link"}).click();
   await creator.waitForFunction(link => window.duetLinkCopied === link, duetLink);
   assert.equal(creator.url(), duetLink);
-  await creator.close();
+  await closePage(creator);
 
   const {page: recipient, evidenceCalls: receivedCalls} = await open(duetLink);
   await recipient.getByRole("img", {name: /Review Duet/}).waitFor();
   assert.ok(receivedCalls.length <= 10);
   await recipient.getByRole("button", {name: "Next card"}).click();
   await recipient.getByRole("button", {name: "Replay recap"}).waitFor();
-  await recipient.close();
+  await closePage(recipient);
 
   const {page: rateLimited} = await open(ordinaryLink, {limited: true});
+  await rateLimited.click("#extras summary");
   await rateLimited.getByRole("button", {name: "Find a review duet"}).click();
   await rateLimited.getByText("GitHub is limiting public requests.", {exact: false}).waitFor();
   assert.equal(rateLimited.url(), ordinaryLink);
   assert.equal(await rateLimited.getByRole("img", {name: /Review Duet/}).count(), 0);
   assert.equal(await rateLimited.getByRole("button", {name: "Find a review duet"}).isEnabled(), true);
-  await rateLimited.close();
+  await closePage(rateLimited);
 
   const paused = Promise.withResolvers();
   const resume = Promise.withResolvers();
@@ -146,7 +149,7 @@ try {
   await resumed.promise;
   assert.equal(await switched.getByRole("img", {name: /Review Duet/}).count(), 0);
   assert.equal(switched.url(), `${base}?u=lin&y=2026`);
-  await switched.close();
+  await closePage(switched);
   assert.deepEqual(faults, []);
   console.log("Review Duet verifies both directions, shares the pair, and preserves the base recap.");
 } finally {

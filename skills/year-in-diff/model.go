@@ -33,6 +33,7 @@ type result struct {
 type pair [2]any
 
 type card struct {
+	Dates   []string  `json:"dates,omitempty"`
 	ID      string    `json:"id"`
 	Title   string    `json:"title"`
 	Layout  string    `json:"layout"`

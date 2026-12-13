@@ -35,7 +35,8 @@ test("the observed comeback frames the story without altering the cards' evidenc
   assert.match(result[3].quip, /3 months tied/);
   assert.deepEqual(result, personalize(cards, data));
   assert.deepEqual(cards, original);
-  for (const {title, quip, ...evidence} of result) {
+  assert.deepEqual(result.at(-1).focus,{id:"comeback",value:131,unit:"days between observed PRs in one repo"});
+  for (const {title, quip, focus, ...evidence} of result) {
     assert.ok(quip);
     const {title: oldTitle, ...before} = original.find(card => card.id === evidence.id);
     assert.deepEqual(evidence, before);
@@ -49,7 +50,9 @@ test("a sample cannot establish a year-wide favorite repo or month", () => {
   const full = {...data, allOpenings: true};
   assert.equal(personalize(cards, full).at(-1).title, "The Resident");
   const spread = {...full, ranked: [["team/app", 7], ["team/tools", 2]]};
-  assert.equal(personalize(cards, spread).at(-1).title, "The February Rush");
+  const rush = personalize(cards, spread).at(-1);
+  assert.equal(rush.title, "The February Rush");
+  assert.deepEqual(rush.focus, {id: "months", value: 8, unit: "of 9 PRs opened in February (UTC)", month: 1});
   assert.equal(personalize(cards, {...spread, months: [1, 7, ...Array(10).fill(0)]}).at(-1).title, share.title);
 });
 
@@ -79,6 +82,7 @@ test("positive evidence survives sampling, including all twelve months and outsi
   const outside = personalize(cards, {...facts, months, outside: 6});
   assert.equal(outside.at(-1).title, "The Frequent Flyer");
   assert.match(outside.at(-1).quip, /at least 6 repos/);
+  assert.equal(outside.at(-1).focus.value, "≥6");
   assert.equal(personalize(cards, {...facts, months}).at(-1).title, "The Century Club");
 });
 
@@ -92,5 +96,8 @@ test("merges can lead on their own even when the opened count is zero or missing
   assert.deepEqual(sparse.at(-1).items, partial.items);
   assert.equal(sparse.at(-1).unit, partial.unit);
   assert.equal(sparse.at(-1).title, share.title);
-  assert.deepEqual(ids(personalize([{id: "public-repos", value: 0}, summary], facts)), ["public-repos", "public"]);
+  const empty = personalize([{id: "public-repos", value: 0}, summary], facts);
+  assert.deepEqual(ids(empty), ["public-repos", "public"]);
+  assert.equal(empty.at(-1).focus.value, 0);
+  assert.match(empty.at(-1).quip, /No public PR openings or merges/);
 });
