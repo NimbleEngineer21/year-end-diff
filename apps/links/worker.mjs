@@ -68,7 +68,7 @@ a:focus-visible{outline:3px solid #ffe0ad;outline-offset:5px}
 <p>This lookup is available to anyone. It doesn’t mean the account owner used Year-End Diff.</p>
 <a href="/">Make yours</a></main>
 ${prompt ? "" : '<script>location.replace(document.getElementById("open").href)</script>'}</body></html>`;
-  return new Response(doc,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store",
+  return new Response(doc,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store, no-transform",
     "referrer-policy":"no-referrer","x-content-type-options":"nosniff",
     "content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}});
 }
@@ -93,7 +93,7 @@ export default {
     const output = new Response(request.method==="HEAD"?null:response.body,response);
     output.headers.set("referrer-policy","no-referrer");
     output.headers.set("x-content-type-options","nosniff");
-    if (!url.pathname.endsWith(".png")) output.headers.set("cache-control","no-cache");
+    if (!url.pathname.endsWith(".png")) output.headers.set("cache-control","no-cache, no-transform");
     return output;
   }
 };

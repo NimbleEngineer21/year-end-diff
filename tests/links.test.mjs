@@ -34,6 +34,19 @@ test("public routes isolate hosts and constrain generated links", async()=>{
   assert.deepEqual(assetCalls,[primary+"/share/speedrunner/"]);
 });
 
+test("HTML stays unmodified on public and short-link hosts", async()=>{
+  for (const method of ["GET", "HEAD"]) {
+    for (const url of [primary+"/", primary+"/share/speedrunner/", short+"/Alex", short+"/Alex/2026/speedrunner"]) {
+      const response = await worker.fetch(new Request(url,{method}),{ASSETS});
+      assert.equal(response.status,200);
+      const expected = url.startsWith(short) ? "no-store" : "no-cache";
+      assert.equal(response.headers.get("cache-control"),expected+", no-transform");
+      assert.equal(response.headers.get("referrer-policy"),"no-referrer");
+      if (method==="HEAD") assert.equal(response.body,null);
+    }
+  }
+});
+
 test("bare handles make zero GitHub calls and the public link plays a fresh recap", async t=>{
   const browser=await chromium.launch();
   t.after(()=>browser.close());
