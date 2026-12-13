@@ -54,6 +54,8 @@ Run the executable from the user's working directory so they can find the output
    Put the cover first and share card last. Write brief quips based on the data.
    Preserve the qualifications on AI credits and commit bursts. Never infer
    AI use from velocity or a percentage of generated code from credit counts.
+   A review of a coding app's PR does not establish who ran the app.
+   Approval timing includes waiting. Blank descriptions still count as PRs.
 5. Write a selection JSON file using available card IDs.
 
    ```json

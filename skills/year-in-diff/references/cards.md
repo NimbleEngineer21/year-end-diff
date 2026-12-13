@@ -20,6 +20,11 @@ one short sentence. Describe a change in activity without assigning a cause.
 | `workflow` | PRs opened by the viewer, grouped by the observed review path through the recap period. Each PR counts once. A review from another human takes precedence, then an unavailable reviewer, automation, self-review, and no recorded review. |
 | `direct_pushes` | Recorded ordinary pushes by the viewer to the current default branch of repositories checked. PR merges, force pushes, and deployments are separate events. |
 | `ai_credits` | Explicit AI credit lines in the viewer’s PR descriptions, merge or squash messages attached to their merged PRs, and authored commit messages. Each document counts at most once. Repeated commit SHAs count once. A maintainer may have written a merge message. |
+| `minimalist` | At least two blank PR descriptions. Null, empty and whitespace-only descriptions count. Missing fields are excluded from this sample. |
+| `orchestrator` | Percentage of known PR descriptions with explicit AI credits, including blanks in the denominator. Requires at least two matches and three records. Falls back to the same test on authored commit messages alone. |
+| `night_shift` | With `--chronotype`, at least two AI-credited commits authored from 00:00 to 05:59 UTC. |
+| `ai_reviews` | Distinct PRs reviewed this year from recognized GitHub coding apps (Copilot, Claude, Cursor, Devin or Codex) or people whose PR description explicitly credits AI. Separate from user-specified `--agents`. |
+| `ai_approval` | Median elapsed time from opening to first recorded approval by the viewer, for at least three such PRs with that approval in the year. Includes waiting time. |
 | `commit_burst` | Largest sum of additions across at least three non-merge commits in one repo within ten minutes, shown from 1,000 additions. Uses author timestamps. |
 | `commits` | Visible GitHub authored commits |
 | `tickets` | Tickets opened within the viewer's issue scope |

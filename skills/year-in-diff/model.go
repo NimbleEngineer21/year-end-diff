@@ -12,14 +12,16 @@ import (
 )
 
 type row struct {
-	Credit, MergeCredit, IsMerge                  bool
-	MergeID                                       string
-	Additions                                     int
-	Kind, Source, ID, Actor, Group, Label, Target string
-	PullRequestID                                 string
-	At, Done, Revision                            time.Time
-	Repo                                          repositoryFacts
-	ReviewsKnown                                  bool
+	BlankDescription, CreditKnown, Credit, MergeCredit, IsMerge bool
+	MergeID, ReviewState                                        string
+	PullOpened                                                  time.Time
+	AppAuthor                                                   bool
+	Additions                                                   int
+	Kind, Source, ID, Actor, Group, Label, Target               string
+	PullRequestID                                               string
+	At, Done, Revision                                          time.Time
+	Repo                                                        repositoryFacts
+	ReviewsKnown                                                bool
 }
 
 type result struct {
@@ -294,7 +296,8 @@ func analyzeUnique(rows []row, year int, identities map[string]string, opt analy
 	}
 	addRepositorySignals(&list, stats, code, earlier, merged, current["repo_created"], archived, identities["github"], start, end, opt.ArchiveInventoryReady)
 	addWorkflowCards(&list, prs, rows, current["direct_push"], end)
-	addCreditCards(&list, prs, merged, commits)
+	addCreditCards(&list, prs, merged, commits, opt.Chronotype)
+	addAIReviewCards(&list, rows, identities["github"], start, end)
 	if len(work)+len(completed)+len(merged)+len(receive) == 0 {
 		hasLifecycle := len(list) > 1
 		addRepositoryCards(&list, code, earlier, repos, year, opt)

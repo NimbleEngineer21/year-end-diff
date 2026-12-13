@@ -5,7 +5,7 @@
 // Optional captions live only in the current tab and its exported PNGs.
 function numericCardFacts(cards) {
   return cards.flatMap(card => {
-    if (card.layout === "share" || card.layout === "quiz" || card.id === "ai-credits") return [];
+    if (card.layout === "share" || card.layout === "quiz" || card.id?.startsWith("ai-") || card.id === "night-shift" || card.id === "orchestrator") return [];
     const values = card.bins ?? card.items?.map(pair => pair[1]) ?? [card.value];
     return values.length && values.every(Number.isSafeInteger) ? [{id: card.id, values}] : [];
   });
@@ -44,7 +44,7 @@ function editPrompt(candidates) {
     "For example, ‘Even the loading spinner felt left out.’ No numbers, usernames, links, rankings, AI claims or invented facts. " +
     "Values are PR counts. Repos counts by repo, months and hours are histograms in UTC. " +
     "Comeback is days between PRs, streak is consecutive days, burst is PRs opened in a day, " +
-    "quick-merge is seconds to merge and weekend counts Saturday and Sunday openings. " +
+    "quick-merge is seconds to merge, minimalist counts blank PR descriptions and weekend counts Saturday and Sunday openings. " +
     "Reply only with a JSON array of exactly three objects, each with a distinct candidate id and a caption in English. " +
     'Object format: {"id":"candidate-id","caption":"your one-liner"}. Candidates: ' + JSON.stringify(candidates);
 }
