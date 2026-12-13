@@ -106,8 +106,11 @@
   #sharing p, .control-footer p { margin: 0; font-size: .8rem; color: var(--muted); }
   #sharing a { color: var(--ink); font-size: .85rem; padding: 4px; text-underline-offset: .18em; }
   .control-footer #status { min-height: 1.3rem; margin-inline-start: auto; text-align: end; }
-  #coffee-support { margin: 10px 0 0; color: var(--muted); font-size: .8rem; text-align: center; }
-  #coffee-support a { color: inherit; text-underline-offset: .18em; }
+  #coffee-support { margin: 6px 0 0; text-align: center; font-size: .8rem; }
+  #coffee-support a { display: inline-flex; align-items: center; gap: .45em; min-height: 40px;
+    color: var(--muted); text-decoration: none; }
+  #coffee-support a:is(:hover, :focus-visible) { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+  #coffee-support svg { color: var(--card-accent); }
   .web-intro { display: none; }
   .web-demo { width: min(calc(100% - 48px), 1110px); }
   .web-demo > header { border-bottom: 1px solid #e8ddff29; padding-bottom: 16px; margin-bottom: 28px; }
@@ -413,7 +416,12 @@ THE SOFTWARE.
       <p class="keyboard-hint">Use ← and → to move.</p>
       <p id="status" role="status"></p>
     </div>
-    <p id="coffee-support" hidden>Enjoyed your recap? <a href="https://ko-fi.com/nimbleengineer21" rel="noreferrer">Buy me a coffee</a>.</p>
+    <p id="coffee-support" hidden><a href="https://ko-fi.com/nimbleengineer21" target="_blank" rel="noopener noreferrer">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M8 8c2-2-2-3 0-5m5 5c2-2-2-3 0-6m5 6c2-2-2-3 0-5"/>
+  <path d="M5 11h16v2a8 8 0 0 1-16 0zM21 12h1.5a3 3 0 0 1 0 6h-3"/>
+  <path d="M2 22c3 4 21 4 24 0H2Z"/>
+</svg>Buy me a coffee</a></p>
   </div>
   </section>
 </main>
@@ -449,6 +457,7 @@ const progress = $("progress");
 const answers = new Map();
 const highlightShare = highlights.findIndex(card => card.layout === "share");
 let publicRecap = null;
+let openingSeenFor = null;
 let onPublicCard;
 let cards = highlights;
 let sharesAt = highlightShare;
@@ -895,7 +904,9 @@ function show(to) {
   $("encore").hidden = Boolean(publicRecap) || !atEnd || cards.length < 2;
   $("replay-public").hidden = !publicRecap || !atEnd || cards.length < 2;
   const coffee = $("coffee-support");
-  if (coffee) coffee.hidden = !publicRecap || !atEnd;
+  // Shared links open on the finale. Wait for playback of this recap first.
+  if (index === 0) openingSeenFor = publicRecap;
+  if (coffee) coffee.hidden = !publicRecap || openingSeenFor !== publicRecap || !atEnd || index === 0;
   $("more").hidden = cards !== highlights || extraCards.length === 0;
   if (atEnd && autoplay) setAutoplay(false);
   [...progress.children].forEach((step, i) => {
