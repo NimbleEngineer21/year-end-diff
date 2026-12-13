@@ -45,6 +45,26 @@ function finish(flow,request,origin=url) {
     cookie:flow.cookie,origin,"content-length":String(body.length)},body}),env,request);
 }
 
+test("private pages prevent transformations and pin the shipped scripts on both hosts", async()=>{
+  const pair = {...env, LEGACY_ORIGIN:"https://legacy.test"};
+  for (const origin of [url,pair.LEGACY_ORIGIN]) {
+    for (const path of ["/","/installed","/callback"]) {
+      const response = await handle(new Request(origin+path),pair);
+      assert.equal(response.status,200);
+      const cache = response.headers.get("cache-control").split(/,\s*/);
+      for (const directive of ["private","no-store","no-transform"]) assert.ok(cache.includes(directive));
+      const html = await response.text();
+      assert.doesNotMatch(html,/<script\b[^>]*(?:src|nonce)=|cloudflareinsights|posthog/i);
+      const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+        .map(([,code]) => "'sha256-"+createHash("sha256").update(code).digest("base64")+"'");
+      assert.equal(hashes.length,2);
+      const policy = response.headers.get("content-security-policy").split(/;\s*/);
+      assert.deepEqual(policy.filter(rule=>rule.startsWith("script-src")),["script-src "+hashes.join(" ")]);
+      assert.ok(policy.includes("connect-src 'self'"));
+    }
+  }
+});
+
 test("private flow binds PKCE and rejects mismatched state and cross-origin calls before exchange", async()=>{
   const flow=await start(), calls=[];
   assert.equal((await finish({...flow,state:"different"},github("",calls))).status,403);

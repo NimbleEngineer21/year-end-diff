@@ -1,5 +1,5 @@
 import {exchange, Unavailable} from "./github.mjs";
-import {render, story} from "./page.generated.mjs";
+import {render, story, scriptSources} from "./page.generated.mjs";
 
 const cookie = "__Host-yid-flow";
 const options = "; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=";
@@ -14,12 +14,11 @@ async function hash(text) {
 }
 
 export async function handle(req, env, request = fetch) {
-  const nonce = random();
   const headers = new Headers({
-    "cache-control":"private, no-store, max-age=0", "referrer-policy":"no-referrer",
+    "cache-control":"private, no-store, no-transform, max-age=0", "referrer-policy":"no-referrer",
     "x-content-type-options":"nosniff", "x-frame-options":"DENY", "x-robots-tag":"noindex, nofollow",
     "cross-origin-opener-policy":"same-origin", "cross-origin-resource-policy":"same-origin",
-    "content-security-policy":"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    "content-security-policy":"default-src 'none'; script-src "+scriptSources+"; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
   });
   function send(body,status=200,type="application/json") {
     headers.set("content-type",type+"; charset=utf-8");
@@ -34,7 +33,7 @@ export async function handle(req, env, request = fetch) {
     if (!env.CLIENT_SECRET || !env.CLIENT_ID || !/^[a-z0-9-]+$/.test(env.APP_SLUG || "")) return error("setup",503);
     const path = url.pathname;
     if (req.method === "GET" && ["/","/installed","/callback"].includes(path)) {
-      return send(render(nonce,env.APP_SLUG),200,"text/html");
+      return send(render(env.APP_SLUG),200,"text/html");
     }
     if (req.method === "GET" && path === "/start") {
       const verifier = random();
