@@ -40,18 +40,46 @@ before pasting it into a chatbot and review any PNG before posting it.
 
 Live dates use the operating system's time zone by default, including daylight
 saving changes. Pass an IANA timezone with `--timezone`. The executable includes the timezone database. `--chronotype` adds a private
-local-hour histogram. `--labels` includes visible repository and project
-labels. `--org LOGIN` in full mode queries accessible org membership and PRs,
-computes the viewer's percentile in memory, and retains only that percentile.
-Exports contain no credentials.
+local-hour histogram. `--labels` includes repository, project, owner and
+agent names in the local summary and deck, plus owner names in the terminal.
+Exports contain no credentials. Each tracker or docs adapter connects to
+one configured account, site or workspace per run.
 
-GitHub totals include visible personal repositories and every organization
-accessible to the active GitHub credential. Repository identity includes its
-owner, so two organizations can each have a repository called `tools`.
-`--org LOGIN` applies only to that run's percentile. Each tracker or docs
-adapter connects to one configured account, site, or workspace per run.
+### GitHub owners and agents
 
-GitHub search uses weekly windows and four workers. An open result expires
+The GitHub source includes visible activity attributed to the signed-in
+account across personal and organization repositories. The coverage line
+counts owners with PRs opened, reviews given or commits authored in the
+selected year. An owner can be a person or an organization. The deck groups
+overflow after six owners when there are more than seven. See `stats.owners`
+in the local summary for all rows.
+
+- `--org studio,lab` and `--org studio --org lab` request the same private
+  percentiles. They leave the activity scope unchanged. Each comparison uses
+  visible members who opened PRs in that organization. Membership and peer
+  counts stay in memory. A missing percentile means the viewer was absent
+  from the visible active population. The first requested org is Owner A.
+- `--agents 'helper[bot],worker'` adds separate counts for the exact logins
+  you list, in order starting with Agent A. Use dedicated accounts you
+  operate. Search spans all activity visible to your GitHub credential,
+  including unrelated work if you name a shared app. The CLI cannot verify
+  ownership or identify who prompted an app. Omit this option to skip agent
+  searches. A human review of a bot PR counts either way.
+- Agent PRs and GitHub Issues count items opened during the reporting year.
+  Add `--sources github,github-issues` for authored issues. Your normal
+  Issues scope still includes assignments. Agent commits use
+  [GitHub commit search](https://docs.github.com/en/search-github/searching-on-github/searching-commits)
+  and count unique SHAs on indexed default branches with a matching author.
+  Unlinked commits and work outside that search can be missing.
+- The deck lists up to seven individual agents and seven percentiles.
+  `stats.agents` and `stats.percentiles` retain every entry under its display
+  label. Extra queries use your existing GitHub credential and can hit rate
+  limits. They bypass the raw response cache. Use `--no-cache` to skip the
+  regular viewer cache too.
+
+### GitHub collection and caching
+
+Viewer search uses weekly windows and four workers. An open result expires
 within 12 hours and is refreshed when its window closes. A closed window
 stays fresh until 14 days after close. Historical windows first fetched after
 that interval get a 14-day refresh cycle. The Go collector uses new cache

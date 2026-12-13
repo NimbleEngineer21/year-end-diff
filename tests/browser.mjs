@@ -15,7 +15,7 @@ try {
     page.on("pageerror", error => faults.push(error.message));
     return page;
   };
-  for (const name of ["demo", "catalog", "edge", "charts", "long", "xss"]) {
+  for (const name of ["demo", "catalog", "edge", "charts", "breakdowns", "long", "xss"]) {
     const unexpectedRequests = [];
     const openFixture = async (startAt = 0) => {
       const page = await freshPage();
@@ -98,6 +98,7 @@ try {
         await download.saveAs(path.join(imageFolder, String(index).padStart(2, "0") + ".png"));
       }
       if (name === "charts" && imageFolder) await download.saveAs(path.join(imageFolder, "chart-" + index + ".png"));
+      if (name === "breakdowns" && imageFolder) await download.saveAs(path.join(imageFolder, "breakdown-" + index + ".png"));
       if (index + 1 !== total) await page.keyboard.press("ArrowRight");
     }
     assert.equal(await page.evaluate(() => window.fixtureExecuted), undefined);

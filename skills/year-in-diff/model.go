@@ -236,6 +236,10 @@ func (list *cardList) bars(id, title string, items []pair, unit string) {
 }
 
 func analyze(rows []row, year int, identities map[string]string, opt analysisOptions) summary {
+	return analyzeUnique(dedupe(rows), year, identities, opt)
+}
+
+func analyzeUnique(rows []row, year int, identities map[string]string, opt analysisOptions) summary {
 	if opt.Zone == nil {
 		opt.Zone = time.Local
 	}
@@ -243,7 +247,6 @@ func analyze(rows []row, year int, identities map[string]string, opt analysisOpt
 	prior, _ := yearBounds(year-1, opt.Zone)
 	current := make(map[string][]row)
 	var earlier, merged, completed, archived []row
-	rows = dedupe(rows)
 	for _, r := range rows {
 		viewer := identities[r.Source]
 		if !isSelf(r, viewer) {

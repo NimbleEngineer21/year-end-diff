@@ -8,7 +8,11 @@ one short sentence. Describe a change in activity without assigning a cause.
 | --- | --- |
 | `cover` | The selected local calendar year |
 | `totals` | Available headline activity totals |
-| `percentile` | With opt-in, the viewer's PR percentile among org members who opened a PR |
+| `orgs` | Personal PRs opened, reviews given and commits grouped by repository owner |
+| `percentile` | With `--org`, the viewer’s PR percentile among visible active members in each requested organization |
+| `agents` | With `--agents`, personal and agent PRs opened in the year, shown separately |
+| `agent_activity` | Each listed account’s PRs, indexed default-branch commits and, with GitHub Issues, issues opened |
+| `agent_reviews` | Distinct PRs by listed agents that the viewer reviewed this year, even if opened earlier |
 | `prs` | The viewer's pull requests opened in the year |
 | `merges` | The viewer's pull requests merged in the year |
 | `reviews_given` | Reviews the viewer submitted on other authors’ PRs, including PRs opened by bots |
