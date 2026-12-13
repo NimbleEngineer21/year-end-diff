@@ -116,7 +116,10 @@ in the highlights, or **Replay highlights** to start over.
 
 ## Run locally
 
-1. Download the [latest platform ZIP](https://github.com/NimbleEngineer21/year-end-diff/releases/latest).
+[beta-downloads]: https://github.com/NimbleEngineer21/year-end-diff/releases/tag/v0.2.0-beta.5
+
+1. Download the platform ZIP from [v0.2.0-beta.5][beta-downloads] for the
+   current recap features or from the [latest stable release](https://github.com/NimbleEngineer21/year-end-diff/releases/latest).
    Choose `darwin` for macOS, `linux` or `windows`, then `arm64` for Apple
    Silicon or ARM64, or `amd64` for Intel and AMD x64. The **Source code**
    archives require a Go build.
@@ -167,14 +170,15 @@ a 1080 × 1350 card. **Summary** opens the aggregate recap.
 <details>
 <summary>Verify a download or build from source</summary>
 
-Verify your platform archive with the GitHub CLI. This Apple Silicon example
-uses the original signing identity for releases through `v0.2.0-beta.3`,
-including `v0.1.1`. For builds published after the repository rename,
-use `--repo NimbleEngineer21/year-end-diff` instead.
+Verify your platform archive with the GitHub CLI. For the current beta on
+Apple Silicon, run the following command in your download directory.
 
 ```sh
-gh attestation verify year-in-diff_darwin_arm64.zip --repo NimbleEngineer21/year-in-diff
+gh attestation verify year-in-diff_darwin_arm64.zip --repo NimbleEngineer21/year-end-diff
 ```
+
+For releases through `v0.2.0-beta.3`, including `v0.1.1`, use
+`--repo NimbleEngineer21/year-in-diff` to match the original signing identity.
 
 macOS bundles ship without Apple notarization. For a verified archive you
 trust, see [Apple’s Open Anyway instructions](https://support.apple.com/en-us/102445)
@@ -274,7 +278,7 @@ data handling](apps/private-recap/README.md).
 ## Work accounts behind SSO
 
 Use the [local work account guide](docs/work-account.md) with the
-[beta bundles](https://github.com/NimbleEngineer21/year-end-diff/releases/tag/v0.2.0-beta.3).
+[beta bundles][beta-downloads].
 The public username lookup can only read public profiles. If your employer restricts GitHub Apps, use the local skill with approved access. Keep work files off public sharing services.
 
 ## Make it yours
@@ -307,7 +311,7 @@ drives the choice of cards and their quips.
 
 ### See your work across accounts
 
-Use the [beta CLI](https://github.com/NimbleEngineer21/year-end-diff/releases/tag/v0.2.0-beta.3)
+Use the [beta CLI][beta-downloads]
 or build from source for these options. Each GitHub run shows how many
 repository owners appear in your activity. The **Where you contributed**
 card breaks down your PRs, reviews given and commits by owner. For a private
