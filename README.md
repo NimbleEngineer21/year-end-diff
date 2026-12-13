@@ -9,18 +9,78 @@ Play it in your browser, revisit it in your terminal, or share a portrait PNG.
 [![MIT license](https://img.shields.io/badge/license-MIT-5942d2)](LICENSE)
 [![Go](https://img.shields.io/badge/built%20with-Go-00ADD8)](#run-locally)
 
-[Play a public recap](https://nimbleengineer21.github.io/year-in-diff/) · [Run locally](#run-locally) · [Install the skill](#install-the-skill) · [Use any chat app](#use-any-chat-app)
-
-**On the web**, enter a GitHub username to see public pull request activity.
-No login, ads or AI subscription required. Share a link to your finale so
-friends can replay it or choose **Make yours**. The link includes your handle.
-The site measures anonymous playback and sharing with PostHog, excluding
-usernames, repository names, URLs and session recordings.
-[Browse the web source](https://github.com/NimbleEngineer21/year-in-diff/tree/feat/public-recap).
+[Play a public recap](https://yearenddiff.dev/) · [Run locally](#run-locally) · [Install the skill](#install-the-skill) · [Use any chat app](#use-any-chat-app)
 
 **On your computer**, use the open-source `year-in-diff` tool with or without
 an agent. The demo, ASCII playback and rendering work offline. Local decks
 have no analytics. Live collection uses your chosen providers and permissions.
+
+## Play your public recap
+
+[Open Year-End Diff](https://yearenddiff.dev/).
+Enter a GitHub username and choose **Make my recap**. Step through the cards
+with the arrows or tap the deck. **Share link** opens on the final recap when a
+recipient visits, with **Replay recap** for the whole story and **Make yours**
+to start their own. A bare `mydiff.dev/USERNAME` link asks before looking up
+public data. A dated link opens the recap immediately. Anyone can generate
+these public links, including for another profile. Slack and Discord can show a branded preview of the link.
+
+Under **Start a post**, edit the suggested caption and review the attached
+link. X, Threads, Bluesky and Mastodon receive the caption and link. LinkedIn
+and Facebook receive the link and the app tries to copy your caption for you
+to paste. You review and publish on the destination site. Link previews use
+artwork for the story on your final card when available. Choose **Download PNG** to
+attach your personal card instead. Each `@handle` opens that GitHub profile.
+
+Your activity shapes the opening card, captions and finale. A long gap between
+PRs in the same repo might earn you **The Comeback Kid**. Depending on the
+evidence, you may see a weekday quiz, a streak, a burst of PRs, a quick merge,
+weekend or hourly activity, or the date of a recent PR. Times are UTC. The
+sample covers up to 50 recent public PR openings in the selected year.
+
+**AI in the credits** counts explicit attribution lines in sampled PR
+descriptions and up to 50 recent public commit messages attributed to the
+account, separating merge commits from other commits. A missed or omitted
+credit is possible, as is a false match. The counts say nothing about how
+much code an assistant wrote. Commit search is best effort and the card
+only appears when there's a match. The raw text stays out of the draft,
+analytics and the model prompt.
+
+On supported devices, **Remix with local AI** lets the browser pick and order
+three highlights when there are at least four eligible cards. The browser
+may first offer a large model download. This is optional. The
+[Prompt API](https://developer.chrome.com/docs/ai/prompt-api) receives card IDs
+and numbers only. You can also choose **Remix with Copilot** to review a
+prompt, paste it into GitHub Copilot chat using your own account and bring
+back the JSON reply. Your plan and usage limits apply. Neither flow changes
+measurements. Optional captions appear in this tab and exported PNGs. The shared link
+includes the selected IDs so anyone can replay the mix without a model.
+If a selected card is no longer available, the link opens the full recap.
+
+The hosted site measures anonymous visits, playback and sharing with PostHog.
+It excludes usernames, repo names, URLs and session recordings. The public
+share URL itself includes the GitHub handle. Local builds have analytics off
+by default. See [analytics details](CONTRIBUTING.md#anonymous-posthog-analytics).
+
+Choose **Find a review duet** to look for a teammate you exchanged public PR
+reviews with. The lookup uses a bounded sample of public reviews from the
+recap year. When it finds a two-way exchange, the deck adds a card and
+**Share link** includes the duet.
+
+Build the standalone site from a checkout to run it locally.
+
+```sh
+go -C skills/year-in-diff run . web-demo --output ../../dist/index.html
+```
+
+The browser reads public pull request activity directly from GitHub. The public
+page is ad-free and works without GitHub sign-in, an API key, or a model.
+Public searches use GitHub's anonymous API limits. If GitHub returns partial
+results, the deck labels them and omits unavailable metrics.
+
+You can also open the generated file offline and choose **Start demo** to play
+the synthetic deck. At the end, choose **Show me more** to open cards skipped
+in the highlights, or **Replay highlights** to start over.
 
 ## Run locally
 
@@ -154,6 +214,22 @@ Anything you paste or upload goes to that provider. Review the file first,
 follow your organization's rules and keep credentials and raw responses local.
 You can skip chat entirely and play the default deck.
 
+## Include private pull requests
+
+Choose **Sign in with GitHub** on the public site to open the separate
+[private recap](https://private.yearenddiff.dev/).
+Install the GitHub App on selected repositories, then sign in. The recap
+covers your PRs across all accessible app installations. No private data
+is sent to analytics or AI. Private decks support masked PNG export only.
+Review counts and dates before posting. See [permissions, coverage and
+data handling](apps/private-recap/README.md).
+
+## Work accounts behind SSO
+
+Use the [local work account guide](docs/work-account.md) with the
+[beta bundles](https://github.com/NimbleEngineer21/year-in-diff/releases/tag/v0.2.0-beta.1).
+The public username lookup can only read public profiles. If your employer restricts GitHub Apps, use the local skill with approved access. Keep work files off public sharing services.
+
 ## Make it yours
 
 Use the executable path from [Run locally](#run-locally) in place of
@@ -170,7 +246,8 @@ For Jira Cloud, Linear, GitHub Issues, Confluence Cloud or Notion, see
 [source setup](skills/year-in-diff/references/setup.md).
 
 The deck adapts to the data it finds. Browse the [card catalog](skills/year-in-diff/references/cards.md)
-for examples ranging from a review duet to work on other owners' repositories.
+for examples including how your PRs get reviewed, direct pushes to the default
+branch, and a return to a repo after a long gap.
 GitHub can also show repository creations, dated archives, and previously
 active personal repositories that went quiet. A local HTML deck
 and ASCII file work without an agent. With an agent, the same computed summary

@@ -1,0 +1,52 @@
+<aside class="web-intro">
+  <style>
+    .private #source { color: #baf4dc }
+    .private:not(.ready) .web-intro { grid-column: 1/-1; max-width: 648px; margin: clamp(18px,7vh,76px) auto 20px; }
+    .private .web-intro p { max-inline-size: 49ch; }
+    .private h1 { font-size:clamp(3.5rem,8vw,6.35rem); }
+    .private a { color:var(--ink); text-underline-offset:4px; }
+    .private .cta { display:inline-flex; align-items:center; background:#baf4dc; color:#10241d;
+      font-weight:750; text-decoration:none; padding:15px 23px; border-radius:30px; margin-top:24px; }
+    .private .cta:hover { background:#e3fff2; }
+    .private .web-intro .fine { font-size:.92rem; line-height:1.55; margin-top:16px; color:var(--muted); }
+    .private .web-intro .fine small { font-size:inherit; }
+    .private .web-intro .note { color:#ffe0ad; }
+    .private #gate-status:empty { display:none; }
+    .private.ready .web-intro { margin-top:2vh; }
+    .private #clear { margin-top:20px; }
+    .private .accent { color:#baf4dc; }
+    .private #lock { margin-bottom:18px; width:104px; height:69px; }
+    @media(max-width:759px) {
+      .private.ready .web-intro { margin:0 auto 16px; }
+      .private.ready .web-intro h1 { display:none; }
+      .private.ready .web-intro p { font-size:.85rem; margin-top:6px; }
+      .private.ready #clear { margin-top:10px; }
+    }
+  </style>
+  <button id="start-demo" hidden></button>
+  <div id="private-entry">
+    <svg id="lock" viewBox="0 0 106 70" aria-hidden="true" fill="none" stroke-width="4" stroke-linecap="round">
+      <path d="M10 10v50M10 38c0-26 42 0 42-26M10 38c0 23 34 6 46 14" stroke="#ba9cff"/>
+      <g fill="#211933" stroke="#ba9cff"><circle cx="10" cy="10" r="7"/><circle cx="52" cy="10" r="7"/><circle cx="10" cy="60" r="7"/></g>
+      <g stroke="#baf4dc"><path d="M68 33V22a13 13 0 0 1 26 0v11"/><rect x="60" y="33" width="42" height="33" rx="8"/><path d="M81 46v8"/></g>
+    </svg>
+    <h1 id="gate-heading">Your year behind<br>the scenes.</h1>
+    <p id="gate-copy">Include your private pull requests. Choose the repositories Year-End Diff can read on GitHub, then sign in to build your 2026 recap.</p>
+    <p role="status" class="note" id="gate-status"></p>
+    <div id="gate-actions">
+      <a class="cta" id="install" rel="noreferrer" href="https://github.com/apps/__APP__/installations/new">Choose repositories on GitHub ↗</a>
+      <p class="fine" id="returning">Already installed? <a id="sign-in" href="/start">Sign in with GitHub</a></p>
+      <p class="fine">Using multiple organizations? Install once per account, then sign in once. Choose <strong>Only select repositories</strong> for up to 100 repos total across 10 installations. Access is read-only for pull requests and metadata. Your organization may require SSO or admin approval.</p>
+      <p class="fine">A Cloudflare Worker calculates your cards, then requests token revocation. We save no visitor credentials or activity. No tracking, AI requests or public links. GitHub keeps your app installation until you <a href="https://github.com/settings/installations" rel="noreferrer">remove it</a>.</p>
+    </div>
+    <p class="fine">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-in-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></p>
+    <p class="fine"><a href="https://yearenddiff.dev/" rel="noreferrer">Use a public username instead</a></p>
+  </div>
+  <div id="private-result" hidden>
+    <h1>Your private<br>recap.</h1>
+    <p id="scope"></p>
+    <p class="fine">Only this tab has the deck. PNGs hide names but include counts and timing. Review before sharing.</p>
+    <button id="clear" type="button">Clear recap</button>
+  </div>
+  <p id="warning" class="note" hidden>GitHub didn’t confirm token revocation. You can <a href="https://github.com/settings/apps/authorizations" rel="noreferrer">revoke access on GitHub</a>.</p>
+</aside>

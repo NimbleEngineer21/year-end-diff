@@ -6,8 +6,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -15,10 +17,12 @@ import (
 )
 
 var version = "dev"
+var koFiHandle = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
+var postHogProjectToken = regexp.MustCompile(`^phc_[a-zA-Z0-9_-]+$`)
 
 func main() {
 	if err := run(os.Args[1:], os.Stdin, os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "Year in Diff:", err)
+		fmt.Fprintln(os.Stderr, "Year-End Diff:", err)
 		os.Exit(1)
 	}
 }
@@ -29,7 +33,7 @@ func run(args []string, input io.Reader, output io.Writer) error {
 	}
 	switch args[0] {
 	case "-h", "--help", "help":
-		fmt.Fprintln(output, "Usage: year-in-diff [demo | preflight | live | login PROVIDER | render SUMMARY | play SUMMARY | version]")
+		fmt.Fprintln(output, "Usage: year-in-diff [demo | web-demo | preflight | live | login PROVIDER | render SUMMARY | play SUMMARY | version]")
 	case "version", "--version":
 		fmt.Fprintln(output, version)
 	case "preflight":
@@ -38,6 +42,50 @@ func run(args []string, input io.Reader, output io.Writer) error {
 		return live(args[1:], output)
 	case "login":
 		return login(args[1:], output)
+	case "web-demo":
+		f := flag.NewFlagSet("web-demo", flag.ContinueOnError)
+		year := f.Int("year", 2026, "Year to demonstrate")
+		out := f.String("output", "dist/index.html", "Static page output path")
+		coffee := f.String("ko-fi", "", "Ko-fi username to link below the final public recap card")
+		posthogToken := f.String("posthog-token", "", "Public PostHog project token for anonymous analytics")
+		posthogRegion := f.String("posthog-region", "us", "PostHog Cloud project region (us or eu)")
+		privateURL := f.String("private-url", "", "HTTPS entry point for GitHub App private recaps")
+		if err := f.Parse(args[1:]); err != nil {
+			return err
+		}
+		if f.NArg() != 0 || *year < 2009 || *year > time.Now().Year() {
+			return errors.New("choose a year from 2009 through this year")
+		}
+		if *coffee != "" && !koFiHandle.MatchString(*coffee) {
+			return errors.New("provide a Ko-fi username with --ko-fi")
+		}
+		web := &webDeckOptions{coffee: *coffee}
+		if raw := *privateURL; raw != "" {
+			parsed, err := url.Parse(raw)
+			if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil ||
+				parsed.RawQuery != "" || parsed.Fragment != "" {
+				return errors.New("use an absolute HTTPS URL without credentials, query, or fragment for the linked recap")
+			}
+		}
+		web.privateURL = *privateURL
+		if *posthogToken != "" {
+			if !postHogProjectToken.MatchString(*posthogToken) {
+				return errors.New("provide the public PostHog project token (phc_) with --posthog-token")
+			}
+			if *posthogRegion != "us" && *posthogRegion != "eu" {
+				return errors.New("choose us or eu with --posthog-region")
+			}
+			web.posthog = &postHogConfig{Token: *posthogToken, Region: *posthogRegion}
+		}
+		s := demo(*year)
+		cards, err := choose(s, nil, false)
+		if err != nil {
+			return err
+		}
+		if err = writeDeck(s, *out, cards, additionalCards(s, cards), web); err != nil {
+			return err
+		}
+		fmt.Fprintln(output, "Web demo", absolute(*out))
 	case "demo":
 		f := flag.NewFlagSet("demo", flag.ContinueOnError)
 		year := f.Int("year", time.Now().Year(), "Year to demonstrate")

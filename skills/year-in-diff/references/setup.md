@@ -79,3 +79,23 @@ license and public visibility. The organization card requires prior-year
 organization activity and compares stable organization IDs across two years.
 It covers the fetched PRs, reviews, and authored default-branch commits.
 It does not report membership or activity outside those records.
+
+Review paths count the viewer's PRs opened in the reporting year and review
+records submitted before the end of that year. The direct-push card counts
+only activity GitHub returned for the viewer on the current default branch of
+repositories discovered from their work. Repository permissions, API coverage,
+and the live run's time budget can limit the count.
+
+## Work accounts
+
+For a separate GitHub.com account, use a current GitHub CLI authorized
+through your enterprise SSO. With `--github-user WORK_LOGIN`, both
+`preflight` and `live` verify your identity online using the selected
+GitHub CLI account. The skill never switches accounts or falls back to
+another token in this mode. Access still depends on enterprise policies.
+The default source is GitHub code. You can include GitHub Issues with
+`--sources github,github-issues`. Raw caching is disabled and the summary,
+HTML and text default to a separate folder under
+`~/.year-wrapped/accounts/`. Keep these files on your approved machine.
+This flag accepts your work login, including an enterprise suffix.
+`--org` selects a percentile comparison and cannot select a login.

@@ -13,3 +13,5 @@ year-in-diff-*-summary.json
 /year-in-diff
 /year-in-diff.exe
 /dist/
+
+.wrangler/

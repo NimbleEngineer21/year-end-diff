@@ -138,15 +138,7 @@ try {
   assert.ok(!(await sharing.isVisible()), "Sharing destinations belong on the share card");
   await page.getByRole("button", { name: "Share card", exact: true }).click();
   await sharing.waitFor({ state: "visible" });
-  for (const [label, href] of Object.entries({
-    LinkedIn: "https://www.linkedin.com/feed/",
-    Facebook: "https://www.facebook.com/",
-    Instagram: "https://www.instagram.com/"
-  })) {
-    const link = sharing.getByRole("link", { name: label, exact: true });
-    assert.equal(await link.getAttribute("href"), href);
-    assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
-  }
+  assert.equal(await sharing.locator("a").count(), 0, "Local files must not link to generic social feeds");
   await sharing.getByRole("button", { name: "Share image" }).click();
   await page.waitForFunction(() => Boolean(window.shareTestResult));
   const shared = await page.evaluate(() => window.shareTestResult);
@@ -162,12 +154,277 @@ try {
   assert.ok(!(await touchPage.getByText("Use ← and → to move.", { exact: true }).isVisible()));
   await touchPage.close();
 
+  const site = await freshPage();
+  const requests = [];
+  site.on("request", request => {
+    if (/^https?:/.test(request.url())) requests.push(request.url());
+  });
+  await site.goto(pathToFileURL(path.join(folder, "site.html")).href);
+  assert.equal(await site.title(), "Year-End Diff");
+  assert.ok(await site.getByRole("heading", { name: "A year of changes." }).isVisible());
+  const siteStage = site.locator("#stage");
+  assert.equal(await siteStage.locator("a").count(), 0);
+  await site.getByRole("button", { name: "Start demo" }).click();
+  assert.equal(await site.locator("#deck-player:focus").count(), 1);
+  await site.keyboard.press("ArrowRight");
+  assert.ok(await siteStage.getByRole("img", { name: "A second set of eyes" }).isVisible());
+  await site.keyboard.press("ArrowRight");
+  assert.ok(await siteStage.getByRole("img", { name: "Back in the rotation" }).isVisible());
+  await site.keyboard.press("ArrowRight");
+  assert.ok(await siteStage.getByRole("img", { name: "Straight to the default branch" }).isVisible());
+
+  const highlights = Number(await site.locator("#counter").getAttribute("data-total"));
+  const siteShare = site.getByRole("button", { name: "Share card", exact: true });
+  const more = site.getByRole("button", { name: "Show me more" });
+  assert.ok(!(await more.isVisible()));
+  await siteShare.click();
+  await more.click();
+  const extended = Number(await site.locator("#counter").getAttribute("data-total"));
+  assert.ok(extended > highlights);
+  assert.equal(await site.locator("#progress span").count(), extended);
+  assert.equal(await site.locator("#counter").textContent(), `${highlights} / ${extended}`);
+  assert.ok(!(await more.isVisible()));
+  await siteShare.click();
+  assert.equal(await site.locator("#counter").textContent(), `${extended} / ${extended}`);
+  const siteDownload = site.waitForEvent("download");
+  await site.getByRole("button", { name: "Download PNG" }).click();
+  assert.equal(await (await siteDownload).failure(), null);
+  await site.getByRole("button", { name: "Replay highlights" }).click();
+  assert.equal(await site.locator("#counter").textContent(), `1 / ${highlights}`);
+  assert.equal(await site.locator("#progress span").count(), highlights);
+  await site.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await site.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(requests, []);
+  await site.close();
+
+  const publicSite = "https://year-end-diff.test/project/";
+  const publicCalls = [];
+  const analyticsURL = "https://eu.i.posthog.com/i/v0/e/";
+  const analytics = new Map();
+  async function openPublicSite(url, {track = false, gpc = false} = {}) {
+    const page = await freshPage();
+    const events = [];
+    analytics.set(page, events);
+    const corsHeaders = {"Access-Control-Allow-Origin": new URL(publicSite).origin,
+      "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type"};
+    await page.route(analyticsURL, async route => {
+      const request = route.request();
+      if (request.method() === "OPTIONS") return route.fulfill({status: 204, headers: corsHeaders});
+      events.push({headers: await request.allHeaders(), payload: request.postDataJSON()});
+      await route.fulfill({status: 200, headers: corsHeaders, json: {status: "Ok"}});
+    });
+    if (gpc) await page.addInitScript(() => Object.defineProperty(navigator, "globalPrivacyControl", {value: true}));
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: {writeText: async value => { window.copiedRecap = value; }}
+      });
+    });
+    const fixture = track ? "site-analytics.html" : "site.html";
+    await page.route(`${publicSite}**`, route => route.fulfill({path: path.join(folder, fixture), contentType: "text/html"}));
+    await page.route("https://api.github.com/**", async route => {
+      const request = route.request();
+      assert.equal(request.headers().authorization, undefined);
+      const url = new URL(request.url());
+      publicCalls.push(url);
+      if (url.pathname === "/users/missing-user") return route.fulfill({status: 404, json: {}});
+      if (url.pathname === "/users/limited") return route.fulfill({status: 429, json: {}});
+      if (url.pathname === "/users/NimbleEngineer21" || url.pathname === "/users/nimbleengineer21") {
+        return route.fulfill({json: {login: "NimbleEngineer21", type: "User"}});
+      }
+      if (url.pathname === "/users/octocat") return route.fulfill({json: {login: "octocat", type: "User"}});
+      if (url.pathname === "/search/commits") return route.fulfill({status: 429, json: {}});
+      if (url.pathname === "/search/issues") {
+        const query = url.searchParams.get("q");
+        if (query.includes("is:merged ")) {
+          assert.match(query, /^is:pr is:merged author:(NimbleEngineer21|octocat) merged:2026-01-01\.\.2026-12-31$/);
+          const count = query.includes("author:octocat ") ? 17 : 1;
+          return route.fulfill({json: {total_count: count, incomplete_results: false, items: [{}]}});
+        }
+        if (query.includes("author:octocat ")) return route.fulfill({status: 429, json: {}});
+        assert.equal(query, "is:pr author:NimbleEngineer21 created:2026-01-01..2026-12-31");
+        assert.equal(url.searchParams.get("sort"), "created");
+        assert.equal(url.searchParams.get("order"), "desc");
+        return route.fulfill({json: {total_count: 9, incomplete_results: false, items: [
+          {repository_url: "https://api.github.com/repos/NimbleEngineer21/year-in-diff", created_at: "2026-12-10T22:00:00Z"},
+          {repository_url: "https://api.github.com/repos/octocat/Hello-World", created_at: "2026-10-01T12:00:00Z"},
+          {repository_url: "https://api.github.com/repos/NimbleEngineer21/year-in-diff", created_at: "2026-08-01T12:00:00Z"}
+        ]}});
+      }
+      throw new Error(`Unexpected request ${url}`);
+    });
+    await page.goto(url);
+    return page;
+  }
+
+  const creator = await openPublicSite(publicSite, {track: true});
+  assert.equal(await creator.getByRole("link", {name: "Sign in with GitHub"}).getAttribute("href"),
+    "https://private.example.test/");
+  const previewURL = await creator.locator('meta[property="og:image"]').getAttribute("content");
+  assert.equal(previewURL, "https://yearenddiff.dev/social-preview.png");
+  assert.equal(await creator.locator('meta[name="twitter:card"]').getAttribute("content"), "summary_large_image");
+  const previewPNG = await readFile(path.join(folder, "social-preview.png"));
+  assert.equal(previewPNG.subarray(1, 4).toString(), "PNG");
+  assert.equal(previewPNG.readUInt32BE(16), 1200);
+  assert.equal(previewPNG.readUInt32BE(20), 630);
+  const creatorName = creator.getByRole("textbox", {name: "GitHub username"});
+  const submit = creator.getByRole("button", {name: "Make my recap"});
+  const coffee = creator.getByRole("link", {name: "Buy me a coffee"});
+  assert.equal(await coffee.isVisible(), false);
+  assert.equal(publicCalls.length, 0, "The landing page should wait for a username");
+  await creatorName.fill("someone/else");
+  await submit.click();
+  assert.equal(await creatorName.getAttribute("aria-invalid"), "true");
+  assert.equal(publicCalls.length, 0);
+  await creatorName.fill("employee_acme");
+  await submit.click();
+  await creator.getByText(/Work account.*local skill/).waitFor();
+  assert.equal(publicCalls.length, 0, "Managed login should stay out of public search");
+  await creatorName.fill("missing-user");
+  await submit.click();
+  await creator.getByText("GitHub couldn’t find that profile.", {exact: false}).waitFor();
+  await creatorName.fill("limited");
+  await submit.click();
+  await creator.getByText("GitHub is limiting public requests.", {exact: false}).waitFor();
+  await creatorName.fill("@NimbleEngineer21");
+  await submit.click();
+  const publicStage = creator.locator("#stage");
+  const hero = publicStage.getByRole("img", {name: "Back in the rotation"});
+  await hero.waitFor();
+  assert.ok(await hero.getByText("@NimbleEngineer21", {exact: true}).isVisible());
+  assert.equal(await creator.locator("#public-details a").getAttribute("href"), "https://github.com/NimbleEngineer21");
+  assert.ok(await hero.getByText("131", {exact: true}).isVisible());
+  assert.equal(await creator.locator("#counter").textContent(), "1 / 6");
+  const profile = publicStage.getByRole("link", {name: /Open @NimbleEngineer21 on GitHub/});
+  assert.equal(await profile.getAttribute("href"), "https://github.com/NimbleEngineer21");
+  assert.equal(await profile.getAttribute("target"), "_blank");
+  assert.equal(await profile.getAttribute("rel"), "noopener noreferrer");
+  await profile.hover();
+  assert.equal(await profile.locator("text").evaluate(el => getComputedStyle(el).textDecorationLine), "underline");
+  // Suppress the external navigation while testing the deck's normal click handler.
+  await profile.evaluate(el => el.addEventListener("click", event => event.preventDefault(), {once: true}));
+  await profile.click();
+  assert.equal(await creator.locator("#counter").textContent(), "1 / 6");
+  assert.equal(await coffee.isVisible(), false);
+  for (const title of ["You hit “Create”", "Your PR map", "The rhythm of your year", "Across the finish line"]) {
+    await creator.getByRole("button", {name: "Next card"}).click();
+    await publicStage.getByRole("img", {name: title}).waitFor();
+  }
+  assert.ok(await publicStage.getByText("1", {exact: true}).isVisible());
+  await creator.keyboard.press("ArrowLeft");
+  await publicStage.getByRole("img", {name: "The rhythm of your year"}).waitFor();
+  assert.match(await publicStage.locator("svg").getAttribute("aria-label"), /3 sampled public PRs/);
+  await creator.getByRole("button", {name: "Share card", exact: true}).click();
+  await publicStage.getByRole("img", {name: "The Comeback Kid"}).waitFor();
+  assert.ok(await publicStage.getByText("Public PRs merged", {exact: true}).isVisible());
+  assert.equal(await creator.locator("#counter").textContent(), "6 / 6");
+  assert.equal(await profile.getAttribute("href"), "https://github.com/NimbleEngineer21");
+  assert.ok(await coffee.isVisible());
+  assert.equal(await coffee.getAttribute("href"), "https://ko-fi.com/fixture-support");
+  const creatorShareEvent = creator.waitForResponse(response => response.url() === analyticsURL &&
+    response.request().postDataJSON()?.event === "share link clicked");
+  await creator.getByRole("button", {name: "Share link"}).click();
+  const sharedLink = `${publicSite}?u=nimbleengineer21&y=2026`;
+  await creator.waitForFunction(link => window.copiedRecap === link, sharedLink);
+  assert.equal(creator.url(), sharedLink);
+  const publicPng = creator.waitForEvent("download");
+  await creator.getByRole("button", {name: "Download PNG"}).click();
+  const recapPng = await publicPng;
+  assert.equal(recapPng.suggestedFilename(), "year-end-diff-nimbleengineer21-2026.png");
+  assert.equal(await recapPng.failure(), null);
+  await creatorShareEvent;
+  await creator.close();
+
+  const recipient = await openPublicSite(sharedLink, {track: true});
+  await recipient.locator("#stage").getByRole("img", {name: "The Comeback Kid"}).waitFor();
+  assert.equal(await recipient.locator("#public-result-copy a").getAttribute("href"), "https://github.com/NimbleEngineer21");
+  await recipient.setViewportSize({width: 390, height: 844});
+  await recipient.locator("#social-links").waitFor();
+  assert.equal(await recipient.locator("#social-links a:visible").count(), 6);
+  assert.equal(await recipient.evaluate(() => document.documentElement.scrollWidth), 390);
+  await recipient.getByRole("button", {name: "Replay recap"}).click();
+  assert.equal(await recipient.locator("#counter").textContent(), "1 / 6");
+  assert.equal(await recipient.getByRole("link", {name: "Buy me a coffee"}).isVisible(), false);
+  await recipient.locator("#stage").getByRole("img", {name: "Back in the rotation"}).waitFor();
+  await recipient.getByRole("button", {name: "Make yours"}).click();
+  const recipientName = recipient.getByRole("textbox", {name: "GitHub username"});
+  assert.equal(await recipientName.inputValue(), "");
+  assert.equal(await recipientName.evaluate(node => node === document.activeElement), true);
+  assert.equal(recipient.url(), publicSite);
+  await recipientName.fill("octocat");
+  await recipient.getByRole("button", {name: "Make my recap"}).click();
+  await recipient.getByText("GitHub returned partial public results.", {exact: false}).waitFor();
+  assert.equal(await recipient.locator("#counter").textContent(), "1 / 2");
+  const recipientSummaryEvent = recipient.waitForResponse(response => response.url() === analyticsURL &&
+    response.request().postDataJSON()?.properties.card === "public" && response.request().postDataJSON()?.properties.entry === "created");
+  await recipient.getByRole("button", {name: "Share card", exact: true}).click();
+  assert.equal(await recipient.locator("#stage").getByText("Public PRs opened", {exact: true}).count(), 0);
+  assert.ok(await recipient.locator("#stage").getByText("Public PRs merged", {exact: true}).isVisible());
+  await recipientSummaryEvent;
+  await recipient.close();
+
+  function assertAnalytics(page, expected) {
+    const events = analytics.get(page).sort((a, b) => a.payload.timestamp.localeCompare(b.payload.timestamp));
+    const visitID = events[0]?.payload.distinct_id;
+    assert.match(visitID, /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/);
+    assert.deepEqual(events.map(({headers, payload}) => {
+      assert.equal(headers.referer, undefined);
+      assert.equal(headers.cookie, undefined);
+      const {event, properties, timestamp} = payload;
+      const {$process_person_profile, $geoip_disable, ...fields} = properties;
+      assert.deepEqual(payload, {api_key: "phc_fixture", event, distinct_id: visitID, timestamp,
+        properties: {$process_person_profile: false, $geoip_disable: true, ...fields}});
+      return [event, fields];
+    }), expected);
+    return visitID;
+  }
+  const standard = {entry: "created", curation: "standard"};
+  const sharedFields = {entry: "shared", curation: "standard"};
+  const creatorVisit = assertAnalytics(creator, [
+    ["recap landing viewed", {}],
+    ...["not_found", "rate_limit"].flatMap(reason => [
+      ["recap requested", {entry: "created"}], ["recap failed", {entry: "created", reason}]
+    ]),
+    ["recap requested", {entry: "created"}],
+    ["recap ready", {...standard, partial: false}],
+    ...["comeback", "opened", "repos", "months", "merged"].map((card, i) =>
+      ["recap card viewed", {...standard, card, position: i + 1, total_cards: 6, cards_seen: i + 1}]),
+    ["recap card revisited", {...standard, card: "months", position: 4, total_cards: 6, cards_seen: 5}],
+    ["recap card viewed", {...standard, card: "public", position: 6, total_cards: 6, cards_seen: 6}],
+    ["share link clicked", standard],
+    ["share link result", {...standard, outcome: "copied"}],
+    ["png download clicked", {...standard, card: "public"}]
+  ]);
+  const recipientVisit = assertAnalytics(recipient, [
+    ["recap requested", {entry: "shared"}],
+    ["recap ready", {...sharedFields, partial: false}],
+    ["recap card viewed", {...sharedFields, card: "public", position: 6, total_cards: 6, cards_seen: 1}],
+    ["recap replay clicked", sharedFields],
+    ["recap card viewed", {...sharedFields, card: "comeback", position: 1, total_cards: 6, cards_seen: 2}],
+    ["make yours clicked", sharedFields],
+    ["recap landing viewed", {}],
+    ["recap requested", {entry: "created"}],
+    ["recap ready", {...standard, partial: true}],
+    ["recap card viewed", {...standard, card: "merged", position: 1, total_cards: 2, cards_seen: 1}],
+    ["recap card viewed", {...standard, card: "public", position: 2, total_cards: 2, cards_seen: 2}]
+  ]);
+  assert.notEqual(creatorVisit, recipientVisit);
+  const privateVisit = await openPublicSite(sharedLink, {track: true, gpc: true});
+  await privateVisit.locator("#stage").getByRole("img", {name: "The Comeback Kid"}).waitFor();
+  await privateVisit.getByRole("button", {name: "Make yours"}).click();
+  assert.deepEqual(analytics.get(privateVisit), []);
+  await privateVisit.close();
+
   const staticPage = await browser.newPage({ javaScriptEnabled: false });
   await staticPage.goto(pathToFileURL(path.join(folder, "demo.html")).href);
   assert.equal(await staticPage.getByRole("heading", { name: "2026 in Diff", exact: true }).first().isVisible(), true);
+  await staticPage.goto(pathToFileURL(path.join(folder, "site.html")).href + "?u=octocat&y=2026");
+  assert.ok(await staticPage.getByText(/needs JavaScript/).isVisible());
+  assert.equal(await staticPage.getByRole("link", {name: "Open Year-End Diff"}).getAttribute("href"),
+    "https://yearenddiff.dev/");
+  assert.equal(await staticPage.locator(".static-deck pre").count(), 0);
   await staticPage.close();
   assert.deepEqual(faults, []);
-  console.log("Demo, zero series, long labels, XSS, PNGs, quiz autoplay, and sharing passed.");
+  console.log("Demo, zero series, long labels, XSS, PNGs, quiz autoplay, web replay, and public card sharing passed.");
 } finally {
   await browser.close();
 }

@@ -18,13 +18,50 @@ import (
 //go:embed assets/deck.html
 var deckTemplate string
 
+//go:embed assets/public-recap.js
+var publicRecapScript string
+
+//go:embed assets/public-variety.js
+var publicVarietyScript string
+
+//go:embed assets/public-story.js
+var publicStoryScript string
+
+//go:embed assets/public-preview.js
+var publicPreviewScript string
+
+//go:embed assets/public-remix.js
+var publicRemixScript string
+
+//go:embed assets/social-links.html
+var socialLinks string
+
+//go:embed assets/social-preview.png
+var socialPreviewPNG []byte
+
+const socialPreviewFilename = "social-preview.png"
+
+// A static page receives no query parameters at build time. Leaving og:url
+// unset lets a chat crawler keep the username and year in the shared URL.
+const socialPreviewTags = `<meta property="og:type" content="website">
+<meta property="og:site_name" content="Year-End Diff">
+<meta property="og:title" content="Year-End Diff">
+<meta property="og:description" content="Open this public GitHub recap or make one for your own year in code.">
+<meta property="og:image" content="https://yearenddiff.dev/` + socialPreviewFilename + `">
+<meta property="og:image:alt" content="Year-End Diff and a sample recap card">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">`
+
 var motifs = []int{0, 10, 7, 20, 3, 13, 26, 8, 14, 5, 18, 2, 11, 21, 4, 29, 16, 24, 1, 17, 9, 15, 22, 12, 27, 6, 30, 25, 19, 23, 28, 31, 32, 33, 34, 35, 36, 37, 38, 39}
 var themes = []int{0, 2, 1, 4, 5, 3}
-var defaultOrder = []string{"totals", "top_repos", "repo_lifecycle", "outside_repos", "new_org_work", "percentile", "chronotype", "quiz", "haiku", "taste_shift", "review_duet", "tickets_done", "commits", "commit_mix", "docs", "monthly", "archetype", "reviews_given", "code_twin", "peak_month"}
+var defaultOrder = []string{"totals", "workflow", "repo_comeback", "ai_credits", "commit_burst", "direct_pushes", "top_repos", "repo_lifecycle", "outside_repos", "new_org_work", "percentile", "chronotype", "quiz", "haiku", "taste_shift", "review_duet", "tickets_done", "commits", "commit_mix", "docs", "monthly", "archetype", "reviews_given", "code_twin", "peak_month"}
 var safeID = regexp.MustCompile(`^[a-z0-9_-]{1,40}$`)
 var demoQuips = map[string]string{
 	"cover": "For the changes that made it out of the draft.", "totals": "Small changes add up fast.",
 	"top_repos": "Some tabs never really closed.", "review_duet": "A good back-and-forth beats a solo.",
+	"repo_comeback": "Some tabs are worth reopening.", "direct_pushes": "Sometimes the shortest route wins.",
 	"commit_mix": "The year had a little of everything.", "docs": "Future you says thanks.",
 	"haiku": "One last change before you close the laptop.",
 }
@@ -216,7 +253,7 @@ func choose(s summary, selected *selection, all bool) ([]card, error) {
 			c.Quip = q
 		}
 		if extra, ok := extras[id]; ok && id != "share" {
-			if extra.Quip != nil {
+			if extra.Quip != nil && id != "commit_burst" && id != "ai_credits" {
 				c.Quip = *extra.Quip
 			}
 			if id == "haiku" && len(extra.Lines) == 3 && !slices.ContainsFunc(extra.Lines, func(v string) bool { return strings.TrimSpace(v) == "" }) {
@@ -256,20 +293,110 @@ func renderDeck(s summary, out string, selected *selection, all bool) ([]card, e
 	if err != nil {
 		return nil, err
 	}
-	data, err := json.Marshal(struct {
-		Year  int    `json:"year"`
-		Mode  string `json:"mode"`
-		Cards []card `json:"cards"`
-	}{s.Year, s.Mode, cards})
+	var more []card
+	if selected == nil && !all {
+		more = additionalCards(s, cards)
+	}
+	return cards, writeDeck(s, out, cards, more, nil)
+}
+
+func additionalCards(s summary, highlights []card) []card {
+	used := make(map[string]bool, len(highlights))
+	for _, c := range highlights {
+		used[c.ID] = true
+	}
+	var more []card
+	for _, c := range s.Cards {
+		if used[c.ID] || c.Private || c.ID == "cover" || c.ID == "share" {
+			continue
+		}
+		index := len(highlights) + len(more)
+		if index >= len(motifs) {
+			break
+		}
+		if q, ok := demoQuips[c.ID]; s.Mode == "demo" && ok {
+			c.Quip = q
+		}
+		cleaned, err := cleanCard(c, index)
+		if err == nil {
+			more = append(more, cleaned)
+		}
+	}
+	return more
+}
+
+type postHogConfig struct {
+	Token  string `json:"token"`
+	Region string `json:"region"`
+}
+
+type webDeckOptions struct {
+	coffee     string
+	posthog    *postHogConfig
+	privateURL string
+}
+
+func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) error {
+	pageData := struct {
+		Year    int            `json:"year"`
+		Mode    string         `json:"mode"`
+		Cards   []card         `json:"cards"`
+		More    []card         `json:"more,omitempty"`
+		PostHog *postHogConfig `json:"posthog,omitempty"`
+	}{Year: s.Year, Mode: s.Mode, Cards: cards, More: more}
+	if web != nil {
+		pageData.PostHog = web.posthog
+	}
+	data, err := json.Marshal(pageData)
 	if err != nil {
-		return nil, err
+		return err
+	}
+	pageClass := "shell"
+	publicScript := ""
+	previewTags := ""
+	shareLinks := ""
+	coffeeSupport := ""
+	privateLink := ""
+	usernameLabel := "GitHub username"
+	activityLabel := "public GitHub activity"
+	var fallback string
+	if web != nil {
+		if strings.EqualFold(filepath.Base(out), socialPreviewFilename) {
+			return errors.New("web demo output path must differ from its social preview image")
+		}
+		if err := writePrivate(filepath.Join(filepath.Dir(out), socialPreviewFilename), socialPreviewPNG); err != nil {
+			return fmt.Errorf("write social preview: %w", err)
+		}
+		pageClass += " web-demo"
+		// A preview without scripts cannot resolve the username in a shared URL.
+		// Never present the demo's synthetic counts as that person's recap.
+		fallback = `<article class="static-deck"><h2>Open your recap in a browser</h2>` +
+			`<p>Year-End Diff needs JavaScript to load public GitHub activity. Open the link in your browser with JavaScript enabled.</p>` +
+			`<p>Viewing a file preview? <a href="https://yearenddiff.dev/" rel="noreferrer">Open Year-End Diff</a> and enter your GitHub username.</p></article>`
+		publicScript = strings.Join([]string{"<script>", publicVarietyScript, publicStoryScript, publicPreviewScript,
+			publicRemixScript, "const creditLine = new RegExp(" + strconv.Quote(creditPattern) + ", 'i');", publicRecapScript, "</script>"}, "\n")
+		previewTags = socialPreviewTags
+		shareLinks = socialLinks
+		if web.privateURL != "" {
+			usernameLabel = "Or use a public GitHub username"
+			activityLabel = "GitHub activity"
+			privateLink = `<div class="private-option"><a href="` + html.EscapeString(web.privateURL) +
+				`" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Sign in with GitHub</a><p>Include private PRs from repositories you select. Read-only access. No tracking in private recaps.</p></div>`
+		}
+		if web.coffee != "" {
+			coffeeSupport = `<p id="coffee-support" hidden>Enjoyed your recap? <a href="https://ko-fi.com/` +
+				html.EscapeString(web.coffee) + `" rel="noreferrer">Buy me a coffee</a>.</p>`
+		}
+	} else {
+		fallback = staticDeck(s, cards)
 	}
 	// Replacer performs one pass so markers inside descriptions are left as data.
-	body := strings.NewReplacer("@@DATA@@", string(data), "@@FALLBACK@@", staticDeck(s, cards)).Replace(deckTemplate)
-	if err = writePrivate(out, []byte(body)); err != nil {
-		return nil, err
-	}
-	return cards, nil
+	body := strings.NewReplacer("@@DATA@@", string(data), "@@FALLBACK@@", fallback,
+		"@@SHELL@@", pageClass, "@@PUBLIC_RECAP@@", publicScript,
+		"@@SOCIAL_LINKS@@", shareLinks, "@@SOCIAL_PREVIEW@@", previewTags,
+		"@@USERNAME_LABEL@@", usernameLabel, "@@ACTIVITY_LABEL@@", activityLabel,
+		"@@COFFEE_SUPPORT@@", coffeeSupport, "@@PRIVATE_LINK@@", privateLink).Replace(deckTemplate)
+	return writePrivate(out, []byte(body))
 }
 
 func asciiCard(c card, reveal bool) string {

@@ -44,3 +44,6 @@ jobs:
       - if: runner.os != 'Linux'
         run: npx playwright install chromium
       - run: node tests/browser.mjs output/decks
+      - run: node apps/private-recap/build.mjs
+      - run: node --test tests/*.test.mjs
+      - run: node tests/review-duet.mjs output/decks/site.html

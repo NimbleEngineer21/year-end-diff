@@ -34,6 +34,9 @@ Run the executable from the user's working directory so they can find the output
 2. For a personal recap, run `year-in-diff preflight`, then
    `year-in-diff live --year YEAR --summary-only`. To select sources, pass
    `--sources github,jira` (or the relevant names) to both commands.
+   For a separate GitHub.com work account, use the local CLI only. Pass
+   `--github-user WORK_LOGIN` to both commands. Follow the [SSO instructions](references/setup.md#work-accounts).
+   Do not paste private work data into chat or public sharing services.
    Add `--no-cache` to `live` to skip raw response storage.
    Use [references/setup.md](references/setup.md) for provider configuration.
 3. For curation, read only the resulting summary JSON. The executable determines
@@ -43,6 +46,8 @@ Run the executable from the user's working directory so they can find the output
 4. Consult [references/cards.md](references/cards.md). Choose 12–18 available
    IDs when the summary has enough material, or fewer for sparse results.
    Put the cover first and share card last. Write brief quips based on the data.
+   Preserve the qualifications on AI credits and commit bursts. Never infer
+   AI use from velocity or a percentage of generated code from credit counts.
 5. Write a selection JSON file using available card IDs.
 
    ```json

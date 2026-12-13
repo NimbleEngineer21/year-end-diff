@@ -28,6 +28,13 @@ func TestBrowserFixtures(t *testing.T) {
 	}
 	build("demo", s, false)
 	build("catalog", s, true)
+	if err := run([]string{"web-demo", "--output", filepath.Join(dir, "site.html"), "--ko-fi", "fixture-support"}, strings.NewReader(""), os.Stdout); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"web-demo", "--output", filepath.Join(dir, "site-analytics.html"), "--ko-fi", "fixture-support",
+		"--posthog-token", "phc_fixture", "--posthog-region", "eu", "--private-url", "https://private.example.test/"}, strings.NewReader(""), os.Stdout); err != nil {
+		t.Fatal(err)
+	}
 	base := s
 	base.Cards = []card{{ID: "zeros", Title: "Nothing on the axis", Layout: "hist", Bins: make([]float64, 24)},
 		{ID: "empty", Title: "Empty series", Layout: "hist"},
@@ -52,6 +59,28 @@ func TestBrowserFixtures(t *testing.T) {
 	}
 	if strings.Contains(string(html), mark) || !strings.Contains(string(html), "static-deck") {
 		t.Fatal("unsafe or missing static fallback")
+	}
+}
+
+func TestEncoreExcludesSelectedAndPrivateCards(t *testing.T) {
+	s := summary{Cards: []card{
+		{ID: "cover", Layout: "cover"},
+		{ID: "used", Layout: "metric"},
+		{ID: "extra", Layout: "metric"},
+		{ID: "private", Layout: "metric", Private: true},
+		{ID: "share", Layout: "share"},
+	}}
+	got := additionalCards(s, s.Cards[:2])
+	if len(got) != 1 || got[0].ID != "extra" {
+		t.Fatalf("encore cards = %+v", got)
+	}
+	path := filepath.Join(t.TempDir(), "selected.html")
+	if _, err := renderDeck(s, path, &selection{Cards: []choice{{ID: "used"}}}, false); err != nil {
+		t.Fatal(err)
+	}
+	body, err := os.ReadFile(path)
+	if err != nil || strings.Contains(string(body), `"id":"extra"`) || strings.Contains(string(body), `"id":"private"`) {
+		t.Fatal("a selection included data from unselected cards", err)
 	}
 }
 
@@ -97,5 +126,25 @@ func TestLegacyRenderingInputs(t *testing.T) {
 	got, err := choose(many, nil, false)
 	if err != nil || len(got) != 18 || got[17].ID != "19" {
 		t.Fatalf("legacy coverless deck selection: %v, %v", got, err)
+	}
+}
+
+func TestPrivateEntry(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "page.html")
+	runWith := func(url string) error {
+		return run([]string{"web-demo", "--output", out, "--private-url", url}, strings.NewReader(""), os.Stdout)
+	}
+	for _, bad := range []string{"http://private.test/", "https://secret@private.test", "https://private.test/?token=test", "javascript:alert()"} {
+		if err := runWith(bad); err == nil {
+			t.Fatal("unexpected private destination")
+		}
+	}
+	if err := runWith("https://private.test/"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(out)
+	if err != nil || !strings.Contains(string(data), `href="https://private.test/" rel="noreferrer"`) ||
+		!strings.Contains(string(data), "Or use a public GitHub username") || strings.Contains(string(data), "@@PRIVATE_LINK@@") {
+		t.Fatal("missing private recap choice")
 	}
 }
