@@ -271,6 +271,10 @@ What’s your ${rec.year} GitHub story?`;
     if (response.status === 404 && path.startsWith("/users/")) {
       throw new LookupError("not_found", "GitHub couldn’t find that profile. Check the spelling or try another username.");
     }
+    if (response.status === 403 && response.headers.get("x-ratelimit-remaining") !== "0" &&
+        !response.headers.has("retry-after")) {
+      throw new LookupError("denied", "GitHub denied this public request. Try again later.");
+    }
     if (response.status === 403 || response.status === 429) {
       throw new LookupError("rate_limit", "GitHub is limiting public requests. Wait a little and try again.");
     }
@@ -460,9 +464,30 @@ What’s your ${rec.year} GitHub story?`;
     const params = new URLSearchParams({q: `author:${login} author-date:${period}`,
       sort: "author-date", order: "desc", per_page: String(searchPageSize)});
     const timeout = AbortSignal.timeout(3000);
-    const data = await github("/search/commits?" + params, AbortSignal.any([signal, timeout]));
-    if (!Array.isArray(data?.items)) throw new Error("Missing commits");
-    return data;
+    try {
+      const data = await github("/search/commits?" + params, AbortSignal.any([signal, timeout]));
+      if (!Array.isArray(data?.items)) throw new LookupError("invalid_response", "Missing commits");
+      return data;
+    } catch (error) {
+      if (timeout.aborted) throw new LookupError("timeout", "Commit search timed out.");
+      throw error;
+    }
+  }
+
+  // A failed CORS check and an offline connection both reject fetch with
+  // TypeError. A browser cannot tell us the HTTP status in that case.
+  function commitWarning(result, signal) {
+    if (result.status === "fulfilled") {
+      return result.value.incomplete_results ? "GitHub returned partial commit results." : "";
+    }
+    switch (failureReason(result.reason, signal)) {
+      case "rate_limit": return "GitHub limited commit searches.";
+      case "denied": return "GitHub denied the commit search.";
+      case "timeout": return "Commit search timed out.";
+      case "network": return "The browser couldn’t read commit results.";
+      case "invalid_response": return "Invalid commit search response.";
+      default: return "Commit search unavailable.";
+    }
   }
 
   function makeStory({profile, year, opened, pullCount, mergedCount, partial, commits}) {
@@ -548,15 +573,16 @@ What’s your ${rec.year} GitHub story?`;
       Boolean(opened.value?.incomplete_results || merged.value?.incomplete_results);
     const duetItems = [opened.value, merged.value].flatMap(value => Array.isArray(value?.items) ? value.items : []);
     const openingsPartial = pullCount === null || Boolean(opened.value?.samplePartial || opened.value?.incomplete_results);
-    const commitsPartial = commits.status === "rejected" || Boolean(commits.value?.incomplete_results);
+    const commitNotice = commitWarning(commits, signal);
     const cards = makeStory({profile, year, opened: opened.value, pullCount, mergedCount, partial, commits: commits.value?.items ?? []});
     const credits = cards.find(card => card.id === "ai-credits");
-    if (credits && (openingsPartial || commitsPartial)) {
-      const source = openingsPartial && commitsPartial ? "PR and commit" : openingsPartial ? "PR" : "Commit";
-      credits.quip = source + " search incomplete. Credits can’t tell us how much code AI wrote.";
+    if (credits && (openingsPartial || commitNotice)) {
+      const notice = openingsPartial && commitNotice ? "PR and commit search incomplete." :
+        commitNotice || "PR search incomplete.";
+      credits.quip = notice + " Credits don’t measure code written.";
     }
     return {
-      login: canonical, year, partial, openingsPartial, commitsPartial, cards,
+      login: canonical, year, partial, openingsPartial, commitNotice, cards,
       duetPulls: reviewPaths(duetItems, canonical, duetSampleSize)
     };
   }
@@ -633,7 +659,8 @@ What’s your ${rec.year} GitHub story?`;
     }
     $("commit-coverage").textContent = [
       rec.openingsPartial && "PR sampling was incomplete.",
-      rec.commitsPartial && "Commit search was incomplete. Some credits may be missing."
+      rec.commitNotice,
+      (rec.openingsPartial || rec.commitNotice) && "Some credits may be missing."
     ].filter(Boolean).join(" ");
     capture("recap ready", {...playback(), partial: rec.partial});
     presentRecap(rec, shared);
@@ -991,7 +1018,7 @@ What’s your ${rec.year} GitHub story?`;
       const cached = sessionCards.get(key);
       const rec = cached && cached.until > Date.now() ? cached.rec : await loadPublicRecap(login, year, controller.signal);
       if (pending !== controller) return;
-      if (!rec.partial && !rec.openingsPartial && !rec.commitsPartial && (!cached || cached.until <= Date.now())) {
+      if (!rec.partial && !rec.openingsPartial && !rec.commitNotice && (!cached || cached.until <= Date.now())) {
         if (sessionCards.size >= 10) sessionCards.delete(sessionCards.keys().next().value);
         sessionCards.set(key, {rec, until: Date.now() + 5 * 60 * 1000});
       }

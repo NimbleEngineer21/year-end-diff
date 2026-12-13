@@ -150,8 +150,8 @@ test("empty PRs stay in totals and credit denominators, missing descriptions sta
   assert.equal(deck.orchestrator,undefined);
   assert.equal(deck["ai-credits"].value,"33%");
   assert.deepEqual(deck["ai-credits"].items,[]);
-  assert.match(deck["ai-credits"].quip,/Commit search incomplete/);
-  assert.match(await page.locator("#commit-coverage").textContent(),/incomplete/);
+  assert.match(deck["ai-credits"].quip,/GitHub limited commit searches/);
+  assert.match(await page.locator("#commit-coverage").textContent(),/GitHub limited commit searches/);
   await page.evaluate(() => show(cards.findIndex(c=>c.id==="minimalist")));
   const svg = page.locator("#stage svg");
   assert.equal(await svg.locator("[data-evidence]").count(),1);

@@ -49,6 +49,12 @@ much code an assistant wrote. Commit search is best effort and the card
 only appears when there's a match. The raw text stays out of the draft,
 analytics and the model prompt.
 
+If commit search fails, the recap still uses available PR descriptions.
+**How do you spot AI assistance?** explains a timeout, a visible GitHub
+denial or rate limit, partial results, or an unreadable response. A browser
+can hide the HTTP status when it blocks a cross-origin response. The app
+doesn't count an unavailable search as zero credits or retry it automatically.
+
 **The Minimalist** appears when at least two PR descriptions are blank.
 Empty descriptions count in the sample. A missing field stays unknown.
 **AI in the credits** also shows the percentage of PR descriptions with credits
