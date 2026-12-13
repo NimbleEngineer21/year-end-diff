@@ -1,6 +1,7 @@
 // Reuse the offline SVG renderer. Exclude all public collection, sharing,
 // tracking and demo data from the Worker document.
 import {readFile,writeFile} from "node:fs/promises";
+import {createHash} from "node:crypto";
 const read = file => readFile(new URL(file,import.meta.url),"utf8");
 const asset = file => read("../../skills/year-in-diff/assets/"+file);
 const template = await asset("deck.html");
@@ -16,13 +17,20 @@ const page = template
   .replace('@@SOCIAL_PREVIEW@@', '<meta name="referrer" content="no-referrer">')
   .replace('@@COFFEE_SUPPORT@@','').replace('@@FALLBACK@@','')
   .replace('Share card</button>', 'Summary</button>')
-  .replaceAll('<script>', '<script nonce="__NONCE__">');
+  .replace(/\r\n?/g, "\n");
 if (/@(@[A-Z_]+)@@|posthog|social-links|public-form/i.test(page.replace(/<style>[\s\S]*?<\/style>/g,"")) || !page.includes("private-entry")) {
   throw Error("Check the shared deck template");
 }
+// Authorize only the shipped inline scripts, even if a proxy rewrites HTML.
+const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+if (scripts.length !== 2 || scripts.some(([,code]) => code.includes("__APP__"))) {
+  throw Error("Check the private renderer and sign-in scripts");
+}
+const hashes = scripts.map(([,code]) => "'sha256-" + createHash("sha256").update(code).digest("base64") + "'");
 const js = [
   await asset("public-variety.js"),await asset("public-story.js"),await read("story.js"),
   "const page = "+JSON.stringify(page)+";",
-  'export function render(nonce,slug){return page.replaceAll("__NONCE__",nonce).replaceAll("__APP__",slug)}'
+  "export const scriptSources = " + JSON.stringify(hashes.join(" ")) + ";",
+  'export function render(slug){return page.replaceAll("__APP__",slug)}'
 ].join("\n");
 await writeFile(new URL("page.generated.mjs",import.meta.url),js);
