@@ -61,6 +61,7 @@ test("bare handles make zero GitHub calls and the public link plays a fresh reca
   t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:375,height:800}});
   page.setDefaultTimeout(7000);
+  const pages = "https://nimbleengineer21.github.io/year-end-diff/";
   const github=[],errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   await page.route("**/*",async route=>{
@@ -71,7 +72,7 @@ test("bare handles make zero GitHub calls and the public link plays a fresh reca
       return route.fulfill({json:u.pathname==="/users/alex"?{type:"User",login:"Alex"}:
         u.pathname==="/search/commits"?{items:[]}:{total_count:1,items:[pr]}});
     }
-    const r=await serve(u.href);
+    const r=await serve(u.href.startsWith(pages) ? primary + "/" : u.href);
     await route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()});
   });
   await page.goto(short+"/Alex");
@@ -89,5 +90,8 @@ test("bare handles make zero GitHub calls and the public link plays a fresh reca
   assert.equal(page.url(),primary+"/?u=alex&y=2026");
   await page.locator("#make-yours").click();
   assert.equal(page.url(),primary+"/");
+  await page.goto(pages+"?u=alex&y=2026");
+  await page.locator("#replay-public").waitFor();
+  assert.equal(await page.locator("#post-preview").getAttribute("href"),shared);
   assert.deepEqual(errors,[]);
 });
