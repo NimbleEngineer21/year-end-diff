@@ -29,6 +29,9 @@
   const remixButton = $("remix");
   const manual = $("manual-copilot");
   const dialog = $("handoff");
+  // Reparenting an open dialog removes it from the top layer. Keep it
+  // outside the controls that move when the viewport crosses 760px.
+  document.body.append(dialog);
   const promptField = $("handoff-prompt");
   const reply = $("handoff-reply");
   const remixStatus = $("remix-status");

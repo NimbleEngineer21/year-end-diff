@@ -29,7 +29,8 @@ jobs:
           cache: false
       - run: go -C skills/year-in-diff vet ./...
       - name: Run Go tests
-        run: go -C skills/year-in-diff test -count=1 ${{ runner.os == 'Linux' && '-race' || '' }} ./...
+        if: runner.os != 'Linux'
+        run: go -C skills/year-in-diff test -count=1 ./...
         env:
           YID_FIXTURE_DIR: ${{ github.workspace }}/output/decks
       - run: go -C skills/year-in-diff run . demo --output-dir "$GITHUB_WORKSPACE/output/smoke"
@@ -43,7 +44,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - if: runner.os != 'Linux'
         run: npx playwright install chromium
-      - run: node tests/browser.mjs output/decks
-      - run: node apps/private-recap/build.mjs
-      - run: node --test tests/*.test.mjs
-      - run: node tests/review-duet.mjs output/decks/site.html
+      - name: Run Go race, Worker and Chromium tests with coverage
+        if: runner.os == 'Linux'
+        run: bash scripts/check-coverage.sh
+      - name: Run Worker and Chromium tests
+        if: runner.os != 'Linux'
+        shell: bash
+        run: |
+          node tests/browser.mjs output/decks
+          node apps/private-recap/build.mjs
+          node --test tests/*.test.mjs
+          node tests/review-duet.mjs output/decks/site.html

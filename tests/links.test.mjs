@@ -1,3 +1,4 @@
+import {testPage} from "./browser-coverage.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
@@ -58,8 +59,7 @@ test("HTML stays unmodified on public and short-link hosts", async()=>{
 
 test("bare handles make zero GitHub calls and the public link plays a fresh recap", async t=>{
   const browser=await chromium.launch();
-  t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width:375,height:800}});
+  const page=await testPage(t, browser, {viewport:{width:375,height:800}});
   page.setDefaultTimeout(7000);
   const pages = "https://nimbleengineer21.github.io/year-end-diff/";
   const github=[],errors=[];

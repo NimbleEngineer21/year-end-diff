@@ -1,3 +1,4 @@
+import {testPage} from "./browser-coverage.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import path from "node:path";
@@ -10,8 +11,7 @@ const cut = full + "&cut=months.repos.merged";
 
 test("an optional local edit can be replayed without AI and cannot change the facts", async t => {
   const browser = await chromium.launch();
-  t.after(() => browser.close());
-  const page = await browser.newPage({reducedMotion: "reduce"});
+  const page = await testPage(t, browser, {reducedMotion: "reduce"});
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.setDefaultTimeout(5000);
@@ -156,6 +156,11 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   assert.equal(await page.evaluate(() => window.copied), prompt);
   const reply = page.locator("#handoff-reply");
   await reply.fill('[{"id":"months","caption":"hi"}]');
+  // Rotating a phone or resizing the browser must preserve the open modal.
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForFunction(() => document.querySelector("#deck-player #public-actions"));
+  assert.ok(await page.locator("#handoff:modal").isVisible(), "lost modal on resize");
+  assert.equal(await reply.inputValue(), '[{"id":"months","caption":"hi"}]');
   await page.locator("#apply-picks").click();
   await page.getByText(/Paste the full JSON/).waitFor();
   await page.keyboard.press("Escape");

@@ -1,3 +1,4 @@
+import {openPage, closePage} from "./browser-coverage.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -11,7 +12,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   const faults = [];
   const freshPage = async () => {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const page = await openPage(browser, { viewport: { width: 1280, height: 900 } });
     page.on("pageerror", error => faults.push(error.message));
     return page;
   };
@@ -37,7 +38,7 @@ try {
       // Keep long fixtures from reaching the browser's repeated-download limit.
       if (index > 0 && index % 8 === 0) {
         assert.equal(await page.evaluate(() => window.fixtureExecuted), undefined);
-        await page.close();
+        await closePage(page);
         page = await openFixture(index);
       }
       const details = await page.locator("#stage svg").evaluate(svg => ({
@@ -103,7 +104,7 @@ try {
     }
     assert.equal(await page.evaluate(() => window.fixtureExecuted), undefined);
     assert.deepEqual(unexpectedRequests, []);
-    await page.close();
+    await closePage(page);
   }
   const page = await freshPage();
   await page.goto(pathToFileURL(path.join(folder, "demo.html")).href);
@@ -174,11 +175,11 @@ try {
   await page.getByRole("button", { name: "Previous card" }).click();
   assert.ok(!(await sharing.isVisible()));
 
-  const touchPage = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const touchPage = await openPage(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await touchPage.goto(pathToFileURL(path.join(folder, "demo.html")).href);
   assert.ok(await touchPage.getByRole("button", { name: "Next card" }).isVisible());
   assert.ok(!(await touchPage.getByText("Use ← and → to move.", { exact: true }).isVisible()));
-  await touchPage.close();
+  await closePage(touchPage);
 
   const site = await freshPage();
   const requests = [];
@@ -221,7 +222,7 @@ try {
   await site.setViewportSize({ width: 390, height: 844 });
   assert.equal(await site.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.deepEqual(requests, []);
-  await site.close();
+  await closePage(site);
 
   const publicSite = "https://year-end-diff.test/project/";
   const publicCalls = [];
@@ -360,7 +361,7 @@ try {
   assert.equal(recapPng.suggestedFilename(), "year-end-diff-nimbleengineer21-2026.png");
   assert.equal(await recapPng.failure(), null);
   await creatorShareEvent;
-  await creator.close();
+  await closePage(creator);
 
   const recipient = await openPublicSite(sharedLink, {track: true});
   await recipient.locator("#stage").getByRole("img", {name: "The Comeback Kid"}).waitFor();
@@ -392,7 +393,7 @@ try {
   assert.ok(await recipient.locator("#stage").getByText("Public PRs merged", {exact: true}).isVisible());
   await recipientSummaryEvent;
   assert.ok(await recipientCoffee.isVisible(), "The new recap has reached its finale");
-  await recipient.close();
+  await closePage(recipient);
 
   function assertAnalytics(page, expected) {
     const events = analytics.get(page).sort((a, b) => a.payload.timestamp.localeCompare(b.payload.timestamp));
@@ -444,7 +445,7 @@ try {
   await privateVisit.locator("#stage").getByRole("img", {name: "The Comeback Kid"}).waitFor();
   await privateVisit.getByRole("button", {name: "Make yours"}).click();
   assert.deepEqual(analytics.get(privateVisit), []);
-  await privateVisit.close();
+  await closePage(privateVisit);
 
   const staticPage = await browser.newPage({ javaScriptEnabled: false });
   await staticPage.goto(pathToFileURL(path.join(folder, "demo.html")).href);

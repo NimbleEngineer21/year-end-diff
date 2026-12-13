@@ -1,3 +1,4 @@
+import {testPage} from "./browser-coverage.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
@@ -8,8 +9,7 @@ const base = "https://recap.test/";
 
 test("public analytics keep campaign tags, share results and duet errors anonymous", async t => {
   const browser = await chromium.launch();
-  t.after(() => browser.close());
-  const page = await browser.newPage();
+  const page = await testPage(t, browser);
   const faults = [];
   page.on("pageerror", error => faults.push(error.message));
   await page.route("**/*", route => route.request().url().startsWith(base)
@@ -131,4 +131,55 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
   assert.equal(await coffee.isVisible(), false);
   assert.deepEqual(await page.evaluate(() => window.events), []);
   assert.deepEqual(faults, []);
+});
+
+test("phone visitors can recover from invalid links and share without clipboard permission", async t => {
+  const browser = await chromium.launch();
+  const page = await testPage(t, browser, {viewport:{width:360,height:740}, hasTouch:true});
+  page.setDefaultTimeout(5000);
+  const requests = [];
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator,"clipboard",{value:undefined});
+    Object.defineProperty(navigator,"share",{value:undefined});
+  });
+  await page.route("**/*", route => {
+    const u = new URL(route.request().url());
+    if (u.href.startsWith(base)) return route.fulfill({path:fixture,contentType:"text/html"});
+    if (u.hostname !== "api.github.com") return route.abort();
+    requests.push(u.pathname);
+    if (u.pathname==="/users/team") return route.fulfill({json:{login:"team",type:"Organization"}});
+    if (u.pathname.startsWith("/users/")) return route.fulfill({json:{login:"solo",type:"User",public_repos:3}});
+    return route.fulfill({json:{total_count:0,items:[]}});
+  });
+  await page.goto(base+"?u=oops&y=2000");
+  assert.match(await page.locator("#public-status").innerText(),/link is incomplete/);
+  assert.deepEqual(requests,[]);
+  await page.fill("#github-username","team");
+  await page.press("#github-username","Enter");
+  await page.getByText(/Enter a personal GitHub username/).waitFor();
+  assert.deepEqual(requests,["/users/team"]);
+  await page.fill("#github-username","solo");
+  await page.press("#github-username","Enter");
+  await page.locator("#public-actions").waitFor();
+  assert.match(await page.locator("#stage svg").getAttribute("aria-label"),/3 Public repos currently/);
+  for (const width of [320,375,759,760,820,1280]) {
+    await page.setViewportSize({width,height:800});
+    await page.waitForSelector(width < 760 ? "#deck-player #public-actions" : "#public-result-intro #public-actions");
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    assert.equal(await page.locator("#share-public").count(),1);
+  }
+  await page.click("#share-public");
+  await page.getByText(/Copy the selected link/).waitFor();
+  const selected = () => page.evaluate(() => {
+    const field = document.activeElement;
+    return field.value.slice(field.selectionStart,field.selectionEnd);
+  });
+  assert.equal(await selected(),base+"?u=solo&y=2026");
+  await page.fill("#post-text","My edited caption");
+  await page.click("#copy-caption");
+  await page.getByText(/Copy the selected caption/).waitFor();
+  assert.equal(await selected(),"My edited caption");
+  await page.click("#make-yours");
+  assert.equal(await page.locator("#github-username").inputValue(),"");
+  assert.equal(await page.locator("#public-actions").isVisible(),false);
 });

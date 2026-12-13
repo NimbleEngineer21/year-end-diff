@@ -1,3 +1,4 @@
+import {testPage} from "./browser-coverage.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
@@ -19,8 +20,7 @@ const approval = (seconds, user = viewer, state = "APPROVED") => ({
 
 async function open(t, mode = "normal") {
   const browser = await chromium.launch();
-  t.after(() => browser.close());
-  const page = await browser.newPage({viewport:{width:375,height:812}, reducedMotion:"reduce"});
+  const page = await testPage(t, browser, {viewport:{width:375,height:812}, reducedMotion:"reduce"});
   page.setDefaultTimeout(5000);
   const errors = [], requests = [], events = [];
   page.on("pageerror", e => errors.push(e.message));

@@ -1,3 +1,4 @@
+import {testPage} from "./browser-coverage.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
@@ -6,8 +7,7 @@ const fixture = path.resolve(process.env.YID_FIXTURE_DIR || "output/decks", "sit
 
 test("public credits count distinct, explicitly credited sample records only", async t => {
   const browser = await chromium.launch();
-  t.after(() => browser.close());
-  const page = await browser.newPage({reducedMotion: "reduce"});
+  const page = await testPage(t, browser, {reducedMotion: "reduce"});
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route => route.request().url().startsWith("https://recap.test/")

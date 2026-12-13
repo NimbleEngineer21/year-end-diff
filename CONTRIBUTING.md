@@ -37,6 +37,23 @@ node apps/private-recap/build.mjs
 node --test tests/*.test.mjs
 ```
 
+After installing Playwright and Chromium, run `bash scripts/check-coverage.sh`
+from the repository root on Linux or macOS. Linux CI runs the same checks.
+Each of the following must reach 85% across its suite.
+
+- Go statement coverage with the race detector
+- Node line, branch and function coverage for the two Workers, including
+  the bundled private story code. Build and app registration tools are excluded.
+- Chromium line coverage for the shared deck script, public assets and private
+  client. The report combines V8 ranges across fresh test pages. A line counts
+  when its first non-space character ran. Blank lines, line comments and
+  punctuation-only lines are skipped. This measures source lines, not branches
+  or a percentage of possible user journeys.
+
+The Go profile and browser line numbers are under `output/coverage/`.
+The browser tests use fixture responses and simulated permissions. They don't
+require a GitHub account or real clipboard, AI model or analytics service.
+
 Node and Playwright are for browser verification. The tagged release workflow
 builds per-platform bundles with a pinned toolchain and generates provenance attestations and checksums. Pass a second output directory to
 the browser test to export the synthetic README frames.

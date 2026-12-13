@@ -150,13 +150,13 @@ func run(args []string, input io.Reader, output io.Writer) error {
 }
 
 func export(s summary, out string, pick *selection, all bool, w io.Writer) error {
+	companion := strings.TrimSuffix(out, filepath.Ext(out)) + ".txt"
+	if strings.EqualFold(companion, out) {
+		return errors.New("HTML output path must differ from its .txt companion")
+	}
 	cards, err := renderDeck(s, out, pick, all)
 	if err != nil {
 		return err
-	}
-	companion := strings.TrimSuffix(out, filepath.Ext(out)) + ".txt"
-	if companion == out {
-		return errors.New("HTML output path must differ from its .txt companion")
 	}
 	if err = writeTextDeck(cards, companion); err != nil {
 		return err
