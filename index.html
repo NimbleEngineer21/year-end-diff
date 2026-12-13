@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="Year-End Diff">
 <meta property="og:title" content="Year-End Diff">
 <meta property="og:description" content="Open this public GitHub recap or make one for your own year in code.">
-<meta property="og:image" content="https://nimbleengineer21.github.io/year-in-diff/social-preview.png">
+<meta property="og:image" content="https://yearenddiff.dev/social-preview.png">
 <meta property="og:image:alt" content="Year-End Diff and a sample recap card">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -139,8 +139,10 @@
   .public-input:focus-visible { outline: 2px solid var(--card-accent); outline-offset: 2px; }
   .public-field button { min-height: 48px; }
   #public-status { margin: 8px 0 0; font-size: .87rem; max-inline-size: none; }
-  .web-intro p.work-help { margin-top: 11px; font-size: .85rem; }
-  .work-help a { color: var(--ink); text-underline-offset: 3px; }
+  .local-guide { color: var(--muted); font-size: .86rem; line-height: 1.6; }
+  .local-guide a { color: var(--ink); text-underline-offset: .22em; }
+  .local-guide a:hover { color: #baf4dc; }
+  #public-actions .local-guide { margin-top: 18px; }
   #public-status:empty { display: none; }
   #public-actions { margin-block: 13px 9px; max-width: 440px; }
   #public-actions p { max-inline-size: none; }
@@ -271,12 +273,11 @@
           <button class="primary" id="create-card" type="submit">Make my recap</button>
         </div>
         <p id="public-status" role="status"></p>
-        <p class="work-help">Work account behind SSO? <a href="https://github.com/NimbleEngineer21/year-in-diff/releases/tag/v0.2.0-beta.1" rel="noreferrer">Run it locally</a></p>
       </form>
 
       <div class="row intro-actions">
         <button id="start-demo" hidden>Start demo</button>
-        <a href="https://github.com/NimbleEngineer21/year-in-diff">View on GitHub</a>
+        <span class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-in-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></span>
       </div>
     </div>
     <div id="copilot-entry" hidden>
@@ -297,7 +298,7 @@
   <section class="deck-player" aria-label="Recap deck" id="deck-player" tabindex="-1">
   <div id="progress" aria-hidden="true" hidden></div>
   <div class="story">
-    <div id="stage"><article class="static-deck"><h2>Open your recap in a browser</h2><p>Year-End Diff needs JavaScript to load public GitHub activity. Open the link in your browser with JavaScript enabled.</p><p>Viewing a file preview? <a href="https://nimbleengineer21.github.io/year-in-diff/" rel="noreferrer">Open Year-End Diff</a> and enter your GitHub username.</p></article></div>
+    <div id="stage"><article class="static-deck"><h2>Open your recap in a browser</h2><p>Year-End Diff needs JavaScript to load public GitHub activity. Open the link in your browser with JavaScript enabled.</p><p>Viewing a file preview? <a href="https://yearenddiff.dev/" rel="noreferrer">Open Year-End Diff</a> and enter your GitHub username.</p></article></div>
     <fieldset id="quiz" aria-label="Quiz answers" hidden><legend class="sr-only">Choose an answer</legend></fieldset>
   </div>
   <div id="deck-controls" hidden>
@@ -413,6 +414,7 @@ THE SOFTWARE.
         </div>
       </dialog>
 
+      <div class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-in-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></div>
     </div>
     <div class="row exports">
       <button id="copy">Copy PNG</button>
@@ -1519,9 +1521,9 @@ const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?auth
     $("coffee-support")?.querySelector("a")?.addEventListener("click", () => {
       if (publicRecap) capture("support clicked", playback());
     });
-    $("public-entry").querySelector(".intro-actions a")?.addEventListener("click", () => {
-      capture("project link clicked");
-    });
+    for (const link of document.querySelectorAll(".project-link")) {
+      link.addEventListener("click", () => capture("project link clicked"));
+    }
   }
 
   function githubLogin(value) {
@@ -1597,8 +1599,17 @@ const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?auth
     const title = rec.cards.at(-1).title;
     const slug = document.querySelector('meta[name="yid-story-previews"]') && !deck.betaPublicURL &&
       Object.hasOwn(storyPreviews, title) && storyPreviews[title][0];
-    const link = slug ? new URL("share/" + slug + "/", canonical) : canonical;
+    // Short links point only to the public player. A typed username alone
+    // is a landing page, while the year path opens the recap immediately.
+    const branded = !deck.betaPublicURL && (canonical.origin === "https://yearenddiff.dev" ||
+      (canonical.origin === "https://nimbleengineer21.github.io" && canonical.pathname.startsWith("/year-in-diff/")));
+    const link = branded ? new URL("https://mydiff.dev/" + rec.login + "/" + rec.year + (slug ? "/" + slug : ""))
+      : slug ? new URL("share/" + slug + "/", canonical) : canonical;
     link.search = canonical.search;
+    if (branded) {
+      link.searchParams.delete("u");
+      link.searchParams.delete("y");
+    }
     shareInput.hidden = true;
     linkStatus.textContent = "";
     shareInput.value = link.href;
@@ -1607,7 +1618,8 @@ const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?auth
     preview.href = link.href;
     preview.querySelector("small").textContent = link.host;
     preview.querySelector("strong").textContent = slug ? title + " · Year-End Diff" : "Year-End Diff";
-    preview.querySelector("img").src = new URL(slug ? "preview.png" : "social-preview.png", deck.betaPublicURL ? location.href : link).href;
+    preview.querySelector("img").src = new URL(slug ? "share/" + slug + "/preview.png" : "social-preview.png",
+      deck.betaPublicURL ? location.href : canonical).href;
     refreshDraft();
   }
 
@@ -1987,7 +1999,7 @@ What’s your ${rec.year} GitHub story?`;
     $("public-result-heading").textContent = `${rec.year} in diff.`;
     if (shared) {
       $("public-result-copy").replaceChildren("Replay ", mention(rec.login),
-        `’s ${rec.cut ? "highlights" : "year"} or make your own with a GitHub username.`);
+        `’s ${rec.cut ? "highlights" : "year"} based on public GitHub activity, or make your own.`);
     } else {
       $("public-result-copy").textContent = rec.cut
         ? "Here are your three highlights. Share this mix or return to the full recap."
