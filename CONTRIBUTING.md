@@ -65,7 +65,12 @@ the browser test to export the synthetic README frames.
 
 ## Publish the static recap
 
-The hosted build adds `--private-url https://private.yearenddiff.dev/`.
+Set `--public-url` to the canonical HTTPS directory URL of your hosted player.
+The player uses this address for its canonical link, WebApplication metadata
+and social preview images. Omit it when building an unhosted demo. Use the
+same address on mirrors, even when their hostnames differ.
+
+The hosted build also adds `--private-url https://private.yearenddiff.dev/`.
 This flag only adds a link. Follow the [Worker guide](apps/private-recap/README.md)
 to host the opt-in private flow separately.
 
@@ -135,6 +140,7 @@ a public PostHog project token or omit both analytics flags.
 
 ```sh
 go -C skills/year-in-diff run . web-demo --year 2026 --output ../../dist/index.html \
+  --public-url https://yearenddiff.dev/ \
   --private-url https://private.yearenddiff.dev/ --ko-fi nimbleengineer21 \
   --posthog-token "$POSTHOG_PROJECT_TOKEN" --posthog-region us
 node scripts/build-share-previews.mjs dist
@@ -143,6 +149,10 @@ node scripts/build-share-previews.mjs dist
 
 - `yearenddiff.dev` serves the public player. The GitHub Pages mirror lives at
   [the renamed project URL](https://nimbleengineer21.github.io/year-end-diff/).
+  The Worker lists only the homepage in `/sitemap.xml` and advertises the
+  sitemap in `/robots.txt`. Recap links with a username request `noindex`
+  via HTTP on the Worker and via JavaScript on static mirrors. This asks
+  search engines to exclude the link. Anyone can still open a public recap.
 - `mydiff.dev/LOGIN` shows a lookup prompt. Adding `/YEAR` opens the player
   immediately. Optional story artwork, duet and highlight IDs travel with
   the shared link. These are unsigned public lookups. They do not establish

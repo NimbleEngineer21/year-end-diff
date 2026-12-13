@@ -64,7 +64,9 @@ The default branch sample cannot represent a complete all-branch history.
 - Only the deck and summary counts go to the browser. No visitor database,
   request logging, analytics, public link, third-party assets or AI service.
   GitHub and Cloudflare operate their own infrastructure and security systems.
-  Keep exported images private if even aggregate activity is sensitive.
+  **View as text** and **Copy as Markdown** use the same masked cards as
+  PNG exports. Check the preview before copying. Anyone you send the text
+  or image to can see counts and timing, even when names are hidden.
 
 ## Build and test
 

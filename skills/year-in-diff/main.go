@@ -49,6 +49,7 @@ func run(args []string, input io.Reader, output io.Writer) error {
 		coffee := f.String("ko-fi", "", "Ko-fi username to link below the final public recap card")
 		posthogToken := f.String("posthog-token", "", "Public PostHog project token for anonymous analytics")
 		posthogRegion := f.String("posthog-region", "us", "PostHog Cloud project region (us or eu)")
+		publicURL := f.String("public-url", "", "Canonical HTTPS directory URL for a hosted recap, including its preview images")
 		privateURL := f.String("private-url", "", "HTTPS entry point for GitHub App private recaps")
 		if err := f.Parse(args[1:]); err != nil {
 			return err
@@ -60,6 +61,17 @@ func run(args []string, input io.Reader, output io.Writer) error {
 			return errors.New("provide a Ko-fi username with --ko-fi")
 		}
 		web := &webDeckOptions{coffee: *coffee}
+		if raw := *publicURL; raw != "" {
+			parsed, err := url.Parse(raw)
+			if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil ||
+				strings.ContainsAny(raw, "?#") || (parsed.Path != "" && !strings.HasSuffix(parsed.EscapedPath(), "/")) {
+				return errors.New("use an HTTPS directory URL ending in / without credentials, query, or fragment for --public-url")
+			}
+			if parsed.Path == "" {
+				parsed.Path = "/"
+			}
+			web.publicURL = parsed.String()
+		}
 		if raw := *privateURL; raw != "" {
 			parsed, err := url.Parse(raw)
 			if err != nil || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil ||

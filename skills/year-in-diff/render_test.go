@@ -31,6 +31,9 @@ func TestBrowserFixtures(t *testing.T) {
 	if err := run([]string{"web-demo", "--output", filepath.Join(dir, "site.html"), "--ko-fi", "fixture-support"}, strings.NewReader(""), os.Stdout); err != nil {
 		t.Fatal(err)
 	}
+	if err := run([]string{"web-demo", "--output", filepath.Join(dir, "site-hosted.html"), "--public-url", "https://yearenddiff.dev/"}, strings.NewReader(""), os.Stdout); err != nil {
+		t.Fatal(err)
+	}
 	if err := run([]string{"web-demo", "--output", filepath.Join(dir, "site-analytics.html"), "--ko-fi", "fixture-support",
 		"--posthog-token", "phc_fixture", "--posthog-region", "eu", "--private-url", "https://private.example.test/"}, strings.NewReader(""), os.Stdout); err != nil {
 		t.Fatal(err)
@@ -169,6 +172,59 @@ func TestLegacyRenderingInputs(t *testing.T) {
 	got, err := choose(many, nil, false)
 	if err != nil || len(got) != 18 || got[17].ID != "19" {
 		t.Fatalf("legacy coverless deck selection: %v, %v", got, err)
+	}
+}
+
+func TestHostedMetadata(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "index.html")
+	build := func(home string) error {
+		return run([]string{"web-demo", "--output", out, "--public-url", home}, strings.NewReader(""), os.Stdout)
+	}
+	for _, bad := range []string{"http://site.test/", "https://user:pass@site.test/", "https://site.test/?u=alex", "https://site.test/#bio", "javascript:alert(1)", "https://site.test/player"} {
+		if build(bad) == nil {
+			t.Errorf("accepted invalid public URL %q", bad)
+		}
+	}
+	readHead := func() string {
+		t.Helper()
+		page, err := os.ReadFile(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		head, _, ok := strings.Cut(string(page), "</head>")
+		if !ok || strings.Count(head, "<title>") != 1 || strings.Count(head, `name="description"`) != 1 || strings.Contains(head, "@@") {
+			t.Fatal("missing or duplicate page metadata")
+		}
+		return head
+	}
+	if err := build("https://fork.test/my-recap/"); err != nil {
+		t.Fatal(err)
+	}
+	head := readHead()
+	for _, want := range []string{"GitHub Year in Review", `rel="canonical" href="https://fork.test/my-recap/"`, `property="og:image" content="https://fork.test/my-recap/social-preview.png"`} {
+		if !strings.Contains(head, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	_, after, _ := strings.Cut(head, `<script type="application/ld+json">`)
+	data, _, _ := strings.Cut(after, "</script>")
+	var app map[string]any
+	if err := json.Unmarshal([]byte(data), &app); err != nil || app["@type"] != "WebApplication" ||
+		app["url"] != "https://fork.test/my-recap/" || app["isAccessibleForFree"] != true {
+		t.Fatal("invalid hosted metadata", app, err)
+	}
+	if err := build(""); err != nil {
+		t.Fatal(err)
+	}
+	if head = readHead(); strings.Contains(head, "canonical") || strings.Contains(head, "ld+json") {
+		t.Fatal("unhosted demo declared a canonical site")
+	}
+	if _, err := renderDeck(demo(2026), out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if head = readHead(); strings.Contains(head, "canonical") || strings.Contains(head, "ld+json") || strings.Contains(head, "og:image") {
+		t.Fatal("offline deck contains hosted metadata")
 	}
 }
 

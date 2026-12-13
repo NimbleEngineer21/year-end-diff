@@ -5,6 +5,13 @@ const path = /^\/([^/]+)(?:\/(\d{4})(?:\/([a-z-]{1,24}))?)?\/?$/;
 const redirect = (to) => Response.redirect(to,302);
 const missing = () => new Response("Recap link not found. Visit yearenddiff.dev to make yours.",{status:404});
 
+// Keep the sitemap independent of usernames, query strings and previews.
+// Leave crawler policy to the host. Crawlers must see the noindex directives.
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${main}/</loc></url>
+</urlset>`;
+
 // Never look up a visitor on the server. A crawler gets the same preview as
 // a person. The browser follows the link to the public GitHub lookup.
 async function recap(url, assets) {
@@ -23,21 +30,21 @@ async function recap(url, assets) {
   if (url.searchParams.get("utm_source")==="linkedin") target.searchParams.set("utm_source","linkedin");
 
   let title = "Public GitHub recap · Year-End Diff";
-  let description = "Open the public GitHub recap and make yours.";
+  let description = "Explore a year of public GitHub activity, then turn your own pull requests and commits into a free, shareable recap.";
   let image = main+"/social-preview.png";
   if (slug && !prompt) {
     const preview = await assets.fetch(new Request(main+"/share/"+slug+"/"));
     if (preview.ok) {
       await preview.body?.cancel();
       title = "Public GitHub recap · Year-End Diff";
-      description = "Explore public pull requests by @" + login + " or make your own recap.";
+      description = "Explore public pull requests by @" + login + " and see what made this year stand out. Make your own GitHub recap for free.";
       image = main+"/share/"+slug+"/preview.png";
     }
   }
   // login and year are strictly validated. Only the fixed, locally built
   // templates supply text. Keep the query out of preview metadata.
   const name = prompt ? "Look up @"+login+" · Year-End Diff" : "@"+login+" · "+year+" · "+title;
-  if (prompt) description = "Generate a recap from public GitHub activity. No private repositories or sign-in.";
+  if (prompt) description = "Generate a recap from public GitHub activity. See the stories behind the pull requests and commits without signing in.";
   const doc = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -70,7 +77,7 @@ a:focus-visible{outline:3px solid #ffe0ad;outline-offset:5px}
 <a href="/">Make yours</a></main>
 ${prompt ? "" : '<script>location.replace(document.getElementById("open").href)</script>'}</body></html>`;
   return new Response(doc,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store, no-transform",
-    "referrer-policy":"no-referrer","x-content-type-options":"nosniff",
+    "referrer-policy":"no-referrer","x-content-type-options":"nosniff","x-robots-tag":"noindex",
     "content-security-policy":"default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}});
 }
 
@@ -87,6 +94,14 @@ export default {
       const response = await recap(url,ASSETS);
       return request.method==="HEAD" ? new Response(null,response) : response;
     }
+    if (url.pathname==="/robots.txt" || url.pathname==="/sitemap.xml") {
+      const xml = url.pathname==="/sitemap.xml";
+      const content = xml ? sitemap : `Sitemap: ${main}/sitemap.xml\n`;
+      return new Response(request.method==="HEAD" ? null : content, {headers:{
+        "content-type":(xml ? "application/xml" : "text/plain")+"; charset=utf-8",
+        "x-content-type-options":"nosniff"
+      }});
+    }
     // Only serve the public release bundle, even if a local build directory
     // also contains unrelated files. No query, cookie or headers go upstream.
     if (!/^\/(?:index\.html|social-preview\.png|share\/[a-z-]+\/(?:index\.html|preview\.png)?)?$/.test(url.pathname)) return missing();
@@ -94,7 +109,12 @@ export default {
     const output = new Response(request.method==="HEAD"?null:response.body,response);
     output.headers.set("referrer-policy","no-referrer");
     output.headers.set("x-content-type-options","nosniff");
-    if (!url.pathname.endsWith(".png")) output.headers.set("cache-control","no-cache, no-transform");
+    if (!url.pathname.endsWith(".png")) {
+      output.headers.set("cache-control","no-cache, no-transform");
+      if (url.pathname.startsWith("/share/") || url.searchParams.has("u") || url.searchParams.has("duet")) {
+        output.headers.set("x-robots-tag","noindex");
+      }
+    }
     return output;
   }
 };

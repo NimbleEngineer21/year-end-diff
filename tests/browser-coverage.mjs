@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 
 const dir = process.env.YID_BROWSER_COVERAGE;
-const files = ["deck.html","public-recap.js","public-preview.js","public-story.js",
+const files = ["deck.html","recap-markdown.js","public-recap.js","public-preview.js","public-story.js",
   "public-variety.js","public-remix.js","credits.js"].map(name => "skills/year-in-diff/assets/"+name);
 files.push("apps/private-recap/client.js");
 
@@ -15,7 +15,8 @@ function sources() {
     let code = readFileSync(file,"utf8").replaceAll("\r\n","\n");
     const script = file.endsWith(".html") && code.match(/<script>([\s\S]+?)<\/script>/);
     const start = script ? code.slice(0,script.index).split("\n").length : 1;
-    return {file, code:(script ? script[1] : code).trimEnd(), start};
+    // Markdown is appended to the renderer script and measured independently.
+    return {file, code:(script ? script[1].replace("@@RECAP_MARKDOWN@@", "") : code).trimEnd(), start};
   });
 }
 
