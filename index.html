@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%23201439'/%3E%3Cpath%20d='M8%2011h16M16%204v14'%20stroke='%23c1ff61'%20stroke-width='4'/%3E%3Cpath%20d='M8%2024h16'%20stroke='%23b595ff'%20stroke-width='4'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Year-End Diff turns pull requests, reviews, and repo comebacks into a shareable engineering recap.">
@@ -275,7 +276,7 @@
       </form>
       <div class="row intro-actions">
         <button id="start-demo" hidden>Start demo</button>
-        <span class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-in-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></span>
+        <span class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-end-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></span>
       </div>
     </div>
     <div id="public-result-intro" hidden>
@@ -402,7 +403,7 @@ THE SOFTWARE.
         </div>
       </dialog>
 
-      <div class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-in-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></div>
+      <div class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-end-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></div>
     </div>
     <div class="row exports">
       <button id="copy">Copy PNG</button>
@@ -417,10 +418,11 @@ THE SOFTWARE.
       <p id="status" role="status"></p>
     </div>
     <p id="coffee-support" hidden><a href="https://ko-fi.com/nimbleengineer21" target="_blank" rel="noopener noreferrer">
-<svg aria-hidden="true" width="22" height="22" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M8 8c2-2-2-3 0-5m5 5c2-2-2-3 0-6m5 6c2-2-2-3 0-5"/>
-  <path d="M5 11h16v2a8 8 0 0 1-16 0zM21 12h1.5a3 3 0 0 1 0 6h-3"/>
-  <path d="M2 22c3 4 21 4 24 0H2Z"/>
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M11 9c2-2-2-3 0-5m5 5c2-2-2-4 0-6m5 6c2-2-2-3 0-5"/>
+  <path d="M24 14h1.5a3.5 3.5 0 0 1 0 7h-2.8"/>
+  <path d="M8 13h16v3c0 4-2 7-5 8h-6c-3-1-5-4-5-8z"/>
+  <path d="M3 24h26l-2 2c-1 1-3 1.5-5 1.5H10c-2 0-4-.5-5-1.5z"/>
 </svg>Buy me a coffee</a></p>
   </div>
   </section>
@@ -1620,7 +1622,7 @@ const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?auth
     // Short links point only to the public player. A typed username alone
     // is a landing page, while the year path opens the recap immediately.
     const branded = (canonical.origin === "https://yearenddiff.dev" ||
-      (canonical.origin === "https://nimbleengineer21.github.io" && canonical.pathname.startsWith("/year-in-diff/")));
+      (canonical.origin === "https://nimbleengineer21.github.io" && canonical.pathname.startsWith("/year-end-diff/")));
     const link = branded ? new URL("https://mydiff.dev/" + rec.login + "/" + rec.year + (slug ? "/" + slug : ""))
       : slug ? new URL("share/" + slug + "/", canonical) : canonical;
     link.search = canonical.search;
