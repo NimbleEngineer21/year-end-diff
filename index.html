@@ -126,10 +126,6 @@
   .web-intro .private-option p { font-size: .86rem; margin-top: 9px; max-inline-size: 44ch; }
   .private-option + #public-form { border-top: 1px solid #e8ddff31; padding-top: 18px; margin-top: 20px; }
   .private-option + #public-form .public-field label { color: var(--ink); }
-  .copilot-option { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e8ddff29; }
-  .copilot-option a { color: var(--ink); font-size: .88rem; text-underline-offset: .25em; }
-  .web-intro .copilot-option p, #copilot-status { margin: 5px 0 0; font-size: .83rem; }
-  #copilot-status { margin-top: 12px; max-inline-size: 48ch; }
   #public-form { max-inline-size: 460px; margin-top: 24px; }
   .public-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .public-field > label { grid-column: 1 / -1; color: var(--muted); font-size: .86rem; }
@@ -255,7 +251,6 @@
     .exports { justify-content: center; }
   }
 </style>
-<meta name="yid-story-previews" content="1">
 </head>
 <body>
 <main class="shell web-demo">
@@ -274,21 +269,10 @@
         </div>
         <p id="public-status" role="status"></p>
       </form>
-
       <div class="row intro-actions">
         <button id="start-demo" hidden>Start demo</button>
         <span class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-in-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></span>
       </div>
-    </div>
-    <div id="copilot-entry" hidden>
-      <h1>A year of<br>changes.</h1>
-      <p>Copilot picks the highlights and writes the captions. Your recap uses public GitHub activity and your Copilot subscription.</p>
-      <div class="row intro-actions">
-        <a id="copilot-sign-in" href="/auth/github" hidden>Sign in with GitHub</a>
-        <button class="primary" id="copilot-generate" type="button" hidden>Generate with Copilot</button>
-        <a id="copilot-public" rel="noreferrer">Use the public recap</a>
-      </div>
-      <p id="copilot-status" role="status">Checking GitHub sign-in…</p>
     </div>
     <div id="public-result-intro" hidden>
       <h1 id="public-result-heading">A year in<br>diff.</h1>
@@ -432,7 +416,7 @@ THE SOFTWARE.
   </div>
   </section>
 </main>
-<script id="deck-data" type="application/json">{"year":2026,"mode":"demo","cards":[{"id":"cover","title":"2026 in Diff","layout":"cover","unit":"Your engineering year in review","quip":"For the changes that made it out of the draft.","theme":0,"motif":0},{"id":"totals","title":"The year in numbers","layout":"bars","items":[["Pull requests opened",107],["Reviews given",71],["Commits",427],["Tickets completed",61],["Docs pages",31]],"quip":"Small changes add up fast.","theme":2,"motif":10},{"id":"workflow","title":"A second set of eyes","layout":"bars","unit":"PRs opened · 55 in personal repos, 52 in org repos","items":[["Another human",44],["Automation only",21],["Self-review only",21],["No recorded review",21]],"theme":1,"motif":7},{"id":"repo_comeback","title":"Back in the rotation","layout":"metric","unit":"Days between your visible contributions to riya/map-room","value":100,"quip":"Some tabs are worth reopening.","theme":4,"motif":20},{"id":"direct_pushes","title":"Straight to the default branch","layout":"metric","unit":"Recorded direct pushes in the repositories checked","value":11,"quip":"Sometimes the shortest route wins.","theme":5,"motif":3},{"id":"top_repos","title":"Most visited repositories","layout":"bars","items":[["riya/paper-kite",201],["studio/north-star",188],["riya/violet-api",171],["community/relay",44],["riya/map-room",1]],"quip":"Some tabs never really closed.","theme":3,"motif":13},{"id":"repo_lifecycle","title":"Your repositories","layout":"bars","unit":"Quiet means prior-year work and no visible work this year","items":[["Created",1],["Archived",1],["Quiet since last year",1]],"theme":0,"motif":26},{"id":"outside_repos","title":"Beyond your personal repos","layout":"bars","items":[["Repositories",2],["PRs, reviews, and commits",232],["Licensed public repositories",1]],"theme":2,"motif":8},{"id":"new_org_work","title":"New in your recorded org work","layout":"metric","unit":"Present in this year’s fetched code activity and absent from the prior-year data","value":1,"theme":1,"motif":14},{"id":"percentile","title":"Your PR percentile","layout":"metric","unit":"Among active members in the selected organization","value":"83rd","private":true,"theme":4,"motif":5},{"id":"chronotype","title":"When you hit commit","layout":"hist","unit":"Local hour of authored commits","bins":[1,0,0,0,0,0,0,0,0,40,39,30,43,36,34,31,39,30,30,39,35,0,0,0],"private":true,"theme":5,"motif":18},{"id":"quiz","title":"How many repositories did you work in?","layout":"quiz","options":["5","7","10"],"answer":0,"theme":3,"motif":2},{"id":"haiku","title":"A year in three lines","layout":"poem","lines":["Blue light on the keys","Small changes find their places","Morning starts again"],"quip":"One last change before you close the laptop.","theme":0,"motif":11},{"id":"taste_shift","title":"Changing lanes","layout":"list","items":[["Q1","riya/paper-kite"],["Q2","riya/violet-api"],["Q3","studio/north-star"],["Q4","riya/paper-kite"]],"theme":2,"motif":21},{"id":"review_duet","title":"Review duet","layout":"bars","unit":"Your busiest two-way review exchange","items":[["You reviewed",31],["They reviewed yours",54]],"quip":"A good back-and-forth beats a solo.","theme":1,"motif":4},{"id":"tickets_done","title":"Moving to done","layout":"metric","unit":"Tickets completed","value":61,"theme":4,"motif":29},{"id":"commits","title":"One change at a time","layout":"metric","unit":"Authored commits","value":427,"theme":5,"motif":16},{"id":"share","title":"2026 in Diff","layout":"share","items":[["PRs opened",107],["Reviews given",71],["Commits",427],["Tickets done",61],["Pages",31]],"theme":3,"motif":24}],"more":[{"id":"prs","title":"Pull requests","layout":"metric","unit":"Opened this year","value":107,"theme":0,"motif":1},{"id":"merges","title":"Across the finish line","layout":"metric","unit":"Pull requests merged","value":107,"theme":2,"motif":17},{"id":"reviews_given","title":"A second pair of eyes","layout":"metric","unit":"Reviews you submitted","value":71,"theme":1,"motif":9},{"id":"reviews_received","title":"Good things get reviewed","layout":"metric","unit":"Reviews on your PRs","value":115,"theme":4,"motif":15},{"id":"tickets","title":"On the board","layout":"metric","unit":"Tickets opened in your scope","value":61,"theme":5,"motif":22},{"id":"docs","title":"Written down","layout":"metric","unit":"Pages created or last edited","value":31,"quip":"Future you says thanks.","theme":3,"motif":12},{"id":"repo_range","title":"Across the codebase","layout":"metric","unit":"Repositories you worked in","value":5,"theme":0,"motif":27},{"id":"first_repo","title":"New on your map","layout":"metric","unit":"Active this year and absent from last year's visible activity","value":"riya/violet-api","theme":2,"motif":6},{"id":"deep_cut","title":"The deep cut","layout":"metric","unit":"One visible return visit this year","value":"riya/map-room","theme":1,"motif":30},{"id":"year_over_year","title":"Then and now","layout":"bars","unit":"Your PRs, reviews given, and commits","items":[["2025",4],["2026",605]],"theme":4,"motif":25},{"id":"rare_repo","title":"A quick detour","layout":"metric","unit":"One recorded contribution in this repository","value":"riya/map-room","theme":5,"motif":19},{"id":"code_twin","title":"Code twin","layout":"metric","unit":"Repositories shared with one review collaborator","value":4,"theme":3,"motif":23},{"id":"commit_mix","title":"The commit mix","layout":"bars","unit":"Commit title prefixes","items":[["feat",118],["fix",100],["chore",66],["test",56],["refactor",48],["docs",39]],"quip":"The year had a little of everything.","theme":0,"motif":28},{"id":"monthly","title":"A year in motion","layout":"hist","unit":"Activity by month","bins":[59,59,67,58,61,62,65,44,52,81,62,27],"theme":2,"motif":31},{"id":"peak_month","title":"Peak season","layout":"metric","unit":"81 recorded contributions","value":"Oct","theme":1,"motif":32},{"id":"active_days","title":"Days on the record","layout":"metric","unit":"Days with recorded work","value":252,"theme":4,"motif":33},{"id":"streak","title":"On a roll","layout":"metric","unit":"Longest run of consecutive active days","value":17,"theme":5,"motif":34},{"id":"weekdays","title":"The week at work","layout":"bars","unit":"Active days by weekday","items":[["Mon",38],["Tue",31],["Wed",36],["Thu",34],["Fri",39],["Sat",37],["Sun",37]],"theme":3,"motif":35},{"id":"projects","title":"Where tickets landed","layout":"bars","items":[["Studio",24],["Toolkit",21],["Platform",16]],"theme":0,"motif":36},{"id":"spaces","title":"Where words landed","layout":"bars","items":[["Field notes",19],["Library",12]],"theme":2,"motif":37},{"id":"archetype","title":"Your work archetype","layout":"metric","unit":"Based on your activity mix","value":"The Builder","theme":1,"motif":38}],"posthog":{"token":"phc_C3PsmmJRusSCW4bHZUVD4qZpPLXuKRXHLQPZAwMDQxUr","region":"us"}}</script>
+<script id="deck-data" type="application/json">{"year":2026,"mode":"demo","cards":[{"id":"cover","title":"2026 in Diff","layout":"cover","unit":"Your engineering year in review","quip":"For the changes that made it out of the draft.","theme":0,"motif":0},{"id":"totals","title":"The year in numbers","layout":"bars","items":[["Pull requests opened",107],["Reviews given",71],["Commits",427],["Tickets completed",61],["Docs pages",31]],"quip":"Small changes add up fast.","theme":2,"motif":10},{"id":"workflow","title":"A second set of eyes","layout":"bars","unit":"PRs opened · 55 in personal repos, 52 in org repos","items":[["Another human",44],["Automation only",21],["Self-review only",21],["No recorded review",21]],"theme":1,"motif":7},{"id":"repo_comeback","title":"Back in the rotation","layout":"metric","unit":"Days between your visible contributions to riya/map-room","value":100,"quip":"Some tabs are worth reopening.","theme":4,"motif":20},{"id":"direct_pushes","title":"Straight to the default branch","layout":"metric","unit":"Recorded direct pushes in the repositories checked","value":11,"quip":"Sometimes the shortest route wins.","theme":5,"motif":3},{"id":"top_repos","title":"Most visited repositories","layout":"bars","items":[["riya/paper-kite",201],["studio/north-star",188],["riya/violet-api",171],["community/relay",44],["riya/map-room",1]],"quip":"Some tabs never really closed.","theme":3,"motif":13},{"id":"repo_lifecycle","title":"Your repositories","layout":"bars","unit":"Quiet means prior-year work and no visible work this year","items":[["Created",1],["Archived",1],["Quiet since last year",1]],"theme":0,"motif":26},{"id":"outside_repos","title":"Beyond your personal repos","layout":"list","items":[["Repositories","2"],["PRs, reviews, and commits","232"],["Licensed public repositories","1"]],"theme":2,"motif":8},{"id":"new_org_work","title":"New in your recorded org work","layout":"metric","unit":"Present in this year’s fetched code activity and absent from the prior-year data","value":1,"theme":1,"motif":14},{"id":"percentile","title":"Your PR percentile","layout":"metric","unit":"Among active members in the selected organization","value":"83rd","private":true,"theme":4,"motif":5},{"id":"chronotype","title":"When you hit commit","layout":"hist","unit":"Local hour of authored commits","bins":[1,0,0,0,0,0,0,0,0,40,39,30,43,36,34,31,39,30,30,39,35,0,0,0],"private":true,"theme":5,"motif":18},{"id":"quiz","title":"How many repositories did you work in?","layout":"quiz","options":["5","7","10"],"answer":0,"theme":3,"motif":2},{"id":"haiku","title":"A year in three lines","layout":"poem","lines":["Blue light on the keys","Small changes find their places","Morning starts again"],"quip":"One last change before you close the laptop.","theme":0,"motif":11},{"id":"taste_shift","title":"Changing lanes","layout":"list","items":[["Q1","riya/paper-kite"],["Q2","riya/violet-api"],["Q3","studio/north-star"],["Q4","riya/paper-kite"]],"theme":2,"motif":21},{"id":"review_duet","title":"Review duet","layout":"bars","unit":"Your busiest two-way review exchange","items":[["You reviewed",31],["They reviewed yours",54]],"quip":"A good back-and-forth beats a solo.","theme":1,"motif":4},{"id":"tickets_done","title":"Moving to done","layout":"metric","unit":"Tickets completed","value":61,"theme":4,"motif":29},{"id":"commits","title":"One change at a time","layout":"metric","unit":"Authored commits","value":427,"theme":5,"motif":16},{"id":"share","title":"2026 in Diff","layout":"share","items":[["PRs opened",107],["Reviews given",71],["Commits",427],["Tickets done",61],["Pages",31]],"theme":3,"motif":24}],"more":[{"id":"prs","title":"Pull requests","layout":"metric","unit":"Opened this year","value":107,"theme":0,"motif":1},{"id":"merges","title":"Across the finish line","layout":"metric","unit":"Pull requests merged","value":107,"theme":2,"motif":17},{"id":"reviews_given","title":"A second pair of eyes","layout":"metric","unit":"Reviews you submitted","value":71,"theme":1,"motif":9},{"id":"reviews_received","title":"Good things get reviewed","layout":"metric","unit":"Reviews on your PRs","value":115,"theme":4,"motif":15},{"id":"tickets","title":"On the board","layout":"metric","unit":"Tickets opened in your scope","value":61,"theme":5,"motif":22},{"id":"docs","title":"Written down","layout":"metric","unit":"Pages created or last edited","value":31,"quip":"Future you says thanks.","theme":3,"motif":12},{"id":"repo_range","title":"Across the codebase","layout":"metric","unit":"Repositories you worked in","value":5,"theme":0,"motif":27},{"id":"first_repo","title":"New on your map","layout":"metric","unit":"Active this year and absent from last year's visible activity","value":"riya/violet-api","theme":2,"motif":6},{"id":"deep_cut","title":"The deep cut","layout":"metric","unit":"One visible return visit this year","value":"riya/map-room","theme":1,"motif":30},{"id":"year_over_year","title":"Then and now","layout":"bars","unit":"Your PRs, reviews given, and commits","items":[["2025",4],["2026",605]],"theme":4,"motif":25},{"id":"rare_repo","title":"A quick detour","layout":"metric","unit":"One recorded contribution in this repository","value":"riya/map-room","theme":5,"motif":19},{"id":"code_twin","title":"Code twin","layout":"metric","unit":"Repositories shared with one review collaborator","value":4,"theme":3,"motif":23},{"id":"commit_mix","title":"The commit mix","layout":"bars","unit":"Commit title prefixes","items":[["feat",118],["fix",100],["chore",66],["test",56],["refactor",48],["docs",39]],"quip":"The year had a little of everything.","theme":0,"motif":28},{"id":"monthly","title":"A year in motion","layout":"hist","unit":"Activity by month","bins":[59,59,67,58,61,62,65,44,52,81,62,27],"theme":2,"motif":31},{"id":"peak_month","title":"Peak season","layout":"metric","unit":"81 recorded contributions","value":"Oct","theme":1,"motif":32},{"id":"active_days","title":"Days on the record","layout":"metric","unit":"Days with recorded work","value":252,"theme":4,"motif":33},{"id":"streak","title":"On a roll","layout":"metric","unit":"Longest run of consecutive active days","value":17,"theme":5,"motif":34},{"id":"weekdays","title":"The week at work","layout":"bars","unit":"Active days by weekday","items":[["Mon",38],["Tue",31],["Wed",36],["Thu",34],["Fri",39],["Sat",37],["Sun",37]],"theme":3,"motif":35},{"id":"projects","title":"Where tickets landed","layout":"bars","items":[["Studio",24],["Toolkit",21],["Platform",16]],"theme":0,"motif":36},{"id":"spaces","title":"Where words landed","layout":"bars","items":[["Field notes",19],["Library",12]],"theme":2,"motif":37},{"id":"archetype","title":"Your work archetype","layout":"metric","unit":"Based on your activity mix","value":"The Builder","theme":1,"motif":38}],"posthog":{"token":"phc_C3PsmmJRusSCW4bHZUVD4qZpPLXuKRXHLQPZAwMDQxUr","region":"us"}}</script>
 <script>
 "use strict";
 const deck = JSON.parse(document.querySelector("#deck-data").textContent);
@@ -498,7 +482,11 @@ function label(parent, value, x, y, width, size, opts = {}) {
   if (measured > width - 12) {
     const resized = Math.floor(size * (width - 12) / measured);
     node.setAttribute("font-size", String(Math.max(20, resized)));
-    if (measure() > width - 12) {
+    const overflow = measure() > width - 12;
+    if (opts.numeric && overflow) {
+      node.setAttribute("textLength", width - 12);
+      node.setAttribute("lengthAdjust", "spacingAndGlyphs");
+    } else if (overflow) {
       const letters = Array.from(String(value));
       let low = 0, high = letters.length;
       while (low < high) {
@@ -510,7 +498,10 @@ function label(parent, value, x, y, width, size, opts = {}) {
       node.textContent = letters.slice(0, low).join("") + "…";
     }
   }
-  if (opts.right) {
+  if (opts.center) {
+    node.setAttribute("text-anchor", "middle");
+    node.setAttribute("x", String(x + width / 2));
+  } else if (opts.right) {
     node.setAttribute("text-anchor", "end");
     node.setAttribute("x", String(x + width - 4));
   } else {
@@ -654,7 +645,16 @@ function background(root, card, base, color, accent) {
   svg(glow, "stop", {offset: 1, "stop-color": accent, "stop-opacity": 0});
   svg(root, "rect", {width: W, height: H, fill: "url(#field)"});
   svg(root, "rect", {width: W, height: H, fill: "url(#glow)"});
-  motif(root, card.motif, accent);
+  let decoration = root;
+  if (["bars", "list", "share", "hist"].includes(card.layout)) {
+    // Keep the artwork around the edges, including in the exported SVG.
+    const margins = svg(defs, "clipPath", {id: "margins"});
+    svg(margins, "rect", {width: W, height: 168});
+    svg(margins, "rect", {y: 1190, width: W, height: H - 1190});
+    for (const x of [0, W - 64]) svg(margins, "rect", {x, width: 64, height: H});
+    decoration = svg(root, "g", {"clip-path": "url(#margins)"});
+  }
+  motif(decoration, card.motif, accent);
   const named = publicRecap?.login;
   const profile = named ? githubProfile(svg(root, "a"), publicRecap.login) : root;
   label(profile, named ? `@${publicRecap.login}` : "+ / −", 92, 122, named ? 896 : 180, 42,
@@ -713,12 +713,14 @@ function renderCard() {
   const [base, color, accent] = themes[card.theme];
   const family = motifs[card.motif % motifs.length];
   const variant = Math.floor(card.motif / motifs.length);
-  const description = publicRecap
-    ? [card.title, publicRecap.login ? `@${publicRecap.login}, ${publicRecap.year}` : String(publicRecap.year),
+  const monthly = card.layout === "hist" && card.bins.length === 12;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const description = publicRecap || monthly
+    ? [card.title, publicRecap?.login ? `@${publicRecap.login}, ${publicRecap.year}` : String(publicRecap?.year ?? deck.year),
         card.value == null ? card.unit : `${card.value} ${card.unit}`,
         ...(card.items ?? []).map(([name, value]) => `${name} ${value}`),
-        ...(card.bins ?? []).map((value, i) => value
-          ? `${card.bins.length === 24 ? "Hour " + i : "Month " + (i + 1)} had ${value} openings` : ""),
+        ...(card.bins ?? []).map((value, i) => monthly ? months[i] + " " + value :
+          value ? `Hour ${i} had ${value} openings` : ""),
         card.quip]
         .filter(Boolean).join(". ")
     : card.title;
@@ -767,7 +769,7 @@ function renderCard() {
     const ceiling = Math.max(1, ...card.bins);
     svg(root, "path", {d: `M${X} 809 H${X + WIDTH}`, stroke: accent, opacity: ".4", "stroke-width": 2});
     card.bins.forEach((value, i) => {
-      const size = Math.max(3, value / ceiling * 352);
+      const size = value > 0 ? Math.max(14, value / ceiling * 352) : 0;
       const peak = publicRecap && value === ceiling;
       const bar = svg(root, "rect", {x: X + i * step + 4, y: 806 - size, width: Math.max(1, step - 8),
         height: size, rx: 7, fill: peak ? "#ffcc52" : accent, opacity: value ? ".93" : ".4"});
@@ -775,12 +777,16 @@ function renderCard() {
         bar.setAttribute("class", "story-column");
         bar.style.animationDelay = `${i * 15}ms`;
       }
+      if (monthly) {
+        const x = X + i * step;
+        label(root, String(value), x, 792 - size, step, 31, {center: true, numeric: true, weight: 750});
+        label(root, months[i], x, 853, step, 28, {center: true, mono: true});
+      }
     });
-    const hour = card.bins.length === 24;
-    if (card.bins.length === 12 || hour) {
-      label(root, hour ? "00:00" : "Jan", X, 858, 147, 28, {mono: true});
-      label(root, hour ? "12:00" : "Jul", 500, 858, 147, 28, {mono: true});
-      label(root, hour ? "23:00" : "Dec", 856, 858, 131, 28, {mono: true, right: true});
+    if (card.bins.length === 24) {
+      label(root, "00:00", X, 858, 147, 28, {mono: true});
+      label(root, "12:00", 500, 858, 147, 28, {mono: true});
+      label(root, "23:00", 856, 858, 131, 28, {mono: true, right: true});
     }
     heading(root, card.unit, X, 945, WIDTH, 35, 2, {weight: 580});
   }
@@ -799,7 +805,7 @@ function renderCard() {
       if (isBars) {
         const width = WIDTH * Math.min(1, Number(value) / ceiling);
         svg(root, "rect", {x: X, y: y + 19, width: WIDTH, height: 8, rx: 4, fill: accent, opacity: ".19"});
-        if (width > 0) svg(root, "rect", {x: X, y: y + 19, width, height: 8, rx: 4, fill: accent});
+        if (width > 0) svg(root, "rect", {x: X, y: y + 19, width: Math.max(10, width), height: 8, rx: 4, fill: accent});
       } else if (i < card.items.length - 1) {
         svg(root, "path", {d: `M${X} ${y + 24} H${X + WIDTH}`, stroke: accent, opacity: ".25"});
       }
@@ -1446,7 +1452,7 @@ const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?auth
   const duetSampleSize = 4;
   const reviewStates = new Set(["APPROVED", "CHANGES_REQUESTED", "COMMENTED", "DISMISSED"]);
   const posthog = deck.posthog;
-  const collectAnalytics = posthog && !deck.betaPublicURL && location.protocol === "https:" &&
+  const collectAnalytics = posthog && location.protocol === "https:" &&
     navigator.globalPrivacyControl !== true && navigator.doNotTrack !== "1";
   // A random ID lives in memory for this page only, including when a recipient makes a recap.
   const visitID = collectAnalytics ? crypto.randomUUID?.() : null;
@@ -1538,7 +1544,7 @@ const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?auth
   }
 
   function cardURL(login, year, partner, cut) {
-    const url = new URL(deck.betaPublicURL ?? location.href);
+    const url = new URL(location.href);
     url.search = "";
     url.hash = "";
     if (login) {
@@ -1597,11 +1603,11 @@ const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?auth
   function updateShareLinks(rec) {
     const canonical = cardURL(rec.login, rec.year, rec.partner, rec.cut);
     const title = rec.cards.at(-1).title;
-    const slug = document.querySelector('meta[name="yid-story-previews"]') && !deck.betaPublicURL &&
+    const slug = document.querySelector('meta[name="yid-story-previews"]') &&
       Object.hasOwn(storyPreviews, title) && storyPreviews[title][0];
     // Short links point only to the public player. A typed username alone
     // is a landing page, while the year path opens the recap immediately.
-    const branded = !deck.betaPublicURL && (canonical.origin === "https://yearenddiff.dev" ||
+    const branded = (canonical.origin === "https://yearenddiff.dev" ||
       (canonical.origin === "https://nimbleengineer21.github.io" && canonical.pathname.startsWith("/year-in-diff/")));
     const link = branded ? new URL("https://mydiff.dev/" + rec.login + "/" + rec.year + (slug ? "/" + slug : ""))
       : slug ? new URL("share/" + slug + "/", canonical) : canonical;
@@ -1619,7 +1625,7 @@ const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?auth
     preview.querySelector("small").textContent = link.host;
     preview.querySelector("strong").textContent = slug ? title + " · Year-End Diff" : "Year-End Diff";
     preview.querySelector("img").src = new URL(slug ? "share/" + slug + "/preview.png" : "social-preview.png",
-      deck.betaPublicURL ? location.href : canonical).href;
+      canonical).href;
     refreshDraft();
   }
 
@@ -1886,8 +1892,6 @@ What’s your ${rec.year} GitHub story?`;
       id: "public", layout: "share", items, title: `${year} in diff`, theme: 3, motif: 5,
       unit: partial ? "Available public GitHub results" : "Public activity found by GitHub search"
     });
-    // The signed-in beta has its own restricted card vocabulary.
-    if (deck.betaPublicURL) return cards;
     const credits = creditCard(sample, commits, profile.login, year);
     if (credits) cards.splice(-1, 0, credits);
     const variety = publicStoryVariety(sample, profile.login, year);
@@ -1906,7 +1910,7 @@ What’s your ${rec.year} GitHub story?`;
     const [opened, merged, commits] = await Promise.allSettled([
       searchPulls(`is:pr author:${canonical} created:${period}`, storySampleSize, signal),
       searchPulls(`is:pr is:merged author:${canonical} merged:${period}`, 1, signal),
-      deck.betaPublicURL ? [] : publicCommits(canonical, period, signal)
+      publicCommits(canonical, period, signal)
     ]);
     const pullCount = searchTotal(opened.value);
     const mergedCount = searchTotal(merged.value);
@@ -1965,14 +1969,13 @@ What’s your ${rec.year} GitHub story?`;
     }
   }
 
-  function showPublic(rec, shared, partner, curated = false) {
+  function showPublic(rec, shared, partner) {
     publicRecap = rec;
     draft.value = initialCaption(rec);
     entry = shared ? "shared" : "created";
     requestedDuet = partner ?? "";
     shell.classList.add("showing-public");
     $("public-entry").hidden = true;
-    $("copilot-entry").hidden = true;
     $("public-result-intro").hidden = false;
     $("public-actions").hidden = false;
     document.title = `@${rec.login} · ${rec.year} · Year-End Diff`;
@@ -1983,18 +1986,18 @@ What’s your ${rec.year} GitHub story?`;
         ` · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`);
     }
     capture("recap ready", {...playback(), partial: rec.partial});
-    presentRecap(rec, shared, curated);
-    duetButton.hidden = Boolean(deck.betaPublicURL) || !rec.duetPulls.length && !partner;
+    presentRecap(rec, shared);
+    duetButton.hidden = !rec.duetPulls.length && !partner;
     if (partner) openDuet(partner);
     if (!shared) player.focus();
   }
 
-  function presentRecap(rec, shared, curated = false) {
+  function presentRecap(rec, shared) {
     seenCards.clear();
     lastCard = undefined;
     answers.clear();
     updateShareLinks(rec);
-    $("source").textContent = curated ? "Curated by Copilot" : rec.curation === "imported" ? "Imported picks" : rec.captioned ? "On-device AI" :
+    $("source").textContent = rec.curation === "imported" ? "Imported picks" : rec.captioned ? "On-device AI" :
       rec.cut ? "Three highlights" : "Public GitHub";
     $("public-result-heading").textContent = `${rec.year} in diff.`;
     if (shared) {
@@ -2013,7 +2016,7 @@ What’s your ${rec.year} GitHub story?`;
   async function offerRemix(rec) {
     remixStatus.textContent = "";
     remixButton.hidden = true;
-    manual.hidden = Boolean(rec.cut || deck.betaPublicURL) || numericCardFacts(rec.cards).length < 4;
+    manual.hidden = Boolean(rec.cut) || numericCardFacts(rec.cards).length < 4;
     if (rec.cut) {
       remixButton.hidden = false;
       remixButton.textContent = "Play full recap";
@@ -2021,7 +2024,7 @@ What’s your ${rec.year} GitHub story?`;
         "AI captions appear here and in downloaded cards. Shared links replay the picks with the original captions.";
       return;
     }
-    if (deck.betaPublicURL || !window.isSecureContext || !window.LanguageModel ||
+    if (!window.isSecureContext || !window.LanguageModel ||
         numericCardFacts(rec.cards).length < 4) return;
     try {
       const state = await window.LanguageModel.availability(remixOptions);
@@ -2258,10 +2261,6 @@ What’s your ${rec.year} GitHub story?`;
   });
 
   $("make-yours").addEventListener("click", () => {
-    if (deck.betaPublicURL) {
-      location.assign(cardURL());
-      return;
-    }
     capture("make yours clicked", playback());
     if (location.protocol !== "file:") history.pushState(null, "", cardURL());
     showLookup();
@@ -2318,80 +2317,6 @@ What’s your ${rec.year} GitHub story?`;
     const cut = params.get("cut");
     openPublic(login, year, true, partner.toLowerCase() === login.toLowerCase() ? "" : partner,
       cut && cut.length <= 64 ? cut.split(".") : null);
-  }
-
-  async function openCopilotBeta() {
-    $("public-entry").hidden = true;
-    $("copilot-entry").hidden = false;
-    const signIn = $("copilot-sign-in");
-    const generate = $("copilot-generate");
-    const status = $("copilot-status");
-    const publicLink = $("copilot-public");
-    publicLink.href = cardURL();
-    let viewer;
-    try {
-      const response = await fetch("/api/viewer", {cache: "no-store", signal: AbortSignal.timeout(8000)});
-      if (!response.ok) throw new Error("Sign-in check failed");
-      viewer = await response.json();
-    } catch {
-      status.textContent = "The Copilot beta is unavailable. You can still make a public recap.";
-      return;
-    }
-    if (!viewer.login) {
-      signIn.hidden = !viewer.enabled;
-      status.textContent = !viewer.enabled ? "GitHub sign-in isn’t available yet. You can still make a public recap." :
-        new URLSearchParams(location.search).has("auth")
-        ? "GitHub sign-in didn’t finish. Try again or make a public recap." : "";
-      return;
-    }
-    const login = githubLogin(viewer.login);
-    if (!login) return;
-    publicLink.href = cardURL(login, deck.year);
-    status.replaceChildren("Signed in as ", mention(login), ".");
-    generate.hidden = false;
-    generate.addEventListener("click", async () => {
-      generate.disabled = true;
-      status.textContent = "Reading public activity from GitHub…";
-      let rec;
-      try {
-        rec = await loadPublicRecap(login, deck.year, AbortSignal.timeout(12000));
-      } catch {
-        status.textContent = "GitHub didn’t return a recap. Try again or open the public recap.";
-        generate.disabled = false;
-        return;
-      }
-      const candidates = numericCardFacts(rec.cards);
-      if (!candidates.length) {
-        status.textContent = "There isn’t enough public activity for Copilot to curate. You can still open the public recap.";
-        return;
-      }
-      status.textContent = "Copilot is choosing your highlights…";
-      try {
-        const response = await fetch("/api/curate", {
-          method: "POST", headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({cards: candidates}), signal: AbortSignal.timeout(65000)
-        });
-        const result = await response.json();
-        if (!response.ok) {
-          status.textContent = result.message;
-          if (response.status === 429) generate.disabled = false;
-          else signIn.hidden = false;
-          return;
-        }
-        const originals = new Map(rec.cards.map(card => [card.id, card]));
-        rec.cards = result.cards.map(({id, caption}) => ({...originals.get(id), quip: caption}));
-        rec.cards.push(originals.get("public"));
-        showPublic(rec, false, undefined, true);
-      } catch {
-        status.textContent = "Copilot didn’t finish creating this recap. Sign in again or use the public recap.";
-        signIn.hidden = false;
-      }
-    });
-  }
-
-  if (deck.betaPublicURL) {
-    openCopilotBeta();
-    return;
   }
 
   form.hidden = false;
