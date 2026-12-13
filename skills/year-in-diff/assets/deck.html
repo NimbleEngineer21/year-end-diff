@@ -626,11 +626,17 @@ function finale(root, card, accent) {
     if (fact.id==="repos") return name!=="Other owners’ repos";
     return true;
   }) : other;
-  const width = 896/Math.max(1,totals.length);
+  // The signed-in summary has two short PR labels and a longer commit
+  // label. Keep each count aligned with its label, even when reordered.
+  const weights = totals.map(([name]) => name === "Sampled commits" ? 1.5 : 1);
+  const scale = 896 / Math.max(1, weights.reduce((sum, weight) => sum + weight, 0));
+  let x = 92;
   totals.forEach(([name,value],i)=>{
-    label(root,display(value),92+i*width,1095,width,53,{weight:700});
+    const width = scale * weights[i];
+    label(root,display(value),x,1095,width,53,{weight:700});
     const short = name.replace(/^Public PRs /,"PRs ").replace("Other owners’ repos","Outside repos");
-    label(root,short,92+i*width,1152,width,37,{weight:500});
+    label(root,short,x,1152,width,37,{weight:500});
+    x += width;
   });
   if (!totals.length) heading(root,card.unit,92,1138,896,37,1,{weight:500});
 }

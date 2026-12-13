@@ -139,6 +139,10 @@ for (const [width,height] of [[320,640],[390,844],[724,896],[768,1024],[1280,900
     await checkDeck(page,"signed");
     assert.match(await summary.getAttribute("aria-label"),/32 seconds from opening to merge/);
     assert.doesNotMatch(await summary.textContent(),/fox|rocket|public/i);
+    const columns = await summary.locator('text[y="1152"]').evaluateAll(nodes =>
+      nodes.map(node => [node.textContent, Number(node.dataset.maxWidth)]));
+    assert.deepEqual(columns.map(([label])=>label),["PRs opened","PRs merged","Sampled commits"]);
+    assert.ok(columns[2][1] > columns[0][1]);
     await activate("#coverage-info summary");
     await page.locator("#coverage").waitFor();
     await activate("#clear");
