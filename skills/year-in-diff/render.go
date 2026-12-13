@@ -18,6 +18,9 @@ import (
 //go:embed assets/deck.html
 var deckTemplate string
 
+//go:embed assets/credits.js
+var creditScript string
+
 //go:embed assets/public-recap.js
 var publicRecapScript string
 
@@ -348,8 +351,13 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 		More    []card         `json:"more,omitempty"`
 		PostHog *postHogConfig `json:"posthog,omitempty"`
 	}{Year: s.Year, Mode: s.Mode, Cards: cards, More: more}
+	notice := ""
 	if web != nil {
 		pageData.PostHog = web.posthog
+		notice = "Recaps run in this tab. No analytics in this build."
+		if web.posthog != nil {
+			notice = "Public recaps use anonymous analytics. We don’t send usernames to analytics or save your deck."
+		}
 	}
 	data, err := json.Marshal(pageData)
 	if err != nil {
@@ -378,14 +386,14 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 			`<p>Year-End Diff needs JavaScript to load public GitHub activity. Open the link in your browser with JavaScript enabled.</p>` +
 			`<p>Viewing a file preview? <a href="https://yearenddiff.dev/" rel="noreferrer">Open Year-End Diff</a> and enter your GitHub username.</p></article>`
 		publicScript = strings.Join([]string{"<script>", publicVarietyScript, publicStoryScript, publicPreviewScript,
-			publicRemixScript, "const creditLine = new RegExp(" + strconv.Quote(creditPattern) + ", 'i');", "const codingApp = new RegExp(" + strconv.Quote(codingAppPattern) + ", 'i');", publicRecapScript, "</script>"}, "\n")
+			publicRemixScript, "const creditLine = new RegExp(" + strconv.Quote(creditPattern) + ", 'i');", "const codingApp = new RegExp(" + strconv.Quote(codingAppPattern) + ", 'i');", creditScript, publicRecapScript, "</script>"}, "\n")
 		previewTags = socialPreviewTags
 		shareLinks = socialLinks
 		if web.privateURL != "" {
 			usernameLabel = "Or use a public GitHub username"
 			activityLabel = "GitHub activity"
 			privateLink = `<div class="private-option"><a href="` + html.EscapeString(web.privateURL) +
-				`" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Sign in with GitHub</a><p>Include private PRs from repositories you select. Read-only access. No tracking in private recaps.</p></div>`
+				`" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Sign in with GitHub</a><p>Include private PRs from repositories you select. Read-only access. No tracking or saved results in private recaps.</p></div>`
 		}
 		if web.coffee != "" {
 			coffeeSupport = `<p id="coffee-support" hidden><a href="https://ko-fi.com/` +
@@ -404,6 +412,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	body := strings.NewReplacer("@@DATA@@", string(data), "@@FALLBACK@@", fallback,
 		"@@SHELL@@", pageClass, "@@PUBLIC_RECAP@@", publicScript,
 		"@@SOCIAL_LINKS@@", shareLinks, "@@SOCIAL_PREVIEW@@", previewTags,
+		"@@PRIVACY_NOTICE@@", notice,
 		"@@USERNAME_LABEL@@", usernameLabel, "@@ACTIVITY_LABEL@@", activityLabel,
 		"@@COFFEE_SUPPORT@@", coffeeSupport, "@@PRIVATE_LINK@@", privateLink).Replace(deckTemplate)
 	return writePrivate(out, []byte(body))

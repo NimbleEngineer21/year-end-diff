@@ -35,27 +35,41 @@ export async function handle(req, env, request = fetch) {
     if (req.method === "GET" && ["/","/installed","/callback"].includes(path)) {
       return send(render(env.APP_SLUG),200,"text/html");
     }
-    if (req.method === "GET" && path === "/start") {
+    const sameSiteJSON = req.headers.get("origin") === env.ORIGIN &&
+      req.headers.get("content-type") === "application/json" &&
+      Number(req.headers.get("content-length") ?? Infinity) <= 1024;
+    if (path === "/start" && (req.method === "GET" || req.method === "POST")) {
+      // Only a same-origin opt-in can start an enhanced flow. Bind that
+      // choice to this PKCE exchange. URL parameters cannot turn it on.
+      const insights = req.method === "POST";
+      if (insights && (!sameSiteJSON || (await req.json()).insights !== true)) return error("origin",403);
       const verifier = random();
       const params = new URLSearchParams({client_id:env.CLIENT_ID, redirect_uri:env.ORIGIN+"/callback",
-        state:await hash("state:"+verifier), code_challenge:await hash(verifier),
+        state:await hash((insights ? "insights:" : "state:")+verifier), code_challenge:await hash(verifier),
         code_challenge_method:"S256", allow_signup:"false"});
       headers.set("set-cookie",cookie+"="+verifier+options+"600");
-      headers.set("location","https://github.com/login/oauth/authorize?"+params);
+      const location = "https://github.com/login/oauth/authorize?"+params;
+      if (insights) return send(JSON.stringify({location}));
+      headers.set("location",location);
       return new Response(null,{status:302,headers});
     }
     if (req.method !== "POST" || path !== "/api/recap") return error("missing",404);
-    if (req.headers.get("origin") !== env.ORIGIN || req.headers.get("content-type") !== "application/json" ||
-        Number(req.headers.get("content-length") ?? Infinity)>1024) return error("origin",403);
+    if (!sameSiteJSON) return error("origin",403);
     const verifier = req.headers.get("cookie")?.split(/; */).find(s=>s.startsWith(cookie+"="))?.slice(cookie.length+1);
     const {state,code} = await req.json();
-    if (!verifier || !/^[A-Za-z0-9_-]{43}$/.test(verifier) || state !== await hash("state:"+verifier) ||
+    if (!verifier || !/^[A-Za-z0-9_-]{43}$/.test(verifier) ||
         typeof code !== "string" || !/^[A-Za-z0-9_-]{8,256}$/.test(code)) return error("expired",403);
+    const insights = state === await hash("insights:"+verifier);
+    if (!insights && state !== await hash("state:"+verifier)) return error("expired",403);
     headers.set("set-cookie",cookie+"="+options+"0");
-    const result = await exchange(env,code,verifier,request);
+    const result = await exchange(env,code,verifier,request,insights);
     if (result.error) return send(JSON.stringify(result),422);
-    const {sample,...summary} = result;
-    return send(JSON.stringify({...summary, sampled:sample.length, cards:story(result)}));
+    // Explicit response allowlist. Never serialize collector records.
+    const {year,installations,repositories,privateRepositories,opened,merged,sample,credits,revocationPending} = result;
+    const coverage = credits && {descriptions:credits.scanned[0], commits:credits.scanned[1]+credits.scanned[2],
+      partial:credits.partial, prFallback:credits.prFallback};
+    return send(JSON.stringify({year,installations,repositories,privateRepositories,opened,merged,
+      sampled:sample.length,coverage,revocationPending,cards:story(result)}));
   } catch (e) {
     const reason = e instanceof Unavailable ? e.message : "unavailable";
     return error(reason,reason === "expired" ? 401 : 502);

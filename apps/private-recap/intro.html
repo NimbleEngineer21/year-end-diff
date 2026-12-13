@@ -15,8 +15,16 @@
     .private.ready .web-intro { margin-top:2vh; }
     .private #clear { margin-top:20px; }
     .private .accent { color:#baf4dc; }
+    .private .insights { padding:16px; border:1px solid #baf4dc52; border-radius:16px;
+      background:#baf4dc09; display:flex; gap:12px; margin:24px 0 0; cursor:pointer; align-items:flex-start; }
+    .private .insights input { width:20px; height:20px; flex:none; margin:2px 0 0; accent-color:#baf4dc; }
+    .private .insights small { display:block; font-size:.91rem; line-height:1.5; color:var(--muted); margin-top:5px; }
+    .private .insights:focus-within { outline:2px solid #baf4dc; }
     .private #lock { margin-bottom:18px; width:104px; height:69px; }
     @media(max-width:759px) {
+      .private #lock { width:80px; height:54px; margin-bottom:10px; }
+      .private:not(.ready) .web-intro { margin-top:18px; }
+      .private h1 { font-size:clamp(2.7rem,12vw,3.5rem); }
       .private.ready .web-intro { margin:0 auto 16px; }
       .private.ready .web-intro h1 { display:none; }
       .private.ready .web-intro p { font-size:.85rem; margin-top:6px; }
@@ -35,9 +43,14 @@
     <p role="status" class="note" id="gate-status"></p>
     <div id="gate-actions">
       <a class="cta" id="install" rel="noreferrer" href="https://github.com/apps/__APP__/installations/new">Choose repositories on GitHub ↗</a>
+      <label class="insights"><input id="insights" type="checkbox" autocomplete="off">
+        <span><strong>Include commit history</strong> · Optional
+          <small>Scan your PR descriptions and commit messages for AI credits. Includes indexed default branches and a sample of your PRs. Applies to this sign-in only.</small>
+        </span>
+      </label>
       <p class="fine" id="returning">Already installed? <a id="sign-in" href="/start">Sign in with GitHub</a></p>
-      <p class="fine">Using multiple organizations? Install once per account, then sign in once. Choose <strong>Only select repositories</strong> for up to 100 repos total across 10 installations. Access is read-only for pull requests and metadata. Your organization may require SSO or admin approval.</p>
-      <p class="fine">A Cloudflare Worker calculates your cards, then requests token revocation. We save no visitor credentials or activity. No tracking, AI requests or public links. GitHub keeps your app installation until you <a href="https://github.com/settings/installations" rel="noreferrer">remove it</a>.</p>
+      <p class="fine"><strong>No tracking or database.</strong> The Cloudflare Worker processes activity in memory and requests token revocation. We don’t save or log your text, credentials or results. No AI services or public links. GitHub keeps the installation until you <a href="https://github.com/settings/installations" rel="noreferrer">remove it</a>.</p>
+      <p class="fine" id="organizations">Using multiple organizations? Install once per account, then sign in once. Choose <strong>Only select repositories</strong> for up to 100 repos total across 10 installations. Access is read-only for pull requests and metadata. Your organization may require SSO or admin approval.</p>
     </div>
     <p class="fine">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-end-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></p>
     <p class="fine"><a href="https://yearenddiff.dev/" rel="noreferrer">Use a public username instead</a></p>
@@ -45,6 +58,7 @@
   <div id="private-result" hidden>
     <h1>Your private<br>recap.</h1>
     <p id="scope"></p>
+    <p class="fine" id="coverage" hidden></p>
     <p class="fine">Only this tab has the deck. PNGs hide names but include counts and timing. Review before sharing.</p>
     <button id="clear" type="button">Clear recap</button>
   </div>
