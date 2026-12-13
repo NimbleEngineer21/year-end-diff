@@ -20,10 +20,10 @@
 <style>
   :root {
     color-scheme: dark;
-    --paper: #15121f;
-    --ink: #fbf6ff;
+    --paper: #100f19;
+    --ink: #fffaf1;
     --muted: #c7bed4;
-    --card-color: #454cba;
+    --mint: #baf4dc;
     --card-accent: #ffe0ad;
     font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
     color: var(--ink);
@@ -31,8 +31,6 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100svh; }
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background: radial-gradient(ellipse at 50% 34%, color-mix(in srgb, var(--card-color) 33%, transparent), transparent 70%); }
   .shell {
     width: min(calc(100% - 32px), 508px, max(304px, calc((100svh - 192px) * .8)));
     margin: auto;
@@ -41,25 +39,26 @@
   header { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin-bottom: 16px; }
   .brand { display: flex; align-items: center; gap: .6rem; font-size: 1rem; font-weight: 750; }
   .brand-mark { color: var(--card-accent); font: 700 .86rem ui-monospace, monospace; white-space: nowrap; }
-  #source { color: var(--muted); font-size: .78rem; }
-  #progress { display: flex; gap: clamp(2px, .55vw, 5px); margin-bottom: 10px; }
+  #source { color: var(--muted); font-size: .82rem; }
+  #source a { display: inline-block; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+  #progress { display: flex; gap: clamp(2px, .55vw, 5px); margin-bottom: clamp(14px, 2svh, 20px); }
   #progress span { flex: 1; height: 3px; border-radius: 2px; background: #fff3; }
   #progress .seen { background: #fffc; }
   #progress .current { background: var(--card-accent); }
   .story { position: relative; container-type: inline-size; }
   #stage {
     aspect-ratio: 4 / 5;
-    background: #292040;
-    border-radius: clamp(17px, 4cqw, 25px);
+    background: #171524;
+    border-radius: clamp(15px, 4cqw, 21px);
     overflow: hidden;
-    box-shadow: 0 20px 55px #0906118c, 0 0 0 1px #fff2;
+    box-shadow: 0 0 0 1px #fff3;
   }
   #stage[data-navigable] { cursor: pointer; }
   #stage:has(.static-deck) { aspect-ratio: auto; min-height: 300px; }
   .static-deck { padding: 24px; }
   .static-deck h2 { font-size: 1.05rem; }
   .static-deck a { color: var(--card-accent); }
-  .static-deck pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .static-deck pre { font: .8rem/1.5 ui-monospace, monospace; white-space: pre; overflow-x: auto; }
   #stage > svg { display: block; inline-size: 100%; height: auto; }
   .github-profile { cursor: pointer; color: var(--card-accent); text-underline-offset: .17em; overflow-wrap: anywhere; }
   .github-profile:hover { color: var(--ink); }
@@ -71,13 +70,13 @@
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap; }
   button { min-height: 42px; appearance: none; border: 1px solid #fff3; background: #ffffff0d;
-    color: var(--ink); padding: .5rem .82rem; border-radius: 999px;
+    color: var(--ink); padding: .5rem .82rem; border-radius: 10px;
     font-family: inherit; font-size: .83rem; font-weight: 600; line-height: 1.15;
     cursor: pointer; }
   button:hover:not(:disabled):not([aria-disabled="true"]) { background: #fff2; }
   button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   button:disabled { opacity: .42; cursor: default; }
-  button[aria-pressed="true"], button.primary { background: var(--ink); color: var(--paper); }
+  button[aria-pressed="true"], button.primary { background: var(--mint); color: var(--paper); }
   button.primary:hover:not(:disabled), button[aria-pressed="true"]:hover:not(:disabled) { background: var(--card-accent); }
   button.quiz-choice { display: grid; grid-template-columns: 1em minmax(0, 1fr) 1em;
     align-items: center; gap: .65em; padding: .2em 4.4%; min-height: max(34px, 8.7cqw);
@@ -94,12 +93,12 @@
   button.quiz-choice[data-result="incorrect"] { border-color: #ffa6aa; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .controls { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px;
-    flex-wrap: wrap; margin-top: 14px; }
+    flex-wrap: wrap; margin-top: clamp(18px, 2.6svh, 26px); }
   .paging { flex-wrap: nowrap; }
   .paging button { width: 42px; padding: 0; font-size: 1.15rem; }
   .counter { min-width: 3.4rem; text-align: center; font: 550 .79rem ui-monospace, monospace; color: var(--muted); }
-  .exports { justify-content: flex-end; margin-top: 8px; }
-  #encore { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+  .exports { justify-content: center; gap: 20px; margin-top: 16px; }
+  #encore { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
   #more { background: var(--card-accent); color: #201735; margin-inline-start: auto; }
   #more:hover:not(:disabled) { background: var(--ink); }
   #sharing { display: grid; justify-items: end; gap: 7px; margin-top: 13px; text-align: end; }
@@ -117,7 +116,7 @@
   .web-demo > header { border-bottom: 1px solid #e8ddff29; padding-bottom: 16px; margin-bottom: 28px; }
   .web-demo .deck-player { max-inline-size: min(100%, 445px); margin-inline: auto; }
   .web-demo .web-intro { display: block; margin: 0 auto 30px; max-inline-size: 445px; }
-  .web-intro h1 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(3.4rem, 8vw, 7.4rem);
+  .web-intro h1 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(3.25rem, 7vw, 6.15rem);
     letter-spacing: -.065em; line-height: .92; margin: 0; text-wrap: balance; }
   .web-intro p { max-inline-size: 33ch; color: #d4cbe2; font-size: 1.06rem; line-height: 1.58; margin: 20px 0 0; }
   .intro-actions { margin-top: 24px; gap: 16px; }
@@ -125,12 +124,8 @@
   .intro-actions a { color: var(--ink); font-size: .86rem; text-underline-offset: .25em; }
   .web-intro .privacy-note { font-size:.82rem; line-height:1.45; margin:10px 0 0; color:var(--muted); }
   .private-option { margin-top: 22px; }
-  .private-option a { display: inline-flex; align-items: center; gap: 10px; background: #baf4dc; color: #10241d;
-    font-weight: 720; text-decoration: none; padding: 14px 22px; border-radius: 30px; }
-  .private-option a:hover { background: #e3fff2; }
-  .web-intro .private-option p { font-size: .86rem; margin-top: 9px; max-inline-size: 44ch; }
-  .private-option + #public-form { border-top: 1px solid #e8ddff31; padding-top: 18px; margin-top: 20px; }
-  .private-option + #public-form .public-field label { color: var(--ink); }
+  .private-option a { display:inline-flex; align-items:center; gap:8px; color:var(--mint); font-weight:650; text-underline-offset:4px; }
+  .web-intro .private-option p { font-size:.88rem; margin-top:6px; max-inline-size:45ch; }
   #public-form { max-inline-size: 460px; margin-top: 24px; }
   .public-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .public-field > label { grid-column: 1 / -1; color: var(--muted); font-size: .86rem; }
@@ -145,7 +140,9 @@
   .local-guide a:hover { color: #baf4dc; }
   #public-actions .local-guide { margin-top: 18px; }
   #public-status:empty { display: none; }
-  #public-actions { margin-block: 13px 9px; max-width: 440px; }
+  #public-actions { margin-block: 22px 14px; max-width: 440px; }
+  #public-actions > .row:first-child { column-gap: clamp(9px, 2vw, 16px); }
+  #public-actions #public-details { margin-top: 14px; }
   #public-actions p { max-inline-size: none; }
   #handoff { color: var(--ink); background: #211931; border: 1px solid #e8ddff45; border-radius: 20px;
     padding: clamp(16px, 4vw, 28px); width: min(480px, 92vw); max-height: 90dvh; }
@@ -200,17 +197,10 @@
   @media (prefers-reduced-motion: no-preference) {
     .showing-public #stage > svg { animation: card-reveal .32s ease-out both; }
     #stage[data-back] { --slide: -5%; }
-    .story-badge, .story-column {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: stamp .46s .06s cubic-bezier(.18,.8,.3,1.26) backwards;
-    }
     .story-column {
+      transform-box: fill-box;
       transform-origin: bottom;
       animation: lift .4s ease-out backwards;
-    }
-    @keyframes stamp {
-      from { opacity: 0; transform: scale(.64) rotate(-15deg); }
     }
     @keyframes lift {
       from { transform: scaleY(.02); }
@@ -225,19 +215,20 @@
     content: "Loading your recap…"; display: grid; place-items: center; position: absolute; inset: 0 0 auto;
     aspect-ratio: 4 / 5; border-radius: 24px; background: #292040; color: var(--card-accent);
   }
+  .deck-player { scroll-margin-top: 14px; }
   .deck-player:focus-visible { outline: 2px solid var(--card-accent); outline-offset: 6px; }
   [hidden] { display: none !important; }
   @media (min-width: 760px) {
-    .web-demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
-      column-gap: clamp(32px, 8vw, 106px); padding-top: 30px; align-items: start; }
+    .web-demo { display: grid; grid-template-columns: minmax(0,1fr) min(43vw,440px);
+      column-gap: clamp(32px, 7vw, 106px); padding-top: 30px; align-items: start; }
     .web-demo > header { grid-column: 1 / -1; margin-bottom: 34px; }
-    .web-demo .web-intro { max-inline-size: none; margin: clamp(54px, 14vh, 136px) 0 0; }
+    .web-demo .web-intro { max-inline-size: none; margin: clamp(22px, 6vh, 76px) 0 0; }
     .web-demo .deck-player { width: 100%; margin: 0; }
     .web-intro h1 { text-wrap: unset; }
     .showing-public .web-intro { margin-top: 10px; min-width: 0; }
     #public-result-heading { font-size: clamp(3.3rem, 6.6vw, 5.5rem); }
     #public-result-copy { margin-top: 14px; }
-    .web-intro #public-actions { margin-top: 16px; }
+    .web-intro #public-actions { margin-top: 24px; }
     .web-intro .recap-options { margin-top: 16px; }
   }
   @media (min-width: 760px) and (max-width: 999px) {
@@ -247,7 +238,6 @@
   }
   @media (max-width: 759px) {
     .web-demo { width: calc(100% - 32px); }
-    .deck-player { scroll-margin-top: 14px; }
     .web-demo.showing-public .web-intro { display: none; }
   }
   @media (pointer: coarse) {
@@ -258,6 +248,52 @@
     .controls { justify-content: center; }
     .exports { justify-content: center; }
   }
+  .web-demo:not(.private):not(.showing-public) #deck-player:not(.playing) :is(#deck-controls,#progress) { display:none }
+  .web-demo:not(.private):not(.showing-public) #deck-player:not(.playing) #stage { cursor:pointer }
+  #public-entry .privacy-note { max-inline-size:49ch; }
+  #public-entry .privacy-note strong { display:block; color:var(--ink); margin-bottom:3px; }
+  #public-status { color:#ffe0ad }
+  .web-demo .web-intro { min-width:0 }
+  .recipient #make-yours { order:-1 }
+  #public-actions .recap-options button, #make-yours:not(.primary), .exports button, #post-toggle {
+    background:none; border-color:transparent; text-underline-offset:4px; text-decoration:underline;
+    padding-inline:4px; color:var(--muted) }
+  #public-actions .recap-options button:hover, #make-yours:not(.primary):hover, .exports button:hover, #post-toggle:hover { color:var(--ink) }
+  #extras { margin-top:16px; border-top:1px solid #ffffff24 }
+  #extras summary { padding:13px 0 5px; cursor:pointer; font-size:.95rem; font-weight:620 }
+  #public-actions .recap-options { margin:6px 0; gap:0 12px }
+  #public-actions .ai-evidence { margin-top:0 }
+  #replay-public { padding-inline:9px }
+  #deck-controls:has(#replay-public:not([hidden])) :is(#share,#autoplay) { display:none }
+  #deck-controls:has(#replay-public:not([hidden])) #replay-public { color:var(--mint) }
+  .controls button { padding-inline:10px }
+  .paging button { padding:0 }
+  .controls .paging { gap:clamp(4px, 1vw, 10px) }
+  #post-toggle[aria-expanded=true] { color:var(--mint) }
+  #composer { scroll-margin-block:20px }
+  #public-actions .local-guide { margin-top:14px }
+  .web-demo .intro-actions { margin-top:20px }
+  .web-demo #start-demo { min-height:42px }
+  @media (max-width:759px) {
+    .web-demo > header { margin-bottom:clamp(18px, 2.8svh, 28px); padding-bottom:14px }
+    .web-intro p { margin-top:14px; line-height:1.43 }
+    #public-form { margin-top:18px }
+    .private-option { margin-top:14px }
+    .web-demo .intro-actions { gap:10px }
+    .web-demo .intro-actions a,.web-demo .intro-actions .local-guide { font-size:.8rem }
+    .web-demo .web-intro { margin-bottom:22px }
+    .web-demo .deck-player { max-inline-size:min(100%, max(295px,calc((100svh - 256px)*.8)),445px) }
+    .web-demo.showing-public #public-actions { margin-top:clamp(20px, 3svh, 28px) }
+    .controls { justify-content:space-between }
+  }
+  @media (max-width:365px) {
+    .controls { gap:4px }
+    .controls button { padding-inline:7px; font-size:.78rem }
+    .paging button { width:36px; padding:0; font-size:1rem }
+    .controls .row { gap:3px }
+    .counter { min-width:3.1rem }
+    .public-field button { padding-inline:9px }
+  }
 </style>
 <meta name="yid-story-previews" content="1">
 </head>
@@ -266,19 +302,19 @@
   <header><span class="brand"><span class="brand-mark" aria-hidden="true">+ / −</span>Year-End Diff</span><span id="source"></span></header>
   <aside class="web-intro">
     <div id="public-entry">
-      <h1>A year of<br>changes.</h1>
-      <p>Which repo got a second act? What day did you open the most PRs? Find the stories in your GitHub activity.</p>
-<div class="private-option"><a href="https://private.yearenddiff.dev/" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Sign in with GitHub</a><p>Include private PRs from repositories you select. Read-only access. No tracking or saved results in private recaps.</p></div>
+      <h1>Your GitHub<br>year in cards.</h1>
+      <p>Which repo got a second act? See the stories in your public GitHub activity.</p>
       <form id="public-form" hidden>
         <div class="public-field">
-          <label for="github-username">Or use a public GitHub username</label>
+          <label for="github-username">Public GitHub username</label>
           <input id="github-username" class="public-input" name="username" type="text" placeholder="octocat" maxlength="40"
                  required autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="public-status">
           <button class="primary" id="create-card" type="submit">Make my recap</button>
         </div>
         <p id="public-status" role="status"></p>
-        <p class="privacy-note">Public recaps use anonymous analytics. We don’t send usernames to analytics or save your deck.</p>
+        <p class="privacy-note"><strong>Public activity only. No sign-in needed.</strong>Public recaps use anonymous analytics. We don’t send usernames to analytics or save your deck.</p>
       </form>
+<div class="private-option"><a href="https://private.yearenddiff.dev/" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Include private repos</a><p>Sign in with GitHub for read-only access to selected repos. No tracking or saved results in private recaps.</p></div>
       <div class="row intro-actions">
         <button id="start-demo" hidden>Start demo</button>
         <span class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-end-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></span>
@@ -304,7 +340,7 @@
       </div>
       <div class="row">
         <button id="autoplay" aria-pressed="false">Autoplay</button>
-        <button id="share" hidden>Share card</button>
+        <button id="share" hidden>Summary</button>
       </div>
     </nav>
     <div id="encore" hidden>
@@ -313,25 +349,30 @@
     </div>
     <div id="public-actions" hidden>
       <div class="row">
-        <button class="primary" id="share-public"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align: -.22em"><path d="M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m-4-10 3-3a4 4 0 0 1 6 6l-3 3"/></svg> Share link</button>
+        <button id="share-public"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align: -.22em"><path d="M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m-4-10 3-3a4 4 0 0 1 6 6l-3 3"/></svg> <span id="share-label">Share link</span></button>
+        <button id="post-toggle" aria-controls="composer" aria-expanded="false">Create post</button>
         <button id="make-yours">Make yours</button>
         <button id="replay-public" hidden>Replay recap</button>
       </div>
       <input id="public-link" class="public-input" readonly aria-label="Public card link" hidden>
       <p id="link-status" role="status"></p>
       <p id="public-details"></p>
-      <div class="row recap-options">
+      <details id="extras">
+        <summary>More stories and remixes</summary>
+        <div class="row recap-options">
         <button id="public-duet" type="button" hidden>Find a review duet</button>
         <button id="ai-reviews" type="button" aria-describedby="ai-review-status">Find AI-linked reviews</button>
-        <button id="manual-copilot" type="button" hidden>Remix with Copilot</button>
+        <button id="manual-copilot" type="button" hidden>Pick highlights in Copilot</button>
         <button id="remix" type="button" aria-describedby="remix-status" hidden>Remix with local AI</button>
       </div>
+      </details>
       <p id="remix-status" role="status"></p>
       <p id="ai-review-status" role="status"></p>
       <details class="ai-evidence">
         <summary>How do you spot AI assistance?</summary>
-        <p>We check up to 50 public PR descriptions and 50 commit messages for explicit credits like “Co-authored-by: Claude.” Missing credits and false matches are possible. The percentage measures messages with credits, never the amount of code AI wrote.</p>
-        <p>Blank descriptions count toward the sample. Missing fields are unknown. <span id="commit-coverage"></span></p>
+        <p>We check up to 200 recent public PR descriptions and search the year’s public commits on default branches for explicit credits like “Co-authored-by: Claude.” Missing credits and false matches are possible. The percentage measures messages with credits, never the amount of code AI wrote.</p>
+        <p>Blank descriptions count toward the sample. Missing fields are unknown.</p>
+        <p id="commit-coverage"></p>
         <p>The optional review check looks at up to five PRs with explicit credits or a recognized coding app as author. A review doesn’t tell us who ran the app. We never infer AI use from speed or volume.</p>
       </details>
       <p id="public-duet-status" role="status"></p>
@@ -440,7 +481,7 @@ THE SOFTWARE.
   </div>
   </section>
 </main>
-<script id="deck-data" type="application/json">{"year":2026,"mode":"demo","cards":[{"id":"cover","title":"2026 in Diff","layout":"cover","unit":"Your engineering year in review","quip":"For the changes that made it out of the draft.","theme":0,"motif":0},{"id":"totals","title":"The year in numbers","layout":"bars","items":[["Pull requests opened",107],["Reviews given",71],["Commits",427],["Tickets completed",61],["Docs pages",31]],"quip":"Small changes add up fast.","theme":2,"motif":10},{"id":"workflow","title":"A second set of eyes","layout":"bars","unit":"PRs opened · 55 in personal repos, 52 in org repos","items":[["Another human",44],["Automation only",21],["Self-review only",21],["No recorded review",21]],"theme":1,"motif":7},{"id":"repo_comeback","title":"Back in the rotation","layout":"metric","unit":"Days between your visible contributions to riya/map-room","value":100,"quip":"Some tabs are worth reopening.","theme":4,"motif":20},{"id":"direct_pushes","title":"Straight to the default branch","layout":"metric","unit":"Recorded direct pushes in the repositories checked","value":11,"quip":"Sometimes the shortest route wins.","theme":5,"motif":3},{"id":"top_repos","title":"Most visited repositories","layout":"bars","items":[["riya/paper-kite",201],["studio/north-star",188],["riya/violet-api",171],["community/relay",44],["riya/map-room",1]],"quip":"Some tabs never really closed.","theme":3,"motif":13},{"id":"repo_lifecycle","title":"Your repositories","layout":"bars","unit":"Quiet means prior-year work and no visible work this year","items":[["Created",1],["Archived",1],["Quiet since last year",1]],"theme":0,"motif":26},{"id":"outside_repos","title":"Beyond your personal repos","layout":"list","items":[["Repositories","2"],["PRs, reviews, and commits","232"],["Licensed public repositories","1"]],"theme":2,"motif":8},{"id":"new_org_work","title":"New in your recorded org work","layout":"metric","unit":"Present in this year’s fetched code activity and absent from the prior-year data","value":1,"theme":1,"motif":14},{"id":"percentile","title":"Your PR percentile","layout":"metric","unit":"Among active members in the selected organization","value":"83rd","private":true,"theme":4,"motif":5},{"id":"chronotype","title":"When you hit commit","layout":"hist","unit":"Local hour of authored commits","bins":[1,0,0,0,0,0,0,0,0,40,39,30,43,36,34,31,39,30,30,39,35,0,0,0],"private":true,"theme":5,"motif":18},{"id":"quiz","title":"How many repositories did you work in?","layout":"quiz","options":["5","7","10"],"answer":0,"theme":3,"motif":2},{"id":"haiku","title":"A year in three lines","layout":"poem","lines":["Blue light on the keys","Small changes find their places","Morning starts again"],"quip":"One last change before you close the laptop.","theme":0,"motif":11},{"id":"taste_shift","title":"Changing lanes","layout":"list","items":[["Q1","riya/paper-kite"],["Q2","riya/violet-api"],["Q3","studio/north-star"],["Q4","riya/paper-kite"]],"theme":2,"motif":21},{"id":"review_duet","title":"Review duet","layout":"bars","unit":"Your busiest two-way review exchange","items":[["You reviewed",31],["They reviewed yours",54]],"quip":"A good back-and-forth beats a solo.","theme":1,"motif":4},{"id":"tickets_done","title":"Moving to done","layout":"metric","unit":"Tickets completed","value":61,"theme":4,"motif":29},{"id":"commits","title":"One change at a time","layout":"metric","unit":"Authored commits","value":427,"theme":5,"motif":16},{"id":"share","title":"2026 in Diff","layout":"share","items":[["PRs opened",107],["Reviews given",71],["Commits",427],["Tickets done",61],["Pages",31]],"theme":3,"motif":24}],"more":[{"id":"prs","title":"Pull requests","layout":"metric","unit":"Opened this year","value":107,"theme":0,"motif":1},{"id":"merges","title":"Across the finish line","layout":"metric","unit":"Pull requests merged","value":107,"theme":2,"motif":17},{"id":"reviews_given","title":"A second pair of eyes","layout":"metric","unit":"Reviews you submitted","value":71,"theme":1,"motif":9},{"id":"reviews_received","title":"Good things get reviewed","layout":"metric","unit":"Reviews on your PRs","value":115,"theme":4,"motif":15},{"id":"tickets","title":"On the board","layout":"metric","unit":"Tickets opened in your scope","value":61,"theme":5,"motif":22},{"id":"docs","title":"Written down","layout":"metric","unit":"Pages created or last edited","value":31,"quip":"Future you says thanks.","theme":3,"motif":12},{"id":"repo_range","title":"Across the codebase","layout":"metric","unit":"Repositories you worked in","value":5,"theme":0,"motif":27},{"id":"first_repo","title":"New on your map","layout":"metric","unit":"Active this year and absent from last year's visible activity","value":"riya/violet-api","theme":2,"motif":6},{"id":"deep_cut","title":"The deep cut","layout":"metric","unit":"One visible return visit this year","value":"riya/map-room","theme":1,"motif":30},{"id":"year_over_year","title":"Then and now","layout":"bars","unit":"Your PRs, reviews given, and commits","items":[["2025",4],["2026",605]],"theme":4,"motif":25},{"id":"rare_repo","title":"A quick detour","layout":"metric","unit":"One recorded contribution in this repository","value":"riya/map-room","theme":5,"motif":19},{"id":"code_twin","title":"Code twin","layout":"metric","unit":"Repositories shared with one review collaborator","value":4,"theme":3,"motif":23},{"id":"commit_mix","title":"The commit mix","layout":"bars","unit":"Commit title prefixes","items":[["feat",118],["fix",100],["chore",66],["test",56],["refactor",48],["docs",39]],"quip":"The year had a little of everything.","theme":0,"motif":28},{"id":"monthly","title":"A year in motion","layout":"hist","unit":"Activity by month","bins":[59,59,67,58,61,62,65,44,52,81,62,27],"theme":2,"motif":31},{"id":"peak_month","title":"Peak season","layout":"metric","unit":"81 recorded contributions","value":"Oct","theme":1,"motif":32},{"id":"active_days","title":"Days on the record","layout":"metric","unit":"Days with recorded work","value":252,"theme":4,"motif":33},{"id":"streak","title":"On a roll","layout":"metric","unit":"Longest run of consecutive active days","value":17,"theme":5,"motif":34},{"id":"weekdays","title":"The week at work","layout":"bars","unit":"Active days by weekday","items":[["Mon",38],["Tue",31],["Wed",36],["Thu",34],["Fri",39],["Sat",37],["Sun",37]],"theme":3,"motif":35},{"id":"projects","title":"Where tickets landed","layout":"bars","items":[["Studio",24],["Toolkit",21],["Platform",16]],"theme":0,"motif":36},{"id":"spaces","title":"Where words landed","layout":"bars","items":[["Field notes",19],["Library",12]],"theme":2,"motif":37},{"id":"archetype","title":"Your work archetype","layout":"metric","unit":"Based on your activity mix","value":"The Builder","theme":1,"motif":38}],"posthog":{"token":"phc_C3PsmmJRusSCW4bHZUVD4qZpPLXuKRXHLQPZAwMDQxUr","region":"us"}}</script>
+<script id="deck-data" type="application/json">{"year":2026,"mode":"demo","cards":[{"id":"cover","title":"2026 in Diff","layout":"cover","unit":"Your engineering year in review","quip":"For the changes that made it out of the draft.","theme":0,"motif":0},{"id":"totals","title":"The year in numbers","layout":"bars","items":[["Pull requests opened",107],["Reviews given",71],["Commits",427],["Tickets completed",61],["Docs pages",31]],"quip":"Small changes add up fast.","theme":2,"motif":10},{"id":"workflow","title":"A second set of eyes","layout":"bars","unit":"PRs opened · 55 in personal repos, 52 in org repos","items":[["Another human",44],["Automation only",21],["Self-review only",21],["No recorded review",21]],"theme":1,"motif":7},{"dates":["Dec 20, 2025","Mar 30, 2026"],"id":"repo_comeback","title":"Back in the rotation","layout":"metric","unit":"Days between your visible contributions to riya/map-room","value":100,"quip":"Some tabs are worth reopening.","theme":4,"motif":20},{"id":"direct_pushes","title":"Straight to the default branch","layout":"metric","unit":"Recorded direct pushes in the repositories checked","value":11,"quip":"Sometimes the shortest route wins.","theme":5,"motif":3},{"id":"top_repos","title":"Most visited repositories","layout":"bars","items":[["riya/paper-kite",201],["studio/north-star",188],["riya/violet-api",171],["community/relay",44],["riya/map-room",1]],"quip":"Some tabs never really closed.","theme":3,"motif":13},{"id":"repo_lifecycle","title":"Your repositories","layout":"bars","unit":"Quiet means prior-year work and no visible work this year","items":[["Created",1],["Archived",1],["Quiet since last year",1]],"theme":0,"motif":26},{"id":"outside_repos","title":"Beyond your personal repos","layout":"list","items":[["Repositories","2"],["PRs, reviews, and commits","232"],["Licensed public repositories","1"]],"theme":2,"motif":8},{"id":"new_org_work","title":"New in your recorded org work","layout":"metric","unit":"Present in this year’s fetched code activity and absent from the prior-year data","value":1,"theme":1,"motif":14},{"id":"percentile","title":"Your PR percentile","layout":"metric","unit":"Among active members in the selected organization","value":"83rd","private":true,"theme":4,"motif":5},{"id":"chronotype","title":"When you hit commit","layout":"hist","unit":"Local hour of authored commits","bins":[1,0,0,0,0,0,0,0,0,40,39,30,43,36,34,31,39,30,30,39,35,0,0,0],"private":true,"theme":5,"motif":18},{"id":"quiz","title":"How many repositories did you work in?","layout":"quiz","options":["5","7","10"],"answer":0,"theme":3,"motif":2},{"id":"haiku","title":"A year in three lines","layout":"poem","lines":["Blue light on the keys","Small changes find their places","Morning starts again"],"quip":"One last change before you close the laptop.","theme":0,"motif":11},{"id":"taste_shift","title":"Changing lanes","layout":"list","items":[["Q1","riya/paper-kite"],["Q2","riya/violet-api"],["Q3","studio/north-star"],["Q4","riya/paper-kite"]],"theme":2,"motif":21},{"id":"review_duet","title":"Review duet","layout":"bars","unit":"Your busiest two-way review exchange","items":[["You reviewed",31],["They reviewed yours",54]],"quip":"A good back-and-forth beats a solo.","theme":1,"motif":4},{"id":"commit_mix","title":"The commit mix","layout":"bars","unit":"Commit title prefixes","items":[["feat",118],["fix",100],["chore",66],["test",56],["refactor",48],["docs",39]],"quip":"The year had a little of everything.","theme":4,"motif":29},{"id":"monthly","title":"A year in motion","layout":"hist","unit":"Activity by month","bins":[59,59,67,58,61,62,65,44,52,81,62,27],"theme":5,"motif":16},{"id":"share","title":"2026 in Diff","layout":"share","items":[["PRs opened",107],["Reviews given",71],["Commits",427],["Tickets done",61],["Pages",31]],"theme":3,"motif":24}],"more":[{"id":"merges","title":"Across the finish line","layout":"metric","unit":"Pull requests merged","value":107,"theme":0,"motif":1},{"id":"reviews_received","title":"Good things get reviewed","layout":"metric","unit":"Reviews on your PRs","value":115,"theme":2,"motif":17},{"id":"tickets","title":"On the board","layout":"metric","unit":"Tickets opened in your scope","value":61,"theme":1,"motif":9},{"id":"first_repo","title":"New on your map","layout":"metric","unit":"Active this year and absent from last year's visible activity","value":"riya/violet-api","theme":4,"motif":15},{"id":"deep_cut","title":"The deep cut","layout":"metric","unit":"One visible return visit this year","value":"riya/map-room","theme":5,"motif":22},{"id":"year_over_year","title":"Then and now","layout":"bars","unit":"Your PRs, reviews given, and commits","items":[["2025",4],["2026",605]],"theme":3,"motif":12},{"id":"rare_repo","title":"A quick detour","layout":"metric","unit":"One recorded contribution in this repository","value":"riya/map-room","theme":0,"motif":27},{"id":"code_twin","title":"Code twin","layout":"metric","unit":"Repositories shared with one review collaborator","value":4,"theme":2,"motif":6},{"id":"active_days","title":"Days on the record","layout":"metric","unit":"Days with recorded work","value":252,"theme":1,"motif":30},{"id":"streak","title":"On a roll","layout":"metric","unit":"Longest run of consecutive active days","value":17,"theme":4,"motif":25},{"id":"weekdays","title":"The week at work","layout":"bars","unit":"Active days by weekday","items":[["Mon",38],["Tue",31],["Wed",36],["Thu",34],["Fri",39],["Sat",37],["Sun",37]],"theme":5,"motif":19},{"id":"projects","title":"Where tickets landed","layout":"bars","items":[["Studio",24],["Toolkit",21],["Platform",16]],"theme":3,"motif":23},{"id":"spaces","title":"Where words landed","layout":"bars","items":[["Field notes",19],["Library",12]],"theme":0,"motif":28},{"id":"archetype","title":"Your work archetype","layout":"metric","unit":"Based on your activity mix","value":"The Builder","theme":2,"motif":31}],"posthog":{"token":"phc_C3PsmmJRusSCW4bHZUVD4qZpPLXuKRXHLQPZAwMDQxUr","region":"us"}}</script>
 <script>
 "use strict";
 const deck = JSON.parse(document.querySelector("#deck-data").textContent);
@@ -455,16 +496,14 @@ for (const card of [...highlights, ...extraCards]) {
 }
 const NS = "http://www.w3.org/2000/svg";
 const W = 1080, H = 1350;
-const INK = "#fff8f1";
+const INK = "#fffaf1";
 const FONT = '"Avenir Next", "Segoe UI", system-ui, sans-serif';
 const MONO = "ui-monospace, Menlo, Consolas, monospace";
 const decimal = new Intl.NumberFormat("en-US");
 const themes = [
-  ["#211349", "#4c54cb", "#ffe0ad"], ["#49182e", "#bb376b", "#ffd0c2"],
-  ["#082d33", "#14766d", "#baf4dc"], ["#341637", "#824597", "#f9d9ff"],
-  ["#142947", "#305da6", "#cfebff"], ["#49232d", "#a1533a", "#ffe0ab"]
+  ["#171524","#baf4dc"], ["#2a1b32","#ffd6b1"], ["#102e30","#baf4dc"],
+  ["#171524","#baf4dc"], ["#1e213f","#cbc1ff"], ["#302125","#ffe0ad"]
 ];
-const motifs = ["branches", "patch", "contours", "waves", "contributions", "constellation", "traces", "orbits"];
 const $ = id => document.getElementById(id);
 const stage = $("stage");
 const quiz = $("quiz");
@@ -493,7 +532,7 @@ function label(parent, value, x, y, width, size, opts = {}) {
   if (value === "") return null;
   const node = svg(parent, "text", {
     x, y, "font-size": size, "font-weight": opts.weight || 600,
-    "font-family": opts.mono ? MONO : FONT,
+    "font-family": opts.serif ? "Georgia, serif" : opts.mono ? MONO : FONT,
     "font-style": opts.italic ? "italic" : "normal",
     fill: opts.fill || INK, "data-max-width": width, "data-min-x": x,
     "text-anchor": "start"
@@ -506,21 +545,24 @@ function label(parent, value, x, y, width, size, opts = {}) {
   const measured = measure();
   if (measured > width - 12) {
     const resized = Math.floor(size * (width - 12) / measured);
-    node.setAttribute("font-size", String(Math.max(20, resized)));
+    node.setAttribute("font-size", String(Math.max(Math.min(size, 34), resized)));
     const overflow = measure() > width - 12;
     if (opts.numeric && overflow) {
       node.setAttribute("textLength", width - 12);
       node.setAttribute("lengthAdjust", "spacingAndGlyphs");
     } else if (overflow) {
       const letters = Array.from(String(value));
+      const shorten = n => String(value).includes("/") && n>2 ?
+        letters.slice(0,Math.floor(n/2)).join("")+"…"+letters.slice(-Math.ceil(n/2)).join("") :
+        letters.slice(0,n).join("")+"…";
       let low = 0, high = letters.length;
       while (low < high) {
         const end = Math.ceil((low + high) / 2);
-        node.textContent = letters.slice(0, end).join("") + "…";
+        node.textContent = shorten(end);
         if (measure() <= width - 12) low = end;
         else high = end - 1;
       }
-      node.textContent = letters.slice(0, low).join("") + "…";
+      node.textContent = shorten(low);
     }
   }
   if (opts.center) {
@@ -540,7 +582,7 @@ function heading(parent, value, x, y, width, size, maxLines, opts = {}) {
   if (!String(value).trim()) return y;
   const words = String(value).trim().split(/\s+/);
   const probe = svg(parent, "text", {"font-size": size, "font-weight": opts.weight || 750,
-    "font-family": opts.mono ? MONO : FONT, "font-style": opts.italic ? "italic" : "normal", visibility: "hidden"});
+    "font-family": opts.serif ? "Georgia, serif" : opts.mono ? MONO : FONT, "font-style": opts.italic ? "italic" : "normal", visibility: "hidden"});
   const lines = [];
   let line = "";
   while (words.length && lines.length + 1 < maxLines) {
@@ -560,95 +602,6 @@ function heading(parent, value, x, y, width, size, maxLines, opts = {}) {
   return y + (lines.length - 1) * size * 1.12;
 }
 
-function motif(parent, code, accent) {
-  const family = motifs[code % motifs.length];
-  const variation = Math.floor(code / motifs.length);
-  const g = svg(parent, "g", {stroke: accent, fill: "none", "stroke-linecap": "round"});
-  switch (family) {
-    case "branches": {
-      for (let lane = 0; lane < 5; lane += 1) {
-        const x = 720 + lane * 82 + variation * 23;
-        const y = 192 + (lane * 147 + variation * 74) % 552;
-        svg(g, "path", {d: `M${-215 + lane * 194} 1388 C${100 + lane * 125} 1150 ${x} 1090 ${x} 809 V${y}`,
-          "stroke-width": lane % 2 ? 5 : 3, opacity: lane === 1 ? ".34" : ".22"});
-        for (const offset of [0, 126]) {
-          svg(g, "circle", {cx: x, cy: y + offset, r: offset ? 8 : 13, fill: accent, stroke: "none", opacity: ".29"});
-        }
-      }
-      break;
-    }
-    case "patch": {
-      for (let row = 0; row < 22; row += 1) {
-        const x = -170 + (row * 167 + variation * 97) % 1040;
-        const y = 58 + row * 63;
-        svg(g, "path", {d: `M${x} ${y} h14 ${row % 3 ? `m-7 -7 v14 m24 -7` : `m17 0`} h${80 + row * 39 % 275}`,
-          "stroke-width": row % 4 === 0 ? 5 : 3, opacity: row % 4 === 0 ? ".22" : ".12"});
-      }
-      break;
-    }
-    case "contours": {
-      const x = 1060 - 112 * variation;
-      const y = 1145 - 108 * variation;
-      for (let band = 1; band <= 12; band += 1) {
-        const r = band * 65;
-        svg(g, "path", {d: `M${x - r} ${y} c0 ${-r * 1.1} ${r * 1.62} ${-r} ${r * 1.89} ${-r * .37}
-          s${-r * .31} ${r * 1.74} ${-r * 1.45} ${r * 1.12} q${-r * .45} ${-r * .31} ${-r * .44} ${-r * .75}Z`,
-          "stroke-width": band % 4 === 0 ? 5 : 3, opacity: band % 4 === 0 ? ".23" : ".13"});
-      }
-      break;
-    }
-    case "waves": {
-      for (let wave = 0; wave < 11; wave += 1) {
-        const y = 580 + (wave - variation) * 78;
-        svg(g, "path", {d: `M-60 ${y + 230} C320 ${y + 500} 420 ${y - 192} 756 ${y + 22} S1080 ${y + 132} 1160 ${y - 84}`,
-          "stroke-width": wave % 3 === 0 ? 5 : 3, opacity: wave % 3 === 0 ? ".24" : ".14"});
-      }
-      break;
-    }
-    case "contributions": {
-      for (let col = 0; col < 12; col += 1) {
-        for (let row = 0; row < 8; row += 1) {
-          const value = (col * 23 + row * 41 + row * col * 11 + variation * 17) % 43;
-          if (value < 14) continue;
-          svg(g, "rect", {x: 216 + col * 85 - variation * 76, y: 751 + row * 85 - col * 19,
-            width: 60, height: 60, rx: 12, fill: accent, stroke: "none", opacity: (value - 12) / 190});
-        }
-      }
-      break;
-    }
-    case "constellation": {
-      for (let i = 0; i < 26; i += 1) {
-        const x = 92 + (i * 173 + variation * 211) % 950;
-        const y = 45 + (i * 431 + variation * 71) % 1280;
-        if (i % 3 === 0) {
-          svg(g, "path", {d: `M${x} ${y} l${123 + (i * 43) % 189} ${-112 + (i * 33) % 190}`,
-            "stroke-width": 2, opacity: ".19"});
-        }
-        svg(g, "circle", {cx: x, cy: y, r: i % 3 === 0 ? 8 : 3, fill: accent, stroke: "none", opacity: ".31"});
-      }
-      break;
-    }
-    case "traces": {
-      for (let lane = 0; lane < 14; lane += 1) {
-        const x = 45 + lane * 76;
-        const y = 250 + (lane * 131 + variation * 91) % 980;
-        svg(g, "path", {d: `M${x} 1390 V${y} l${lane % 2 ? -56 : 56} -60 v-100`,
-          "stroke-width": lane % 3 === 0 ? 5 : 2, opacity: lane % 3 === 0 ? ".21" : ".11"});
-      }
-      break;
-    }
-    case "orbits": {
-      const x = 910 - variation * 128, y = 970 - variation * 79;
-      for (let orbit = 1; orbit <= 12; orbit += 1) {
-        const r = 68 * orbit;
-        svg(g, "ellipse", {cx: x, cy: y, rx: r, ry: r * .66, transform: `rotate(-23 ${x} ${y})`,
-          "stroke-width": orbit % 4 === 0 ? 5 : 3, opacity: orbit % 4 === 0 ? ".25" : ".15"});
-      }
-      break;
-    }
-  }
-}
-
 // Only use validated GitHub logins, never arbitrary card or provider text.
 function githubProfile(link, login) {
   link.setAttribute("class", "github-profile");
@@ -659,152 +612,206 @@ function githubProfile(link, login) {
   return link;
 }
 
-function background(root, card, base, color, accent) {
-  const defs = svg(root, "defs");
-  const gradient = svg(defs, "linearGradient", {id: "field", x1: 0, y1: 0, x2: 1, y2: 1});
-  svg(gradient, "stop", {offset: 0, "stop-color": base});
-  svg(gradient, "stop", {offset: ".40", "stop-color": base});
-  svg(gradient, "stop", {offset: 1, "stop-color": color});
-  const glow = svg(defs, "radialGradient", {id: "glow", cx: ".92", cy: ".92", r: ".7"});
-  svg(glow, "stop", {offset: 0, "stop-color": accent, "stop-opacity": ".27"});
-  svg(glow, "stop", {offset: 1, "stop-color": accent, "stop-opacity": 0});
-  svg(root, "rect", {width: W, height: H, fill: "url(#field)"});
-  svg(root, "rect", {width: W, height: H, fill: "url(#glow)"});
-  let decoration = root;
-  if (["bars", "list", "share", "hist"].includes(card.layout)) {
-    // Keep the artwork around the edges, including in the exported SVG.
-    const margins = svg(defs, "clipPath", {id: "margins"});
-    svg(margins, "rect", {width: W, height: 168});
-    svg(margins, "rect", {y: 1190, width: W, height: H - 1190});
-    for (const x of [0, W - 64]) svg(margins, "rect", {x, width: 64, height: H});
-    decoration = svg(root, "g", {"clip-path": "url(#margins)"});
-  }
-  motif(decoration, card.motif, accent);
+function publicProfileLink(link, login) {
+  githubProfile(link, login);
+  link.setAttribute("aria-label", "Public GitHub profile for @" + login);
+  if (link.namespaceURI !== NS) link.textContent = "Public GitHub";
+  return link;
+}
+
+function background(root, card, base, accent) {
+  svg(root, "rect", {width:W, height:H, fill:base});
   const named = publicRecap?.login;
-  const profile = named ? githubProfile(svg(root, "a"), publicRecap.login) : root;
-  label(profile, named ? `@${publicRecap.login}` : "+ / −", 92, 122, named ? 896 : 180, 42,
-        {mono: true, fill: accent, weight: 800});
-  label(root, deck.mode === "private" ? "Year-End Diff · Selected repos" : publicRecap ? "Year-End Diff · Public GitHub" : deck.mode === "demo" ? "Year-End Diff · Demo data" : "Year-End Diff",
-        92, 1256, 540, 27, {fill: INK, weight: 650});
-  if (publicRecap || card.private || card.layout === "share") {
-    label(root, card.private ? "Private card" : String(publicRecap?.year ?? deck.year), 738, 1256, 250, 27,
-          {right: true, fill: accent});
+  const profile = named ? githubProfile(svg(root,"a"), named) : root;
+  const scope = deck.mode === "private" ? "Selected repos" : publicRecap ? "Public GitHub" :
+    card.private ? "Private card" : deck.mode === "demo" ? "Sample data" : "Local recap";
+  label(profile, named ? "@"+named : "+ / −", 92,110,723,42,{mono:true,weight:700});
+  label(root,String(publicRecap?.year ?? deck.year),820,110,168,41,{right:true,mono:true,fill:accent});
+  svg(root,"path",{d:"M92 1201H988",stroke:INK,opacity:.36,"stroke-width":2});
+  const source = named ? publicProfileLink(svg(root,"a"), named) : root;
+  label(source,scope,92,1280,484,36,{mono:true,fill:accent});
+  label(root,"Year-End Diff",594,1280,394,38,{mono:true,right:true});
+}
+
+const titleStyle = {serif:true, italic:true, weight:400};
+const display = value => typeof value === "number" ? decimal.format(value) : value;
+
+// Draw the observation itself into the SVG. Export and playback use the same marks.
+function evidence(root, fact, accent, y) {
+  const id = fact.id.replaceAll("_","-");
+  const group = svg(root,"g",{transform:"translate(92 "+y+")", "data-evidence":id,
+    "stroke-linecap":"round",stroke:accent,fill:"none","stroke-width":7,"aria-hidden":"true"});
+  const path = (d,opts={}) => svg(group,"path",{d,...opts});
+  const dot = (cx,cy,fill=accent,r=15) => svg(group,"circle",{cx,cy,r,fill,stroke:"none"});
+  const faint = {opacity:.35,"stroke-width":3,"stroke-dasharray":"6 17"};
+  const amber = "#ffe0ad";
+  if (id==="comeback" || id==="repo-comeback") {
+    path("M16 75H880",faint);
+    path("M16 75C100 75 110 -8 195 -8H701C786 -8 796 75 880 75");
+    dot(16,75,amber,19);
+    dot(880,75,accent,19);
+    if (fact.dates) {
+      label(root,fact.dates[0],92,y+148,350,39,{mono:true});
+      label(root,fact.dates[1],638,y+148,350,39,{mono:true,right:true});
+    }
+  } else if (id==="night-shift") {
+    path("M0 74H896",faint);
+    path("M20 74Q448 -76 876 74");
+    dot(20,74); dot(876,74,amber);
+    label(root,"00:00",92,y+147,230,36,{mono:true});
+    label(root,"06:00 UTC",585,y+147,403,36,{mono:true,right:true});
+  } else if (["quick-merge","ai-approval"].includes(id)) {
+    const clock = id==="quick-merge" && fact.value <= 60;
+    for (let i=0;i<=60;i++) {
+      const x = 8 + i*14.65;
+      path("M"+x+" 68v-"+(i%5===0?68:26), {opacity:!clock || i<=fact.value?1:.25,stroke:i%5===0?amber:accent});
+    }
+    if (clock) {
+      dot(8+fact.value*14.65,105,amber);
+      label(root,"0 s",92,y+161,160,34,{mono:true});
+      label(root,"60 s",828,y+161,160,34,{mono:true,right:true});
+    }
+  } else if (id==="percentile") {
+    const percentile = Number.parseInt(fact.value,10);
+    path("M0 42H896",faint);
+    if (percentile>=0 && percentile<=100) {
+      path("M0 42H"+8.96*percentile);
+      dot(8.96*percentile,42,amber,21);
+    }
+  } else if (id==="weekend" || id==="streak" || id==="months" || id==="ai-credits" || id==="peak-month") {
+    const total = id==="weekend"?7:["months","peak-month"].includes(id)?12:id==="streak"?Math.min(60,Number(fact.value)):100;
+    for(let i=0;i<total;i++){
+      const w=896/total;
+      const active=id==="peak-month"?["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][i]===fact.value:
+        id==="months"&&fact.month!=null?i===fact.month:id==="weekend"?i>=5:id==="ai-credits"?i<parseInt(fact.value,10):true;
+      svg(group,"rect",{x:i*w,y:0,width:w*.82,height:73,rx:Math.min(8,w/5),fill:accent,stroke:"none",opacity:active?1:.18});
+      if(id==="weekend") label(root,["M","T","W","T","F","S","S"][i],92+i*w,y+130,w*.82,35,{center:true,mono:true});
+    }
+  } else if (id==="tickets" || id==="tickets-done") {
+    [0,312,624].forEach((x,i) => {
+      svg(group,"rect",{x,y:0,width:260,height:100,rx:12,opacity:.5});
+      if (id==="tickets-done" || i===0) path("M"+(x+94)+" 44l26 28 48 -48",{stroke:amber});
+    });
+  } else if (["minimalist","docs"].includes(id)) {
+    path("M0 0H895M0 39H670M0 78H470",{opacity:.29,"stroke-width":13});
+    path("M0 78h100",{stroke:amber,"stroke-width":13});
+  } else if (["commits","commit-burst","burst","direct-pushes","active-days"].includes(id)) {
+    path("M16 42H880");
+    for (const x of [16,220,496,570,644,880]) dot(x,42,x===880?amber:accent,19);
+  } else {
+    const merged = ["merged","merges","ai-reviews","reviews-received","reviews-given"].includes(id);
+    if (merged) group.setAttribute("transform","translate(988 "+y+") scale(-1 1)");
+    path("M16 74H880", {opacity:.5});
+    path("M160 74C270 74 278 -12 390 -12H880");
+    dot(16,74); dot(160,74); dot(880,74); dot(880,-12,amber,20);
   }
 }
 
-// Draw directly into the exported SVG so the PNG gets the same illustration.
-// Keep the badge inside the right third of the number row.
-function storyBadge(root, id, value, base, accent, y) {
-  const group = svg(root, "g", {transform: `translate(838 ${y})`, "aria-hidden": "true"});
-  const badge = svg(group, "g", {class: "story-badge", stroke: accent, fill: base,
-    "stroke-width": 12, "stroke-linecap": "round", "stroke-linejoin": "round"});
-  const path = (d, attrs = {}) => svg(badge, "path", {d, fill: "none", ...attrs});
-  const disk = (cx, cy, r, attrs = {}) => svg(badge, "circle", {cx, cy, r, ...attrs});
-  const pop = "#ffcc52";
-  path("M-154 -48h65 M-188 1h83 M-142 53h55", {"stroke-width": 8, opacity: .65});
-  if (id === "minimalist") {
-    path("M-75 -106H30L81 -55V105H-75Z", {fill: base});
-    path("M30 -103V-55H78");
-    path("M-41 56H6", {stroke: pop});
-  } else if (id === "night-shift") {
-    path("M24 -102A107 107 0 1 0 104 48A93 93 0 0 1 24 -102Z", {fill:base});
-    path("M68 -78v52 M42 -52h52 M112 -103v20 M102 -93h20", {stroke:pop});
-  } else if (id === "orchestrator") {
-    disk(0, 0, 105, {"stroke-width":7});
-    path("M-52 -49h104 M-52 0h104 M-52 49h104");
-    for (const [x,y] of [[-20,-49],[28,0],[-6,49]]) disk(x, y, 12, {fill:pop,stroke:pop});
-  } else if (id === "ai-reviews") {
-    path("M0 -112Q48 -76 94 -77V-10Q94 67 0 110Q-94 67 -94 -10V-77Q-48 -76 0 -112Z", {fill:base});
-    path("M-45 -5l31 32 60 -65", {stroke:pop,"stroke-width":18});
-  } else if (id === "ai-approval") {
-    path("M-90 48V28Q-90 7 -67 7H-31V-17C-31 -45 -51 -48 -51 -74A51 51 0 0 1 51 -74C51 -48 31 -45 31 -17V7H67Q90 7 90 28V48Z", {fill:base});
-    path("M-73 76h146 M-87 105h174", {stroke:pop});
-  } else if (id === "quick-merge") {
-    path("M0 -97v-33 M-25 -130h50 M77 -76l17 -17", {"stroke-width": 17});
-    disk(0, 0, 103);
-    for (let i = 0; i < 12; i++) {
-      path("M0 -82v11", {transform: `rotate(${i * 30})`, "stroke-width": 6});
+function finale(root, card, accent) {
+  const [first,...other] = card.items;
+  const fact = card.focus ?? {id:first[0].toLowerCase().includes("merged")?"merged":"opened",
+    value:first[1],unit:first[0]};
+  heading(root,card.title,92,287,896,100,2,titleStyle);
+  label(root,display(fact.value),78,674,925,324,{weight:760,fill:accent,numeric:true});
+  heading(root,fact.unit,92,759,896,50,2,{weight:510});
+  if (fact.id==="public-repos") heading(root,card.quip,92,925,896,42,2,titleStyle);
+  else evidence(root,fact,accent,865);
+  // A headline can already be one of the totals. Compare meaning, not numbers.
+  const totals = card.focus ? card.items.filter(([name]) => {
+    if (fact.id==="opened" || (fact.id==="repos" && !String(fact.value).startsWith("≥"))) return !name.endsWith("PRs opened");
+    if (fact.id==="repos") return name!=="Other owners’ repos";
+    return true;
+  }) : other;
+  const width = 896/Math.max(1,totals.length);
+  totals.forEach(([name,value],i)=>{
+    label(root,display(value),92+i*width,1095,width,53,{weight:700});
+    const short = name.replace(/^Public PRs /,"PRs ").replace("Other owners’ repos","Outside repos");
+    label(root,short,92+i*width,1152,width,37,{weight:500});
+  });
+  if (!totals.length) heading(root,card.unit,92,1138,896,37,1,{weight:500});
+}
+
+function duet(root,card,accent) {
+  card.items.forEach(([name,value],i)=>{
+    const row = card.partner && publicRecap?.login ? githubProfile(svg(root,"a"),card.partner) : root;
+    const y = 465+i*282;
+    label(row,name,92,y,896,48,{right:!!i,weight:520});
+    label(root,display(value),i?593:92,y+178,395,172,{right:!!i,weight:740,fill:accent});
+    svg(root,"path",{d:"M514 0H962m-55 -54 55 54-55 54",transform:i?"translate(1080 "+(y+115)+") scale(-1 1)":"translate(0 "+(y+115)+")",
+      stroke:i?"#ffe0ad":accent,"stroke-width":9,"stroke-linejoin":"round","stroke-linecap":"round",fill:"none"});
+  });
+  heading(root,card.unit,92,1010,896,37,1,{weight:500});
+}
+
+function rows(root,card,accent) {
+  if (["review-duet","review_duet"].includes(card.id)) return duet(root,card,accent);
+  const bars = card.layout==="bars" && card.id!=="totals";
+  const max = Math.max(1,...card.items.map(item=>Number(item[1])||0));
+  const count = card.items.length;
+  const step = Math.min(194,480/Math.max(1,count-1));
+  const top = count<4 ? 508 : 468;
+  const wideValues = card.items.some(([,v])=>String(v).length>10);
+  const split = wideValues?402:650;
+  card.items.forEach(([name,value],i)=>{
+    const y = top+step*i;
+    label(root,name,92,y,split-12,count<=4?47:41,{weight:510});
+    label(root,display(value),92+split,y,896-split,count<=3?70:47,{right:true,fill:accent,weight:690});
+    if (bars) {
+      const width = 896*Number(value)/max;
+      svg(root,"rect",{x:92,y:y+20,width:896,height:8,rx:4,fill:accent,opacity:.19});
+      if (width>0) svg(root,"rect",{x:92,y:y+20,width:Math.max(10,width),height:8,rx:4,fill:accent});
+    } else if (i<count-1) {
+      svg(root,"path",{d:"M92 "+(y+25)+"h896",stroke:accent,opacity:.33,"stroke-width":2});
     }
-    const degrees = 360 * value / (value < 60 ? 60 : 3600);
-    path("M0 13V-61", {transform: `rotate(${degrees})`, stroke: pop});
-    disk(0, 0, 9, {fill: pop, stroke: pop});
-  } else if (id === "streak" || id === "weekend" || id === "comeback") {
-    svg(badge, "rect", {x: -107, y: -92, width: 214, height: 192, rx: 25});
-    path("M-107 -39h214 M-56 -112v44 M56 -112v44");
-    if (id === "comeback") {
-      path("M-38 12a49 44 0 1 1 -3 48 M-39 -11v31h33", {stroke: pop});
-    } else {
-      path("M-48 25l32 32 65 -63", {stroke: pop, "stroke-width": 20});
-    }
-  } else {
-    disk(0, 0, 113, {"stroke-width": 6});
-    const merged = id === "merged";
-    path("M-44 -53V53");
-    path(merged ? "M46 53C46 -12 -44 21 -44 -53" : "M46 53V-16Q46 -52 9 -52H0M23 -75L0 -52L23 -29",
-      {stroke: pop});
-    disk(-44, -53, 17);
-    disk(-44, 53, 17);
-    disk(46, 53, 17, {stroke: pop});
-  }
-  path("M110 41Q114 73 144 74Q114 78 110 108Q106 78 76 74Q106 72 110 41Z",
-    {stroke: "none", fill: INK});
+  });
+  if (card.unit) heading(root,card.unit,92,top+step*(count-1)+78,896,36,card.quip?1:2,{weight:520});
 }
 
 function renderCard() {
   const card = cards[index];
-  const [base, color, accent] = themes[card.theme];
-  const family = motifs[card.motif % motifs.length];
-  const variant = Math.floor(card.motif / motifs.length);
+  const [base, accent] = themes[card.theme];
   const monthly = card.layout === "hist" && card.bins.length === 12;
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const description = publicRecap || monthly
+  const description = card.layout !== "quiz" || publicRecap
     ? [card.title, publicRecap?.login ? `@${publicRecap.login}, ${publicRecap.year}` : String(publicRecap?.year ?? deck.year),
+        card.focus && display(card.focus.value)+" "+card.focus.unit,
+        card.dates?.join(" to ") ?? card.focus?.dates?.join(" to "),
         card.value == null ? card.unit : `${card.value} ${card.unit}`,
         ...(card.items ?? []).map(([name, value]) => `${name} ${value}`),
         ...(card.bins ?? []).map((value, i) => monthly ? months[i] + " " + value :
           value ? `Hour ${i} had ${value} openings` : ""),
-        card.quip]
+        card.focus && card.focus.id !== "public-repos" ? "" : card.quip]
         .filter(Boolean).join(". ")
     : card.title;
   stage.replaceChildren();
   const root = svg(stage, "svg", { xmlns: NS, viewBox: `0 0 ${W} ${H}`, width: W, height: H, overflow: "hidden",
-    role: "img", "aria-label": description, "data-motif": `${family}-${variant}`, "data-theme": card.theme });
-  background(root, card, base, color, accent);
+    role: "img", "aria-label": description, "data-card":card.id, "data-theme": card.theme });
+  background(root, card, base, accent);
   const X = 92, WIDTH = 896;
-  if (publicRecap && card.layout === "share") {
-    const titleEnd = heading(root, card.title, X, 277, WIDTH, 88, 2, {weight: 780});
-    if (card.quip) label(root, card.quip, X, titleEnd + 75, WIDTH, 39, {italic: true, weight: 550, fill: accent});
-    const [[heroLabel, heroNumber], ...supporting] = card.items;
-    const display = value => typeof value === "number" ? decimal.format(value) : value;
-    const lead = (publicRecap.original ?? cards)[0];
-    storyBadge(root, lead.id, lead.value, base, accent, titleEnd > 300 ? 616 : 575);
-    label(root, display(heroNumber), X, 680, 550, 256, {fill: accent, weight: 800});
-    label(root, heroLabel, X + 6, 765, WIDTH - 6, 49, {weight: 650});
-    supporting.forEach(([name, value], i) => {
-      const y = 921 + i * 94;
-      svg(root, "path", {d: `M${X} ${y - 55} H${X + WIDTH}`, stroke: accent, opacity: ".33"});
-      label(root, name, X, y, 650, 36, {weight: 550});
-      label(root, display(value), 754, y, 234, 47, {right: true, fill: accent, weight: 750});
-    });
-    label(root, card.unit, X, 1130, WIDTH, 30, {weight: 550});
-    return;
-  }
+  if (publicRecap && card.layout === "share") return finale(root,card,accent);
   if (card.layout === "cover") {
-    label(root, String(deck.year), X, 518, WIDTH, 252, {weight: 800, fill: accent});
-    heading(root, card.id === "cover" ? "in Diff" : card.title, X, 720, WIDTH, 188, 1, {weight: 800});
-    heading(root, card.unit, X + 9, 842, WIDTH - 18, 48, 2, {weight: 550});
-    if (card.quip) heading(root, card.quip, X + 9, 1052, WIDTH - 18, 40, 2, {italic: true, weight: 550});
-    return;
+    label(root, String(deck.year), X, 517, WIDTH, 309, {weight:740,fill:accent});
+    heading(root,card.id==="cover"?"in Diff":card.title,X,699,WIDTH,185,1,titleStyle);
+    heading(root,card.unit,X,801,WIDTH,48,2,{weight:510});
+    evidence(root,card,accent,946);
+  } else {
+    heading(root,card.title,X,273,WIDTH,card.layout==="quiz"?87:96,2,titleStyle);
   }
-
-  const headlineY = heading(root, card.title, X, 277, WIDTH, card.layout === "quiz" ? 78 : 92, 2, {weight: 780});
   if (card.layout === "metric") {
-    const numeric = typeof card.value === "number";
-    const illustrated = publicRecap && (numeric || card.id === "orchestrator" || card.id === "ai-approval");
-    if (illustrated) storyBadge(root, card.id, card.value, base, accent, 561);
-    const valueY = heading(root, numeric ? decimal.format(card.value) : card.value,
-                           X, 654, illustrated ? 550 : WIDTH, numeric ? 248 : 144, numeric ? 1 : 2, {fill: accent, weight: 800});
-    heading(root, card.unit, X + 5, valueY + 110, WIDTH - 10, 40, 2, {weight: 550});
+    const breakdown = ["ai-credits","ai_credits"].includes(card.id) && card.items?.length;
+    const compact = typeof card.value==="number" || String(card.value).length<=8;
+    const valueY = heading(root,display(card.value),X,breakdown?535:compact?658:596,WIDTH,breakdown?222:compact?303:133,compact?1:2,
+      {fill:accent,weight:740});
+    heading(root,card.unit,X,valueY+90,WIDTH,48,2,{weight:510});
+    if (breakdown) {
+      const group = svg(root,"g",{"data-evidence":"ai-credits"});
+      card.items.forEach(([name,value],i)=>{
+        const y = 796 + i*105;
+        svg(group,"path",{d:"M92 "+(y-69)+"h896",stroke:accent,opacity:.32,"stroke-width":2});
+        label(group,name,X,y,500,44,{weight:510});
+        label(group,display(value),597,y,391,53,{right:true,fill:accent,weight:700});
+      });
+    } else if (compact) evidence(root,card,accent,859);
   }
   if (card.layout === "hist") {
     const step = WIDTH / Math.max(card.bins.length, 1);
@@ -812,9 +819,9 @@ function renderCard() {
     svg(root, "path", {d: `M${X} 809 H${X + WIDTH}`, stroke: accent, opacity: ".4", "stroke-width": 2});
     card.bins.forEach((value, i) => {
       const size = value > 0 ? Math.max(14, value / ceiling * 352) : 0;
-      const peak = publicRecap && value === ceiling;
+      const peak = value === ceiling;
       const bar = svg(root, "rect", {x: X + i * step + 4, y: 806 - size, width: Math.max(1, step - 8),
-        height: size, rx: 7, fill: peak ? "#ffcc52" : accent, opacity: value ? ".93" : ".4"});
+        height: size, rx: 7, fill: peak ? "#ffe0ad" : accent, opacity: value ? ".93" : ".4"});
       if (publicRecap) {
         bar.setAttribute("class", "story-column");
         bar.style.animationDelay = `${i * 15}ms`;
@@ -830,30 +837,10 @@ function renderCard() {
       label(root, "12:00", 500, 858, 147, 28, {mono: true});
       label(root, "23:00", 856, 858, 131, 28, {mono: true, right: true});
     }
-    heading(root, card.unit, X, 945, WIDTH, 35, 2, {weight: 580});
+    if (!card.bins.some(Boolean)) label(root,"No activity in this sample",X,670,WIDTH,52,{weight:510});
+    heading(root, card.unit, X, 945, WIDTH, 42, 2, {weight: 510});
   }
-  if (["bars", "list", "share"].includes(card.layout)) {
-    const isBars = card.layout === "bars";
-    const isShare = card.layout === "share";
-    const ceiling = Math.max(1, ...card.items.map(item => Number(item[1]) || 0));
-    const step = Math.min(129, 514 / Math.max(1, card.items.length));
-    const top = Math.max(435, headlineY + 80);
-    card.items.forEach(([name, value], i) => {
-      const y = top + step * i;
-      const row = publicRecap && card.id === "review-duet" ? githubProfile(svg(root, "a"), card.partner) : root;
-      label(row, name, X, y, 600, isShare ? 43 : 38, {weight: 550});
-      label(root, typeof value === "number" ? decimal.format(value) : value,
-            707, y, 281, isShare ? 58 : 42, {right: true, fill: accent, weight: 750});
-      if (isBars) {
-        const width = WIDTH * Math.min(1, Number(value) / ceiling);
-        svg(root, "rect", {x: X, y: y + 19, width: WIDTH, height: 8, rx: 4, fill: accent, opacity: ".19"});
-        if (width > 0) svg(root, "rect", {x: X, y: y + 19, width: Math.max(10, width), height: 8, rx: 4, fill: accent});
-      } else if (i < card.items.length - 1) {
-        svg(root, "path", {d: `M${X} ${y + 24} H${X + WIDTH}`, stroke: accent, opacity: ".25"});
-      }
-    });
-    if (card.unit) heading(root, card.unit, X, top + step * (card.items.length - 1) + 76, WIDTH, 34, 1);
-  }
+  if (["bars","list","share"].includes(card.layout)) rows(root,card,accent);
   if (card.layout === "quiz") {
     // Browser controls sit over this artwork. PNG export uses the artwork by itself.
     const panel = svg(root, "g", {"data-quiz-art": "", "aria-hidden": "true"});
@@ -878,12 +865,11 @@ function renderCard() {
     });
   }
   if (card.layout === "poem") {
-    card.lines.forEach((line, i) => label(root, line, X, 521 + i * 118, WIDTH, 60,
-                                         {fill: i === 1 ? accent : INK, weight: 650, italic: true}));
+    card.lines.forEach((line, i) => label(root, line, X, 521 + i * 118, WIDTH, 73,
+                                         {...titleStyle, fill:i===1?accent:INK}));
   }
   if (card.quip) {
-    svg(root, "path", {d: `M${X} 1083 h44`, stroke: accent, "stroke-width": 4, "stroke-linecap": "round"});
-    heading(root, card.quip, X, 1146, WIDTH, 38, 2, {weight: 570, italic: true});
+    heading(root, card.quip, X, 1115, WIDTH, 39, 2, titleStyle);
   }
 }
 
@@ -924,8 +910,7 @@ function show(to) {
   index = Math.max(0, Math.min(to, cards.length - 1));
   const card = cards[index];
   const atEnd = index === cards.length - 1;
-  const [, color, accent] = themes[card.theme];
-  document.documentElement.style.setProperty("--card-color", color);
+  const [, accent] = themes[card.theme];
   document.documentElement.style.setProperty("--card-accent", accent);
   stage.toggleAttribute("data-navigable", card.layout !== "quiz" && cards.length > 1);
   renderCard();
@@ -978,6 +963,16 @@ function show(to) {
     if (answers.has(index)) markQuiz(card);
   }
   $("status").textContent = "";
+  if (publicRecap?.login) {
+    const primary = atEnd && !$("public-actions").classList.contains("recipient");
+    if (!$("public-actions").classList.contains("recipient")) {
+      $("public-result-copy").textContent = atEnd ? "Share a link to your public recap or write a post." :
+        publicRecap.cut ? "Here are your three highlights. Share this mix or return to the full recap." :
+        "Explore your cards or skip to the summary.";
+    }
+    $("share-public").classList.toggle("primary", primary);
+    $("share-label").textContent = primary ? "Share my recap" : "Share link";
+  }
   if (publicRecap) onPublicCard?.(card.id, index + 1, cards.length);
   schedule();
 }
@@ -1067,6 +1062,7 @@ $("copy").addEventListener("click", async () => {
 $("prev").addEventListener("click", () => show(index - 1));
 $("next").addEventListener("click", () => show(index + 1));
 stage.addEventListener("click", event => {
+  if (!publicRecap && $("public-entry")) $("deck-player").classList.add("playing");
   if (event.target.closest("a") || !stage.hasAttribute("data-navigable")) return;
   const {left, width} = stage.getBoundingClientRect();
   show(index + (event.clientX - left < width * .25 ? -1 : 1));
@@ -1077,25 +1073,35 @@ $("autoplay").addEventListener("click", () => {
   setAutoplay(!autoplay && cards.length > 1);
   schedule();
 });
+// The player includes everything below the card. Centering that whole
+// region on focus can move the story itself out of view.
+function focusDeck() {
+  const player = $("deck-player");
+  player.focus({preventScroll:true});
+  if (player.getBoundingClientRect().top < 0 ||
+      player.querySelector(".controls").getBoundingClientRect().bottom > innerHeight) {
+    player.scrollIntoView({block:"start"});
+  }
+}
 $("more").addEventListener("click", () => {
   const first = highlightShare < 0 ? highlights.length : highlightShare;
   setStory([...highlights.slice(0, first), ...extraCards, ...highlights.slice(first)], first);
-  $("deck-player").focus();
+  focusDeck();
 });
 $("replay").addEventListener("click", () => {
   answers.clear();
   setStory(highlights, 0);
-  $("deck-player").focus();
+  focusDeck();
 });
+$("share").after($("replay-public"));
 $("replay-public").addEventListener("click", () => {
   answers.clear();
   show(0);
-  $("deck-player").focus();
+  focusDeck();
 });
 $("start-demo").hidden = false;
 $("start-demo").addEventListener("click", () => {
-  if (index >= cards.length - 1) show(0);
-  if (index === 0) show(1);
+  $("deck-player").classList.add("playing");
   $("deck-player").focus({preventScroll: true});
   if (matchMedia("(max-width: 759px)").matches) $("deck-player").scrollIntoView({block: "start"});
 });
@@ -1104,6 +1110,7 @@ document.addEventListener("keydown", event => {
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
+    if (!publicRecap && $("public-entry")) $("deck-player").classList.add("playing");
     show(index + (event.key === "ArrowLeft" ? -1 : 1));
   }
 });
@@ -1191,7 +1198,12 @@ function publicStoryVariety(items, login, year) {
       quip: streak >= 7 ? "Even the weekend got a green square." :
         "A sequel. Then a sequel to the sequel.", theme: 2, motif: 12});
   }
-  if (sampleSize >= 4 && dates.length > 1 && peakWeekday !== -1) {
+  // A burst can account for the whole winning weekday. Don't quiz someone
+  // about that same set of PRs or retell it as a weekend story.
+  const burstWeekday = new Date(busiestDay * 86400000).getUTCDay();
+  const repeatedPeak = burst >= 3 && burstWeekday === peakWeekday && burst === weekdays[peakWeekday];
+  const quiz = sampleSize >= 4 && dates.length > 1 && peakWeekday !== -1 && !repeatedPeak;
+  if (quiz) {
     const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const choices = [...weekdays.keys()].sort((a, b) => weekdays[b] - weekdays[a])
       .slice(0, 4).map(day => names[day]).sort();
@@ -1206,7 +1218,10 @@ function publicStoryVariety(items, login, year) {
       quip: burst >= 6 ? "Did you leave any branch names for tomorrow?" :
         "The “New pull request” button remembers you.", theme: 1, motif: 9});
   }
-  if (weekend >= 2 && weekend * 3 >= sampleSize) {
+  const weekendDay = day => day === 0 || day === 6;
+  const weekendCovered = (burst >= 3 && weekendDay(burstWeekday) && weekend === burst) ||
+    (quiz && weekendDay(peakWeekday) && weekend === weekdays[peakWeekday]);
+  if (weekend >= 2 && weekend * 3 >= sampleSize && !weekendCovered) {
     cards.push({id: "weekend", layout: "metric", title: "Weekend edition", value: weekend,
       unit: `Of ${sampleSize} sampled public PRs opened on Saturday or Sunday (UTC)`,
       quip: "The diff missed your out-of-office reply.", theme: 4, motif: 11});
@@ -1252,7 +1267,8 @@ function personalizePublicStory(cards, facts) {
   const peakMonth = ["January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"][months.indexOf(peak)];
   const allDates = allOpenings && months.reduce((sum, n) => sum + n, 0) === opened?.value;
-  const homeBase = allOpenings && opened?.value >= 4 && ranked.length === 1 && ranked[0][1] === opened.value;
+  const singleRepo = repos && opened && allOpenings && ranked.length === 1 && ranked[0][1] === opened.value;
+  const homeBase = singleRepo && opened.value >= 4;
 
   // Openings and merges are independent searches. A merge can belong to
   // last year's PR, so never present their ratio as a success rate.
@@ -1291,37 +1307,46 @@ function personalizePublicStory(cards, facts) {
 
   // Use only hooks that have a supporting card in this deck. Preserve the
   // original share title on sparse profiles instead of assigning a persona.
-  let opener = opened ?? merged ?? profile;
-  function lead(card, title, quip) {
+  let opener = singleRepo ? repos : opened ?? merged ?? profile;
+  // Preserve the evidence on the finale even when a remix omits the opener.
+  function lead(card, title, quip, unit, value = card.value) {
+    finale.focus = {id:card.id, value, unit};
+    if (card.id==="months" && activeMonths<12) finale.focus.month = months.indexOf(peak);
+    if (card.dates) finale.focus.dates = card.dates;
     opener = card;
     finale.title = title;
     finale.quip = quip;
   }
   if (comeback) {
-    lead(comeback, "The Comeback Kid", `${comeback.value} days between observed PRs in one repo.`);
+    lead(comeback, "The Comeback Kid", `${comeback.value} days between observed PRs in one repo.`, "days between observed PRs in one repo");
   } else if (calendar && activeMonths === 12) {
-    lead(calendar, "The Regular", "You opened a PR every month of the year (UTC).");
+    lead(calendar, "The Regular", "You opened a PR every month of the year (UTC).", "months with a PR opening (UTC)", activeMonths);
   } else if (streak && (!quick || quick.value >= 60 || streak.value >= 7)) {
-    lead(streak, "On a Roll", `You opened PRs on ${streak.value} consecutive days (UTC).`);
+    lead(streak, "On a Roll", `You opened PRs on ${streak.value} consecutive days (UTC).`, "consecutive days with a PR opening (UTC)");
   } else if (quick) {
     const time = quick.value === 1 ? "1 second" : `${quick.value} seconds`;
-    lead(quick, "The Speedrunner", `One public PR merged in ${time}.`);
+    lead(quick, "The Speedrunner", `One public PR merged in ${time}.`, `${quick.value === 1 ? "second" : "seconds"} from opening to merge on one PR`);
   } else if (burst) {
-    lead(burst, "The Serial Opener", `You opened ${burst.value} PRs in a single day (UTC).`);
+    lead(burst, "The Serial Opener", `You opened ${burst.value} PRs in a single day (UTC).`, "PRs opened in one day (UTC)");
   } else if (repos && outside >= 5) {
-    lead(repos, "The Frequent Flyer", `PRs in at least ${outside} repos owned by other accounts.`);
+    lead(repos, "The Frequent Flyer", `PRs in at least ${outside} repos owned by other accounts.`, "repos owned by others with a PR from you", `≥${outside}`);
   } else if (repos && homeBase) {
-    lead(repos, "The Resident", `All ${opened.value} public PRs opened in the same repo.`);
+    lead(repos, "The Resident", `All ${opened.value} public PRs opened in the same repo.`, "PRs opened, all in one repo", opened.value);
   } else if (weekend) {
-    lead(weekend, "The Weekend Edition", `At least ${weekend.value} PRs opened on weekends (UTC).`);
+    lead(weekend, "The Weekend Edition", `At least ${weekend.value} PRs opened on weekends (UTC).`, "observed weekend PR openings (UTC)");
   } else if (calendar && allDates && peak >= 3 && peak * 2 > opened.value) {
-    lead(calendar, `The ${peakMonth} Rush`, `${peak} of ${opened.value} PRs opened in ${peakMonth} (UTC).`);
+    lead(calendar, `The ${peakMonth} Rush`, `${peak} of ${opened.value} PRs opened in ${peakMonth} (UTC).`, `of ${opened.value} PRs opened in ${peakMonth} (UTC)`, peak);
   } else if (opened?.value >= 100) {
-    lead(opened, "The Century Club", "A hundred public PRs was just the entry fee.");
+    lead(opened, "The Century Club", "A hundred public PRs was just the entry fee.", "pull requests opened this year");
   } else if (facts.partial) {
     finale.quip = "A few pages are missing from this yearbook.";
   } else if (opener && !profile) {
     finale.quip = "Put this one in the README.";
+  }
+
+  if (profile && !opened && !merged) {
+    finale.focus = {id:profile.id, value:profile.value, unit:"public repos on your profile today"};
+    finale.quip = "No public PR openings or merges found in this search.";
   }
 
   // Prefer the positive merge count over a zero when all openings predate
@@ -1336,7 +1361,8 @@ function personalizePublicStory(cards, facts) {
     if (late.includes(card)) return early.length + 1 + late.indexOf(card);
     return early.length;
   }
-  return story.sort((a, b) => position(a) - position(b));
+  // A complete one-row repo map already gives the opening total and its context.
+  return story.filter(card => !singleRepo || card !== opened).sort((a,b) => position(a) - position(b));
 }
 
 "use strict";
@@ -1456,7 +1482,7 @@ async function choosePublicCut(model, cards, signal, progress) {
   }
 }
 
-const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?authored[- ]by|assisted[- ]by|generated-by|ai-assisted-by|ai assistance|ai tools? used|ai attribution|ai-assisted|ai agent):[ \\t]*(\\*\\*|__)?[ \\t]*\\[?(github copilot|copilot|claude( code)?|openai codex|codex|chatgpt|cursor( agent)?|gemini( cli)?|google gemini|devin|qwen( code)?|grok|aider|windsurf|amazon q|codeium|opencode|openai chatgpt|gpt-[0-9.]+)(\\[bot\\])?([ \\t]+(opus|sonnet|haiku|pro|flash))?([ \\t]+[0-9.]+)?\\]?(\\([^)]*\\))?[.!*_]*$|co-authored-by:[^<>]*<(noreply@anthropic\\.com|cursoragent@cursor\\.com|copilot@github\\.com|[0-9]+\\+(copilot|(claude|cursor|copilot-swe-agent|devin-ai-integration|chatgpt-codex-connector)\\[bot\\])@users\\.noreply\\.github\\.com)>$|((this |the )?(pr|pull request|commit|code|description|patch|change) (was |is )?)?(generated|written|created|drafted|implemented|co-authored|assisted) (with|by|using) (the help of )?\\[?((github copilot|copilot|claude( code)?|openai codex|codex|chatgpt|cursor( agent)?|gemini( cli)?|google gemini|devin|qwen( code)?|grok|aider|windsurf|amazon q|codeium|opencode|openai chatgpt|gpt-[0-9.]+)|ai)(\\[bot\\])?([ \\t]+(opus|sonnet|haiku|pro|flash))?([ \\t]+[0-9.]+)?\\]?(\\([^)]*\\))?[.!*_]*$)", 'i');
+const creditLine = new RegExp("^([-*+] )?(🤖[ \\t]*)?(\\*\\*|__)?((co[- ]?authored[- ]by|assisted[- ]by|generated-by|ai-assisted-by|ai assistance|ai tools? used|ai attribution|ai-assisted|ai agent):[ \\t]*(\\*\\*|__)?[ \\t]*\\[?(github copilot|copilot|claude( code)?|openai codex|codex|chatgpt|cursor( agent)?|gemini( cli)?|google gemini|devin|qwen( code)?|grok|aider|windsurf|amazon q|codeium|opencode|openai chatgpt|gpt-[0-9.]+)(\\[bot\\])?([ \\t]+(opus|sonnet|haiku|pro|flash))?([ \\t]+[0-9.]+)?\\]?(\\([^)]*\\))?[.!*_]*$|co-authored-by:[^<>]*<(noreply@anthropic\\.com|cursoragent@cursor\\.com|copilot@github\\.com|[0-9]+\\+(copilot|(claude|cursor|copilot-swe-agent|devin-ai-integration|chatgpt-codex-connector)\\[bot\\])@users\\.noreply\\.github\\.com)>$|((this |the )?(pr|pull request|commit|code|description|patch|change) (was |is )?)?(generated|written|created|drafted|implemented|co-authored|assisted) (with|by|using) (the help of )?\\[?((github copilot|copilot|claude( code)?|openai codex|codex|chatgpt|cursor( agent)?|gemini( cli)?|google gemini|devin|qwen( code)?|grok|aider|windsurf|amazon q|codeium|opencode|openai chatgpt|gpt-[0-9.]+)|ai)(\\[bot\\])?([ \\t]+(opus|sonnet|haiku|pro|flash))?([ \\t]+[0-9.]+)?\\]?(\\([^)]*\\))?[.!*_]*$)|(^([-*+] )?|[.!?][ \\t]+)((this (pr|pull request|change|commit|patch) (was |is )?)?(written|prepared|drafted|generated|created|implemented|developed|built) with ai assistance( \\([^()\\r\\n]{1,64}\\))?( under (the )?(owner|maintainer)(['’]s)? direction)?( and self-reviewed)?|owner-directed (implementation with )?ai assistance|ai-assisted (implementation|development)( and self-review)?)([.;!]|$)", 'i');
 const codingApp = new RegExp("^(copilot(\\[bot\\])?|(copilot-swe-agent|claude|cursor|devin-ai-integration|chatgpt-codex-connector)\\[bot\\])$", 'i');
 function hasCredit(value) {
   if (typeof value !== "string") return false;
@@ -1468,7 +1494,7 @@ function hasCredit(value) {
       if (line.startsWith(fence)) fence = "";
     } else if (/^(```|~~~)/.test(line)) {
       fence = line.slice(0, 3);
-    } else if (creditLine.test(line)) return true;
+    } else if (!line.startsWith(">") && creditLine.test(line)) return true;
   }
   return false;
 }
@@ -1493,22 +1519,25 @@ function creditStories({counts, scanned, blank, overnight}) {
   }
   if (!counts.some(Boolean)) return stories;
   const labels = ["PR descriptions", "Merge commits", "Other commits"];
-  stories.push({
-    id: "ai-credits", layout: "list", title: "AI in the credits", theme: 1, motif: 11,
-    items: labels.flatMap((name, i) => scanned[i] ? [[name, `${counts[i]} of ${scanned[i]}`]] : []),
-    unit: "Explicit AI credits in a public sample",
-    quip: "Credits can be left out. They can’t tell us how much code AI wrote."
-  });
+  const card = {id: "ai-credits", layout: "list", title: "AI in the credits", theme: 1, motif: 11,
+    unit: "Explicit AI credits in the sample",
+    quip: "Credits can be left out. They can’t tell us how much code AI wrote."};
   // Keep PR and commit samples separate. A single change can appear in both.
   const usePRs = counts[0] >= 2 && scanned[0] >= 3;
   const hits = usePRs ? counts[0] : counts[1] + counts[2];
   const total = usePRs ? scanned[0] : scanned[1] + scanned[2];
   if (hits >= 2 && total >= 3) {
-    stories.push({id: "orchestrator", layout: "metric", title: "The Orchestrator",
-      value: Math.round(100 * hits / total) + "%",
-      unit: `${hits} of ${total} sampled ${usePRs ? "PR descriptions" : "commit messages"} explicitly credited AI`,
-      quip: "Credits can be left out. They can’t tell us how much code AI wrote.", theme: 4, motif: 19});
+    card.layout = "metric";
+    card.value = Math.round(100 * hits / total) + "%";
+    card.unit = `${hits} of ${total} sampled ${usePRs ? "PR descriptions" : "commit messages"} explicitly credited AI`;
   }
+  // Show only sources that add information beyond the headline.
+  const splitCommits = scanned[1] && scanned[2];
+  card.items = labels.flatMap((name, i) => {
+    if (!scanned[i] || (card.value && (usePRs ? i === 0 : i !== 0 && !splitCommits))) return [];
+    return [[name, `${counts[i]} of ${scanned[i]}`]];
+  });
+  stories.push(card);
   if (overnight >= 2) {
     stories.push({id: "night-shift", layout: "metric", title: "The Night Shift", value: overnight,
       unit: "Sampled AI-credited commits authored from midnight to 6 am UTC",
@@ -1531,6 +1560,10 @@ function creditStories({counts, scanned, blank, overnight}) {
   const draft = $("post-text");
   const postStatus = $("post-status");
   const preview = $("post-preview");
+  $("start-demo").addEventListener("click", () => {
+    answers.clear();
+    setStory(highlights, 1);
+  });
   // Keep one set of controls. On phones the intro is hidden during playback.
   const wide = matchMedia("(min-width: 760px)");
   function placeActions() {
@@ -1548,6 +1581,9 @@ function creditStories({counts, scanned, blank, overnight}) {
   const remixButton = $("remix");
   const manual = $("manual-copilot");
   const dialog = $("handoff");
+  // Reparenting an open dialog removes it from the top layer. Keep it
+  // outside the controls that move when the viewport crosses 760px.
+  document.body.append(dialog);
   const promptField = $("handoff-prompt");
   const reply = $("handoff-reply");
   const remixStatus = $("remix-status");
@@ -1556,7 +1592,8 @@ function creditStories({counts, scanned, blank, overnight}) {
   const sessionCards = new Map();
   const apiRoot = "https://api.github.com";
   const repoURL = /^https:\/\/api\.github\.com\/repos\/([a-z0-9-]+)\/([a-z0-9_.-]+)$/i;
-  const storySampleSize = 50;
+  const reviewSampleSize = 50;
+  const searchPageSize = 100;
   const duetSampleSize = 4;
   const reviewStates = new Set(["APPROVED", "CHANGES_REQUESTED", "COMMENTED", "DISMISSED"]);
   const posthog = deck.posthog;
@@ -1570,7 +1607,7 @@ function creditStories({counts, scanned, blank, overnight}) {
   const publicCardIDs = new Set([
     "opened", "merged", "repos", "months", "comeback", "public-repos", "review-duet", "public",
     "streak", "burst", "weekend", "weekday-quiz", "hours", "timestamp", "quick-merge", "ai-credits",
-    "minimalist", "orchestrator", "night-shift", "ai-reviews", "ai-approval"
+    "minimalist", "night-shift", "ai-reviews", "ai-approval"
   ]);
   const seenCards = new Set();
   let lastCard;
@@ -1709,6 +1746,17 @@ function creditStories({counts, scanned, blank, overnight}) {
     });
   }
 
+  function setComposer(open) {
+    composer.hidden = !open;
+    $("post-toggle").setAttribute("aria-expanded", String(open));
+    if (open) setAutoplay(false);
+  }
+  $("post-toggle").onclick = () => {
+    setComposer(composer.hidden);
+    if (!composer.hidden) composer.scrollIntoView({block:"nearest"});
+  };
+  $("extras").before(composer);
+
   function updateShareLinks(rec) {
     const canonical = cardURL(rec.login, rec.year, rec.partner, rec.cut);
     const title = rec.cards.at(-1).title;
@@ -1728,8 +1776,9 @@ function creditStories({counts, scanned, blank, overnight}) {
     shareInput.hidden = true;
     linkStatus.textContent = "";
     shareInput.value = link.href;
-    composer.hidden = !["https:", "http:"].includes(link.protocol);
-    if (composer.hidden) return;
+    $("post-toggle").hidden = !["https:", "http:"].includes(link.protocol);
+    setComposer(false);
+    if ($("post-toggle").hidden) return;
     preview.href = link.href;
     preview.querySelector("small").textContent = link.host;
     preview.querySelector("strong").textContent = slug ? title + " · Year-End Diff" : "Year-End Diff";
@@ -1740,7 +1789,7 @@ function creditStories({counts, scanned, blank, overnight}) {
 
   function initialCaption(rec) {
     const finale = rec.cards.at(-1);
-    const hook = finale.title === `${rec.year} in diff`
+    const hook = finale.focus?.id === "public-repos" ? finale.quip : finale.title === `${rec.year} in diff`
       ? "A year of pull requests, one card at a time."
       : `${finale.quip} Year-End Diff calls that “${finale.title}.”`;
     return `${hook}
@@ -1762,13 +1811,27 @@ What’s your ${rec.year} GitHub story?`;
     return "unknown";
   }
 
-  async function github(path, signal) {
+  async function github(path, signal, budget) {
+    if (budget) budget.remaining--;
     const response = await fetch(apiRoot + path, {
       signal, credentials: "omit", referrerPolicy: "no-referrer",
       headers: { Accept: "application/vnd.github+json" }
     });
+    if (budget) {
+      // Concurrent searches can finish out of order. Never increase the
+      // local allowance based on an older response or a cached page.
+      const remaining = response.headers.get("x-ratelimit-remaining");
+      if (remaining !== null && /^\d+$/.test(remaining)) {
+        budget.remaining = Math.min(budget.remaining, Number(remaining));
+      }
+      if (response.status === 403 || response.status === 429) budget.remaining = 0;
+    }
     if (response.status === 404 && path.startsWith("/users/")) {
-      throw new LookupError("not_found", "GitHub couldn’t find that profile. A managed work account may be private. Use the local skill with your SSO-authorized GitHub CLI.");
+      throw new LookupError("not_found", "GitHub couldn’t find that profile. Check the spelling or try another username.");
+    }
+    if (response.status === 403 && response.headers.get("x-ratelimit-remaining") !== "0" &&
+        !response.headers.has("retry-after")) {
+      throw new LookupError("denied", "GitHub denied this public request. Try again later.");
     }
     if (response.status === 403 || response.status === 429) {
       throw new LookupError("rate_limit", "GitHub is limiting public requests. Wait a little and try again.");
@@ -1777,9 +1840,34 @@ What’s your ${rec.year} GitHub story?`;
     return response.json();
   }
 
-  function searchPulls(query, perPage, signal) {
+  function searchPulls(query, perPage, signal, page = 1, budget) {
     const params = new URLSearchParams({q: query, per_page: String(perPage), sort: "created", order: "desc"});
-    return github(`/search/issues?${params}`, signal);
+    if (page > 1) params.set("page", String(page));
+    return github(`/search/issues?${params}`, signal, budget);
+  }
+
+  // A single optional second page reaches older disclosures without making
+  // large accounts exhaust the unauthenticated search budget. Keep the
+  // first page and its independent annual total if the second page fails.
+  async function publicOpenings(query, signal, budget) {
+    const first = await searchPulls(query, searchPageSize, signal, 1, budget);
+    if (first?.incomplete_results || first?.items?.length !== searchPageSize ||
+        !(searchTotal(first) > searchPageSize)) return first;
+    if (!budget.remaining) return {...first, samplePartial:true};
+    try {
+      const next = await searchPulls(query, searchPageSize,
+        AbortSignal.any([signal, AbortSignal.timeout(3000)]), 2, budget);
+      if (searchTotal(next) === first.total_count && next.items.length ===
+          Math.min(searchPageSize, first.total_count - searchPageSize)) {
+        const items = first.items.concat(next.items);
+        // Activity can move between pages while GitHub is indexing.
+        const unique = new Map(items.map(pr => [pr.id,pr]));
+        return {...first, items:[...unique.values()], samplePartial:unique.size !== items.length};
+      }
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
+    return {...first, samplePartial:true};
   }
 
   function searchTotal(result) {
@@ -1810,7 +1898,8 @@ What’s your ${rec.year} GitHub story?`;
           const next = datesByRepo.get(key);
           const gap = next - day;
           if (gap >= 90 && (!comeback || gap > comeback.days)) {
-            comeback = {repo: repositories.get(key)[0], days: gap};
+            comeback = {repo: repositories.get(key)[0], days: gap, dates: [day,next].map(d =>
+              new Date(d*86400000).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}))};
           }
           // The search returns newest openings first.
           datesByRepo.set(key, day);
@@ -1903,13 +1992,18 @@ What’s your ${rec.year} GitHub story?`;
 
   function creditCards(pulls, commits, login, year) {
     const seen = new Set();
+    const matches = new Set();
     const counts = [0, 0, 0];
     const scanned = [0, 0, 0];
     let overnight = 0, blank = 0;
-    function check(key, kind, value, author, date) {
+    function check(key, kind, value, author, date, repoID) {
       const at = new Date(githubTime(date));
-      if (!key || seen.has(key) || typeof value !== "string" || typeof author !== "string" ||
+      if (!key || typeof value !== "string" || typeof author !== "string" ||
           author.toLowerCase() !== login.toLowerCase() || at.getUTCFullYear() !== year) return;
+      // GitHub counts a SHA in each repo where it appears. Verify coverage
+      // per repository, but count each commit only once for attribution.
+      if (kind !== 0) matches.add(`${repoID ?? ""}/${key}`);
+      if (seen.has(key)) return;
       seen.add(key);
       scanned[kind]++;
       if (kind === 0 && !value.trim()) blank++;
@@ -1924,19 +2018,67 @@ What’s your ${rec.year} GitHub story?`;
     for (const item of commits) {
       if (!Array.isArray(item?.parents)) continue;
       const kind = item.parents.length > 1 ? 1 : 2;
-      check(item?.sha, kind, item?.commit?.message, item?.author?.login, item?.commit?.author?.date);
+      check(item?.sha, kind, item?.commit?.message, item?.author?.login, item?.commit?.author?.date, item?.repository?.id);
     }
-    return creditStories({counts, scanned, blank, overnight});
+    return {stories: creditStories({counts, scanned, blank, overnight}), checked: matches.size, unique: scanned[1] + scanned[2]};
   }
 
-  // Best effort. A slow or rate-limited commit lookup must never block the PR deck.
-  async function publicCommits(login, period, signal) {
+  // Start the first page alongside PRs, then use only the remaining search
+  // allowance. Leave two requests for a Review Duet and time for the deck.
+  async function publicCommits(login, period, signal, budget, pulls) {
     const params = new URLSearchParams({q: `author:${login} author-date:${period}`,
-      sort: "author-date", order: "desc", per_page: String(storySampleSize)});
-    const timeout = AbortSignal.timeout(3000);
-    const data = await github("/search/commits?" + params, AbortSignal.any([signal, timeout]));
-    if (!Array.isArray(data?.items)) throw new Error("Missing commits");
-    return data;
+      sort: "author-date", order: "desc", per_page: String(searchPageSize)});
+    const deadline = AbortSignal.timeout(8500);
+    const result = {items: [], total: null, notice: ""};
+    for (let page = 1; ; page++) {
+      if (page > 1) {
+        await pulls;
+        if (budget.remaining <= 2) {
+          result.notice = "Stopped early to stay within GitHub’s search limit.";
+          break;
+        }
+        params.set("page", String(page));
+      }
+      const timeout = AbortSignal.any([deadline, AbortSignal.timeout(3000)]);
+      try {
+        const data = await github("/search/commits?" + params, AbortSignal.any([signal, timeout]), budget);
+        if (!Array.isArray(data?.items)) throw new LookupError("invalid_response", "Missing commits");
+        if (data.incomplete_results) {
+          result.items.push(...data.items);
+          result.notice = "GitHub returned partial commit results.";
+          break;
+        }
+        const total = searchTotal(data);
+        if (page === 1) result.total = total;
+        if (total !== result.total) {
+          result.notice = "GitHub’s commit count changed during the search.";
+          break;
+        }
+        result.items.push(...data.items);
+        if (total === null || result.items.length >= total) break;
+        if (data.items.length !== searchPageSize) {
+          result.notice = "GitHub returned partial commit results.";
+          break;
+        }
+      } catch (error) {
+        result.notice = commitWarning(error, timeout);
+        break;
+      }
+    }
+    return result;
+  }
+
+  // A failed CORS check and an offline connection both reject fetch with
+  // TypeError. A browser cannot tell us the HTTP status in that case.
+  function commitWarning(error, signal) {
+    switch (failureReason(error, signal)) {
+      case "rate_limit": return "GitHub limited commit searches.";
+      case "denied": return "GitHub denied the commit search.";
+      case "timeout": return "Commit search timed out.";
+      case "network": return "The browser couldn’t read commit results.";
+      case "invalid_response": return "Invalid commit search response.";
+      default: return "Commit search unavailable.";
+    }
   }
 
   function makeStory({profile, year, opened, pullCount, mergedCount, partial, commits}) {
@@ -1978,7 +2120,7 @@ What’s your ${rec.year} GitHub story?`;
           `Month opened for ${validDates} sampled public PRs (UTC)`, theme: 4, motif: 2});
     }
     if (comeback && !opened.incomplete_results) {
-      cards.push({id: "comeback", layout: "metric", title: "Back in the rotation", value: comeback.days,
+      cards.push({id: "comeback", layout: "metric", title: "Back in the rotation", value: comeback.days, dates: comeback.dates,
         unit: `Days between observed public PRs in ${comeback.repo}`, theme: 1, motif: 6});
     }
     if (outside) {
@@ -1993,10 +2135,11 @@ What’s your ${rec.year} GitHub story?`;
       id: "public", layout: "share", items, title: `${year} in diff`, theme: 3, motif: 5,
       unit: partial ? "Available public GitHub results" : "Public activity found by GitHub search"
     });
-    cards.splice(-1, 0, ...creditCards(sample, commits, profile.login, year));
+    const {stories, checked, unique} = creditCards(sample, commits, profile.login, year);
+    cards.splice(-1, 0, ...stories);
     const variety = publicStoryVariety(sample, profile.login, year);
     cards.splice(cards.length - 1, 0, ...variety.cards);
-    return personalizePublicStory(cards, {...variety.facts, ranked, outside, months, allOpenings, partial});
+    return {checked, unique, cards: personalizePublicStory(cards, {...variety.facts, ranked, outside, months, allOpenings, partial})};
   }
 
   async function loadPublicRecap(login, year, signal) {
@@ -2007,10 +2150,13 @@ What’s your ${rec.year} GitHub story?`;
         "Enter a personal GitHub username to make a card.");
     }
     const period = `${year}-01-01..${year}-12-31`;
-    const [opened, merged, commits] = await Promise.allSettled([
-      searchPulls(`is:pr author:${canonical} created:${period}`, storySampleSize, signal),
-      searchPulls(`is:pr is:merged author:${canonical} merged:${period}`, 1, signal),
-      publicCommits(canonical, period, signal)
+    const budget = {remaining: 10};
+    const pulls = Promise.allSettled([
+      publicOpenings(`is:pr author:${canonical} created:${period}`, signal, budget),
+      searchPulls(`is:pr is:merged author:${canonical} merged:${period}`, 1, signal, 1, budget)
+    ]);
+    const [[opened, merged], commits] = await Promise.all([
+      pulls, publicCommits(canonical, period, signal, budget, pulls)
     ]);
     const pullCount = searchTotal(opened.value);
     const mergedCount = searchTotal(merged.value);
@@ -2021,10 +2167,22 @@ What’s your ${rec.year} GitHub story?`;
     const partial = pullCount === null || mergedCount === null ||
       Boolean(opened.value?.incomplete_results || merged.value?.incomplete_results);
     const duetItems = [opened.value, merged.value].flatMap(value => Array.isArray(value?.items) ? value.items : []);
+    const openingsPartial = pullCount === null || Boolean(opened.value?.samplePartial || opened.value?.incomplete_results);
+    const {cards, checked, unique} = makeStory({profile, year, opened: opened.value, pullCount, mergedCount, partial, commits: commits.items});
+    const commitNotice = commits.notice || (commits.total !== null && checked !== commits.total ?
+      "Some commit results were duplicates or couldn’t be verified." : "");
+    const commitCoverage = commits.total === null ?
+      (checked ? `Checked ${decimal.format(unique)} unique public commits.` : "") :
+      `Checked ${decimal.format(checked)} of ${decimal.format(commits.total)} public commit results.` +
+      (checked > unique ? ` Counted ${decimal.format(unique)} unique commits across repositories.` : "");
+    const credits = cards.find(card => card.id === "ai-credits");
+    if (credits && (openingsPartial || commitNotice)) {
+      const notice = openingsPartial && commitNotice ? "PR and commit search incomplete." :
+        commitNotice || "PR search incomplete.";
+      credits.quip = notice + " Credits don’t measure code written.";
+    }
     return {
-      login: canonical, year, partial,
-      commitsPartial: commits.status === "rejected" || Boolean(commits.value?.incomplete_results),
-      cards: makeStory({profile, year, opened: opened.value, pullCount, mergedCount, partial, commits: commits.value?.items ?? []}),
+      login: canonical, year, partial, openingsPartial, commitNotice, commitCoverage, cards,
       duetPulls: reviewPaths(duetItems, canonical, duetSampleSize)
     };
   }
@@ -2067,20 +2225,26 @@ What’s your ${rec.year} GitHub story?`;
     $("public-actions").hidden = true;
     shareInput.hidden = true;
     document.title = defaultTitle;
-    $("source").textContent = "Sample data";
+    $("source").textContent = "";
     formStatus.textContent = "";
     if (publicRecap) {
       draft.value = "";
       publicRecap = null;
       answers.clear();
-      setStory(highlights, 0);
     }
+    player.classList.remove("playing");
+    $("extras").open = false;
+    const sample = highlights.findIndex(c => c.id === "repo_comeback");
+    setStory(highlights, Math.max(0,sample));
   }
 
   function showPublic(rec, shared, partner) {
     publicRecap = rec;
     draft.value = initialCaption(rec);
     entry = shared ? "shared" : "created";
+    $("make-yours").textContent = shared ? "Make yours" : "New recap";
+    $("make-yours").classList.toggle("primary", shared);
+    actions.classList.toggle("recipient", shared);
     requestedDuet = partner ?? "";
     shell.classList.add("showing-public");
     $("public-entry").hidden = true;
@@ -2093,12 +2257,17 @@ What’s your ${rec.year} GitHub story?`;
       $("public-details").replaceChildren(mention(rec.login),
         ` · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`);
     }
-    $("commit-coverage").textContent = rec.commitsPartial ? "Commit search was incomplete. Some credits may be missing." : "";
+    $("commit-coverage").textContent = [
+      rec.openingsPartial && "PR sampling was incomplete.",
+      rec.commitNotice,
+      rec.commitCoverage,
+      (rec.openingsPartial || rec.commitNotice) && "Some credits may be missing."
+    ].filter(Boolean).join(" ");
     capture("recap ready", {...playback(), partial: rec.partial});
     presentRecap(rec, shared);
     duetButton.hidden = !rec.duetPulls.length && !partner;
     if (partner) openDuet(partner);
-    if (!shared) player.focus();
+    if (!shared) focusDeck();
   }
 
   function presentRecap(rec, shared) {
@@ -2106,8 +2275,9 @@ What’s your ${rec.year} GitHub story?`;
     lastCard = undefined;
     answers.clear();
     updateShareLinks(rec);
-    $("source").textContent = rec.curation === "imported" ? "Imported picks" : rec.captioned ? "On-device AI" :
-      rec.cut ? "Three highlights" : "Public GitHub";
+    const source = rec.curation === "imported" ? "Imported picks" : rec.captioned ? "On-device AI" :
+      rec.cut ? "Three highlights" : publicProfileLink(document.createElement("a"), rec.login);
+    $("source").replaceChildren(source);
     $("public-result-heading").textContent = `${rec.year} in diff.`;
     if (shared) {
       $("public-result-copy").replaceChildren("Replay ", mention(rec.login),
@@ -2115,7 +2285,7 @@ What’s your ${rec.year} GitHub story?`;
     } else {
       $("public-result-copy").textContent = rec.cut
         ? "Here are your three highlights. Share this mix or return to the full recap."
-        : "Step through your story. Choose Share card to jump to the finale.";
+        : "Explore your cards or skip to the summary.";
     }
     const story = playbackCards(rec);
     setStory(story, shared ? story.length - 1 : 0);
@@ -2127,6 +2297,7 @@ What’s your ${rec.year} GitHub story?`;
     remixButton.hidden = true;
     manual.hidden = Boolean(rec.cut) || numericCardFacts(rec.cards).length < 4;
     if (rec.cut) {
+      $("extras").open = true;
       remixButton.hidden = false;
       remixButton.textContent = "Play full recap";
       if (rec.captioned) remixStatus.textContent =
@@ -2189,7 +2360,7 @@ What’s your ${rec.year} GitHub story?`;
       captioned: edit?.captioned ?? false, curation: edit ? source : "standard"};
     presentRecap(publicRecap, false);
     if (location.protocol !== "file:") history.replaceState(null, "", cardURL(publicRecap.login, publicRecap.year, publicRecap.partner, publicRecap.cut));
-    player.focus();
+    focusDeck();
   }
 
   remixButton.addEventListener("click", async () => {
@@ -2248,7 +2419,7 @@ What’s your ${rec.year} GitHub story?`;
   // Only recognized coding app logins with GitHub's Bot type are evidence.
   function reviewCandidates(items, viewer, year) {
     const candidates = new Map();
-    for (const pr of items.slice(0, storySampleSize)) {
+    for (const pr of items.slice(0, reviewSampleSize)) {
       const author = pr?.user?.login;
       if (!pr?.pull_request || typeof author !== "string" || !author || author.toLowerCase() === viewer.toLowerCase()) continue;
       const app = pr.user.type === "Bot" && codingApp.test(author);
@@ -2264,7 +2435,7 @@ What’s your ${rec.year} GitHub story?`;
 
   async function findAIReviews({login, year}, signal) {
     const query = `is:pr is:public reviewed-by:${login} -author:${login} created:<=${year}-12-31 updated:>=${year}-01-01`;
-    const result = await searchPulls(query, storySampleSize, signal);
+    const result = await searchPulls(query, reviewSampleSize, signal);
     if (!Array.isArray(result?.items)) throw new Error("Missing PRs");
     const candidates = reviewCandidates(result.items, login, year);
     const responses = await Promise.allSettled(candidates.map(({path}) => github(path, signal)));
@@ -2310,7 +2481,7 @@ What’s your ${rec.year} GitHub story?`;
       const seconds = (times[mid] + times[Math.floor((times.length - 1) / 2)]) / 2;
       const value = seconds < 60 ? Math.round(seconds) + " sec" : seconds < 3600 ? Math.round(seconds / 60) + " min" :
         seconds < 86400 ? Math.round(seconds / 3600) + " hr" : Math.round(seconds / 86400) + " d";
-      found.push({id: "ai-approval", layout: "metric", title: seconds <= 300 ? "The Rubber Stamp?" : "On your watch",
+      found.push({id: "ai-approval", layout: "metric", title: "Time to first approval",
         value, unit: `Median from opening to your first approval on ${times.length} sampled AI-linked PRs`,
         quip: "The clock includes waiting. Your reading speed remains a mystery.", theme: 0, motif: 23});
     }
@@ -2326,7 +2497,7 @@ What’s your ${rec.year} GitHub story?`;
     if (!publicRecap || pendingAIReviews || pendingDuet || pendingRemix) return;
     if (aiReviews.length) {
       show(cards.indexOf(aiReviews[0]));
-      player.focus();
+      focusDeck();
       return;
     }
     const rec = publicRecap;
@@ -2349,7 +2520,7 @@ What’s your ${rec.year} GitHub story?`;
       const story = playbackCards(rec);
       const jump = current === cards[index];
       setStory(story, story.indexOf(jump ? found[0] : cards[index]));
-      if (jump) player.focus();
+      if (jump) focusDeck();
       aiReviewButton.textContent = "Show AI review cards";
       aiReviewStatus.textContent = (partial ? "Partial results. " : "") +
         "These bonus cards stay in this tab. Download a PNG to share one.";
@@ -2373,7 +2544,7 @@ What’s your ${rec.year} GitHub story?`;
   async function openDuet(partner) {
     if (activeDuet) {
       show(cards.indexOf(activeDuet));
-      player.focus();
+      focusDeck();
       return;
     }
     if (!publicRecap || pendingAIReviews || pendingDuet) return;
@@ -2409,7 +2580,7 @@ What’s your ${rec.year} GitHub story?`;
       const story = playbackCards(rec);
       const jump = cards[index] === current;
       setStory(story, jump ? story.length - 2 : story.indexOf(cards[index]));
-      if (jump && !partner) player.focus();
+      if (jump && !partner) focusDeck();
       duetButton.textContent = "Show review duet";
       rec.partner = result.partner;
       updateShareLinks(rec);
@@ -2448,7 +2619,7 @@ What’s your ${rec.year} GitHub story?`;
       const cached = sessionCards.get(key);
       const rec = cached && cached.until > Date.now() ? cached.rec : await loadPublicRecap(login, year, controller.signal);
       if (pending !== controller) return;
-      if (!rec.partial && (!cached || cached.until <= Date.now())) {
+      if (!rec.partial && !rec.openingsPartial && !rec.commitNotice && (!cached || cached.until <= Date.now())) {
         if (sessionCards.size >= 10) sessionCards.delete(sessionCards.keys().next().value);
         sessionCards.set(key, {rec, until: Date.now() + 5 * 60 * 1000});
       }
