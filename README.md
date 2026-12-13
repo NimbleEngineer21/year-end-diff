@@ -46,6 +46,22 @@ much code an assistant wrote. Commit search is best effort and the card
 only appears when there's a match. The raw text stays out of the draft,
 analytics and the model prompt.
 
+**The Minimalist** appears when at least two PR descriptions are blank.
+Empty descriptions count in the sample. A missing field stays unknown.
+**The Orchestrator** shows the percentage of PR descriptions with credits
+when at least two of three or more qualify. Otherwise it checks the same
+threshold for commit messages separately. **The Night Shift** counts two or
+more credited commits with author timestamps from midnight to 6 am UTC.
+
+Choose **Find AI-linked reviews** to check up to five matching PRs among
+50 recent public search results. We check the author’s GitHub account type
+and a list of known coding apps, or an explicit credit on a person's PR.
+**Trust, but Verify** counts distinct PRs with your submitted review in the
+selected year. **The Rubber Stamp?** or **On your watch** shows the median
+time from opening to your first recorded approval across at least three PRs.
+That includes time waiting. Reviewing an app’s PR doesn't prove you ran it.
+These bonus cards stay in the tab. Download a PNG to share one.
+
 On supported devices, **Remix with local AI** lets the browser pick and order
 three highlights when there are at least four eligible cards. The browser
 may first offer a large model download. This is optional. The
@@ -225,7 +241,10 @@ Install the GitHub App once to choose repositories. When GitHub sends you
 back, sign in to identify which pull requests are yours. On later visits
 you can go straight to sign-in. The recap
 covers your PRs across all accessible app installations. No private data
-is sent to analytics or AI. Private decks support masked PNG export only.
+is sent to analytics or AI. The hosted private recap counts openings even
+when descriptions are blank. It never reads descriptions or commit messages,
+so it skips text-based cards. Use the local CLI for those. Private decks
+support masked PNG export only.
 Review counts and dates before posting. See [permissions, coverage and
 data handling](apps/private-recap/README.md).
 
@@ -274,6 +293,13 @@ PR percentile in each organization, add `--org` to your local run.
 ```sh
 year-in-diff live --year 2026 --sources github --org studio --org lab
 ```
+
+The [card catalog](skills/year-in-diff/references/cards.md) describes the
+additional stories available from source. The local GitHub collector applies
+the same credit and coding app rules across the records it can read. It also
+checks merge and squash messages linked to your merged PRs. Local totals
+can differ from public samples due to permissions, coverage and time zone.
+Use `--chronotype` for the optional commit-hour cards.
 
 If you operate dedicated agent accounts, name them explicitly. Include
 `[bot]` for a GitHub App and quote the list so the shell preserves it.

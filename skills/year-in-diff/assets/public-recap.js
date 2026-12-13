@@ -20,6 +20,10 @@
   }
   placeActions();
   wide.addEventListener("change", placeActions);
+  const aiReviewButton = $("ai-reviews");
+  const aiReviewStatus = $("ai-review-status");
+  let pendingAIReviews = null;
+  let aiReviews = [];
   const duetButton = $("public-duet");
   const duetStatus = $("public-duet-status");
   const remixButton = $("remix");
@@ -46,7 +50,8 @@
     ? {source: "linkedin"} : {};
   const publicCardIDs = new Set([
     "opened", "merged", "repos", "months", "comeback", "public-repos", "review-duet", "public",
-    "streak", "burst", "weekend", "weekday-quiz", "hours", "timestamp", "quick-merge", "ai-credits"
+    "streak", "burst", "weekend", "weekday-quiz", "hours", "timestamp", "quick-merge", "ai-credits",
+    "minimalist", "orchestrator", "night-shift", "ai-reviews", "ai-approval"
   ]);
   const seenCards = new Set();
   let lastCard;
@@ -297,14 +302,14 @@ What’s your ${rec.year} GitHub story?`;
     return {ranked, outside, months, comeback};
   }
 
-  function reviewPaths(items, author, limit) {
+  function reviewPaths(items, author, limit, perPage = 30) {
     const paths = new Set();
     for (const item of items) {
       const repo = repoURL.exec(item?.repository_url);
       if (!repo || repo[2] === "." || repo[2] === ".." || typeof item?.user?.login !== "string" ||
           item.user.login.toLowerCase() !== author.toLowerCase() ||
           !Number.isSafeInteger(item.number) || item.number < 1) continue;
-      paths.add(`/repos/${repo[1]}/${repo[2]}/pulls/${item.number}/reviews?per_page=30`);
+      paths.add(`/repos/${repo[1]}/${repo[2]}/pulls/${item.number}/reviews?per_page=${perPage}`);
       if (paths.size >= limit) break;
     }
     return [...paths];
@@ -392,33 +397,70 @@ What’s your ${rec.year} GitHub story?`;
     return false;
   }
 
-  function creditCard(pulls, commits, login, year) {
+  // GitHub timestamps must include a time and zone. A date alone could
+  // otherwise turn into a midnight commit or an invented approval time.
+  function githubTime(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value)) return NaN;
+    const day = new Date(value.slice(0, 10));
+    if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== value.slice(0, 10)) return NaN;
+    return Date.parse(value);
+  }
+
+  function creditCards(pulls, commits, login, year) {
     const seen = new Set();
     const counts = [0, 0, 0];
     const scanned = [0, 0, 0];
+    let overnight = 0, blank = 0;
     function check(key, kind, value, author, date) {
-      if (!key || seen.has(key) || typeof value !== "string" ||
-          typeof author !== "string" || author.toLowerCase() !== login.toLowerCase() || new Date(date).getUTCFullYear() !== year) return;
+      const at = new Date(githubTime(date));
+      if (!key || seen.has(key) || typeof value !== "string" || typeof author !== "string" ||
+          author.toLowerCase() !== login.toLowerCase() || at.getUTCFullYear() !== year) return;
       seen.add(key);
       scanned[kind]++;
-      if (hasCredit(value)) counts[kind]++;
+      if (kind === 0 && !value.trim()) blank++;
+      if (!hasCredit(value)) return;
+      counts[kind]++;
+      if (kind !== 0 && at.getUTCHours() < 6) overnight++;
     }
     for (const pr of pulls) {
-      check(pr?.id, 0, pr?.body, pr?.user?.login, pr?.created_at);
+      // GitHub uses null for an empty description. An absent field is unknown.
+      check(pr?.id, 0, pr?.body === null ? "" : pr?.body, pr?.user?.login, pr?.created_at);
     }
     for (const item of commits) {
       if (!Array.isArray(item?.parents)) continue;
       const kind = item.parents.length > 1 ? 1 : 2;
       check(item?.sha, kind, item?.commit?.message, item?.author?.login, item?.commit?.author?.date);
     }
-    if (!counts.some(Boolean)) return null;
+    const stories = [];
+    if (blank >= 2) {
+      stories.push({id: "minimalist", layout: "metric", title: "The Minimalist", value: blank,
+        unit: `Of ${scanned[0]} sampled PRs had a blank description`,
+        quip: "The diff had the floor.", theme: 5, motif: 24});
+    }
+    if (!counts.some(Boolean)) return stories;
     const labels = ["PR descriptions", "Merge commits", "Other commits"];
-    return {
+    stories.push({
       id: "ai-credits", layout: "list", title: "AI in the credits", theme: 1, motif: 11,
       items: labels.flatMap((name, i) => scanned[i] ? [[name, `${counts[i]} of ${scanned[i]}`]] : []),
       unit: "Explicit AI credits in a public sample",
       quip: "Credits can be left out. They can’t tell us how much code AI wrote."
-    };
+    });
+    // Keep PR and commit samples separate. A single change can appear in both.
+    const usePRs = counts[0] >= 2 && scanned[0] >= 3;
+    const hits = usePRs ? counts[0] : counts[1] + counts[2];
+    const total = usePRs ? scanned[0] : scanned[1] + scanned[2];
+    if (hits >= 2 && total >= 3) {
+      stories.push({id: "orchestrator", layout: "metric", title: "The Orchestrator",
+        value: Math.round(100 * hits / total) + "%",
+        unit: `${hits} of ${total} sampled ${usePRs ? "PR descriptions" : "commit messages"} explicitly credited AI`,
+        quip: "Credits can be left out. They can’t tell us how much code AI wrote.", theme: 4, motif: 19});
+    }
+    if (overnight >= 2) {
+      stories.push({id: "night-shift", layout: "metric", title: "The Night Shift", value: overnight,
+        unit: "Sampled AI-credited commits authored from midnight to 6 am UTC",
+        quip: "Somewhere, it was still yesterday.", theme: 3, motif: 20});
+    }
+    return stories;
   }
 
   // Best effort. A slow or rate-limited commit lookup must never block the PR deck.
@@ -427,11 +469,19 @@ What’s your ${rec.year} GitHub story?`;
       sort: "author-date", order: "desc", per_page: String(storySampleSize)});
     const timeout = AbortSignal.timeout(3000);
     const data = await github("/search/commits?" + params, AbortSignal.any([signal, timeout]));
-    return Array.isArray(data?.items) ? data.items : [];
+    if (!Array.isArray(data?.items)) throw new Error("Missing commits");
+    return data;
   }
 
   function makeStory({profile, year, opened, pullCount, mergedCount, partial, commits}) {
-    const sample = pullCount === null ? [] : opened?.items ?? [];
+    const ids = new Set();
+    const sample = pullCount === null ? [] : (opened?.items ?? []).filter(pr => {
+      if (!pr || (pr.user?.login && String(pr.user.login).toLowerCase() !== profile.login.toLowerCase())) return false;
+      if (pr.id == null) return true;
+      if (ids.has(pr.id)) return false;
+      ids.add(pr.id);
+      return true;
+    });
     const allOpenings = pullCount === sample.length;
     const {ranked, outside, months, comeback} = pullHighlights(sample, profile.login, year);
     const sampleLabel = allOpenings ? "Public pull requests opened" : `Sample of ${sample.length} recent public PRs`;
@@ -477,8 +527,7 @@ What’s your ${rec.year} GitHub story?`;
       id: "public", layout: "share", items, title: `${year} in diff`, theme: 3, motif: 5,
       unit: partial ? "Available public GitHub results" : "Public activity found by GitHub search"
     });
-    const credits = creditCard(sample, commits, profile.login, year);
-    if (credits) cards.splice(-1, 0, credits);
+    cards.splice(-1, 0, ...creditCards(sample, commits, profile.login, year));
     const variety = publicStoryVariety(sample, profile.login, year);
     cards.splice(cards.length - 1, 0, ...variety.cards);
     return personalizePublicStory(cards, {...variety.facts, ranked, outside, months, allOpenings, partial});
@@ -508,7 +557,8 @@ What’s your ${rec.year} GitHub story?`;
     const duetItems = [opened.value, merged.value].flatMap(value => Array.isArray(value?.items) ? value.items : []);
     return {
       login: canonical, year, partial,
-      cards: makeStory({profile, year, opened: opened.value, pullCount, mergedCount, partial, commits: commits.value ?? []}),
+      commitsPartial: commits.status === "rejected" || Boolean(commits.value?.incomplete_results),
+      cards: makeStory({profile, year, opened: opened.value, pullCount, mergedCount, partial, commits: commits.value?.items ?? []}),
       duetPulls: reviewPaths(duetItems, canonical, duetSampleSize)
     };
   }
@@ -528,6 +578,13 @@ What’s your ${rec.year} GitHub story?`;
     remixButton.disabled = false;
     pending?.abort();
     pending = null;
+    pendingAIReviews?.abort();
+    pendingAIReviews = null;
+    aiReviews = [];
+    aiReviewButton.disabled = false;
+    aiReviewButton.removeAttribute("aria-busy");
+    aiReviewButton.textContent = "Find AI-linked reviews";
+    aiReviewStatus.textContent = "";
     pendingDuet?.abort();
     pendingDuet = null;
     activeDuet = null;
@@ -570,6 +627,7 @@ What’s your ${rec.year} GitHub story?`;
       $("public-details").replaceChildren(mention(rec.login),
         ` · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`);
     }
+    $("commit-coverage").textContent = rec.commitsPartial ? "Commit search was incomplete. Some credits may be missing." : "";
     capture("recap ready", {...playback(), partial: rec.partial});
     presentRecap(rec, shared);
     duetButton.hidden = !rec.duetPulls.length && !partner;
@@ -593,7 +651,7 @@ What’s your ${rec.year} GitHub story?`;
         ? "Here are your three highlights. Share this mix or return to the full recap."
         : "Step through your story. Choose Share card to jump to the finale.";
     }
-    const story = activeDuet ? [...rec.cards.slice(0, -1), activeDuet, rec.cards.at(-1)] : rec.cards;
+    const story = playbackCards(rec);
     setStory(story, shared ? story.length - 1 : 0);
     offerRemix(rec);
   }
@@ -624,7 +682,7 @@ What’s your ${rec.year} GitHub story?`;
   }
 
   manual.addEventListener("click", () => {
-    if (!publicRecap || pendingRemix || pendingDuet || manual.hidden) return;
+    if (!publicRecap || pendingAIReviews || pendingRemix || pendingDuet || manual.hidden) return;
     setAutoplay(false);
     promptField.value = editPrompt(numericCardFacts(publicRecap.cards));
     dialog.showModal();
@@ -674,11 +732,11 @@ What’s your ${rec.year} GitHub story?`;
       return;
     }
     const rec = publicRecap;
-    if (!rec || pendingDuet) return;
+    if (!rec || pendingAIReviews || pendingDuet) return;
     if (rec.cut) return switchCut(rec, null);
     const controller = new AbortController();
     pendingRemix = controller;
-    manual.disabled = duetButton.disabled = true;
+    aiReviewButton.disabled = manual.disabled = duetButton.disabled = true;
     const retryLabel = remixButton.textContent;
     remixButton.textContent = "Cancel remix";
     remixStatus.textContent = "Preparing the model on this device…";
@@ -716,7 +774,128 @@ What’s your ${rec.year} GitHub story?`;
       clearTimeout(timeout);
       if (pendingRemix === controller) {
         pendingRemix = null;
-        manual.disabled = duetButton.disabled = false;
+        aiReviewButton.disabled = manual.disabled = duetButton.disabled = false;
+      }
+    }
+  });
+
+  // Only recognized coding app logins with GitHub's Bot type are evidence.
+  function reviewCandidates(items, viewer, year) {
+    const candidates = new Map();
+    for (const pr of items.slice(0, storySampleSize)) {
+      const author = pr?.user?.login;
+      if (!pr?.pull_request || typeof author !== "string" || !author || author.toLowerCase() === viewer.toLowerCase()) continue;
+      const app = pr.user.type === "Bot" && codingApp.test(author);
+      if (!app && !(pr.user.type === "User" && hasCredit(pr.body))) continue;
+      const opened = githubTime(pr.created_at);
+      if (!Number.isFinite(opened) || opened >= Date.UTC(year + 1, 0)) continue;
+      const [path] = reviewPaths([pr], author, 1, 100);
+      if (path) candidates.set(path.toLowerCase(), {path, opened, app});
+      if (candidates.size === 5) break;
+    }
+    return [...candidates.values()];
+  }
+
+  async function findAIReviews({login, year}, signal) {
+    const query = `is:pr is:public reviewed-by:${login} -author:${login} created:<=${year}-12-31 updated:>=${year}-01-01`;
+    const result = await searchPulls(query, storySampleSize, signal);
+    if (!Array.isArray(result?.items)) throw new Error("Missing PRs");
+    const candidates = reviewCandidates(result.items, login, year);
+    const responses = await Promise.allSettled(candidates.map(({path}) => github(path, signal)));
+    const times = [];
+    let apps = 0, credited = 0;
+    let partial = Boolean(result.incomplete_results);
+    for (const [i, response] of responses.entries()) {
+      const {opened, app} = candidates[i];
+      if (!Array.isArray(response.value)) {
+        partial = true;
+        continue;
+      }
+      const reviews = response.value;
+      if (reviews.length >= 100) partial = true;
+      let firstApproval = Infinity;
+      let reviewed = false;
+      for (const review of reviews) {
+        if (review?.user?.type !== "User" || typeof review.user.login !== "string" ||
+            review.user.login.toLowerCase() !== login.toLowerCase() || !reviewStates.has(review.state)) continue;
+        const at = githubTime(review.submitted_at);
+        if (!Number.isFinite(at) || at < opened) continue;
+        if (new Date(at).getUTCFullYear() === year) reviewed = true;
+        if (review.state === "APPROVED") firstApproval = Math.min(firstApproval, at);
+      }
+      if (!reviewed) continue;
+      if (app) apps++;
+      else credited++;
+      // Time to approval includes time waiting in the queue. Never infer reading time.
+      if (reviews.length < 100 && new Date(firstApproval).getUTCFullYear() === year) {
+        times.push((firstApproval - opened) / 1000);
+      }
+    }
+    const found = [];
+    if (apps + credited) {
+      const evidence = [apps && `${apps} by coding apps`, credited && `${credited} with AI credits`].filter(Boolean);
+      found.push({id: "ai-reviews", layout: "metric", title: "Trust, but Verify", value: apps + credited,
+        unit: "Sampled public PRs you reviewed this year", quip: evidence.join(" · ") + ". Repeat reviews count once.",
+        theme: 2, motif: 22});
+    }
+    if (times.length >= 3) {
+      times.sort((a, b) => a - b);
+      const mid = Math.floor(times.length / 2);
+      const seconds = (times[mid] + times[Math.floor((times.length - 1) / 2)]) / 2;
+      const value = seconds < 60 ? Math.round(seconds) + " sec" : seconds < 3600 ? Math.round(seconds / 60) + " min" :
+        seconds < 86400 ? Math.round(seconds / 3600) + " hr" : Math.round(seconds / 86400) + " d";
+      found.push({id: "ai-approval", layout: "metric", title: seconds <= 300 ? "The Rubber Stamp?" : "On your watch",
+        value, unit: `Median from opening to your first approval on ${times.length} sampled AI-linked PRs`,
+        quip: "The clock includes waiting. Your reading speed remains a mystery.", theme: 0, motif: 23});
+    }
+    return {found, partial};
+  }
+
+  // Optional cards stay out of the share URL, cached recap and AI prompts.
+  function playbackCards(rec) {
+    return [...rec.cards.slice(0, -1), ...aiReviews, ...(activeDuet ? [activeDuet] : []), rec.cards.at(-1)];
+  }
+
+  aiReviewButton.addEventListener("click", async () => {
+    if (!publicRecap || pendingAIReviews || pendingDuet || pendingRemix) return;
+    if (aiReviews.length) {
+      show(cards.indexOf(aiReviews[0]));
+      player.focus();
+      return;
+    }
+    const rec = publicRecap;
+    const current = cards[index];
+    const controller = new AbortController();
+    pendingAIReviews = controller;
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    remixButton.disabled = manual.disabled = duetButton.disabled = aiReviewButton.disabled = true;
+    aiReviewButton.setAttribute("aria-busy", "true");
+    aiReviewStatus.textContent = "Checking up to five public PRs for reviews you submitted…";
+    try {
+      const {found, partial} = await findAIReviews(rec, controller.signal);
+      if (pendingAIReviews !== controller || publicRecap !== rec) return;
+      if (!found.length) {
+        aiReviewStatus.textContent = partial ? "GitHub returned incomplete review data. Try again later." :
+          "No verified reviews found in this sample. We look for known coding apps and explicit AI credits.";
+        return;
+      }
+      aiReviews = found;
+      const story = playbackCards(rec);
+      const jump = current === cards[index];
+      setStory(story, story.indexOf(jump ? found[0] : cards[index]));
+      if (jump) player.focus();
+      aiReviewButton.textContent = "Show AI review cards";
+      aiReviewStatus.textContent = (partial ? "Partial results. " : "") +
+        "These bonus cards stay in this tab. Download a PNG to share one.";
+    } catch (error) {
+      if (pendingAIReviews !== controller || publicRecap !== rec) return;
+      aiReviewStatus.textContent = error instanceof LookupError ? error.message : "Couldn’t check public reviews. Try again later.";
+    } finally {
+      clearTimeout(timeout);
+      if (pendingAIReviews === controller) {
+        pendingAIReviews = null;
+        remixButton.disabled = manual.disabled = duetButton.disabled = aiReviewButton.disabled = false;
+        aiReviewButton.removeAttribute("aria-busy");
       }
     }
   });
@@ -731,7 +910,7 @@ What’s your ${rec.year} GitHub story?`;
       player.focus();
       return;
     }
-    if (!publicRecap || pendingDuet) return;
+    if (!publicRecap || pendingAIReviews || pendingDuet) return;
     const rec = publicRecap;
     const current = cards[index];
     const duet = {...playback(), trigger: partner ? "shared" : "manual"};
@@ -740,7 +919,7 @@ What’s your ${rec.year} GitHub story?`;
     const timeout = setTimeout(() => controller.abort(), 10000);
     pendingDuet = controller;
     remixButton.disabled = true;
-    manual.disabled = duetButton.disabled = true;
+    aiReviewButton.disabled = manual.disabled = duetButton.disabled = true;
     duetButton.setAttribute("aria-busy", "true");
     showDuetStatus("Looking for two-way reviews on sampled public PRs…");
     try {
@@ -761,7 +940,7 @@ What’s your ${rec.year} GitHub story?`;
         unit: "Sampled public PRs with a verified review",
         quip: "A second pair of eyes, both ways.", theme, motif: 3
       };
-      const story = [...rec.cards.slice(0, -1), activeDuet, rec.cards.at(-1)];
+      const story = playbackCards(rec);
       const jump = cards[index] === current;
       setStory(story, jump ? story.length - 2 : story.indexOf(cards[index]));
       if (jump && !partner) player.focus();
@@ -783,7 +962,7 @@ What’s your ${rec.year} GitHub story?`;
       if (pendingDuet === controller) {
         pendingDuet = null;
         remixButton.disabled = false;
-        manual.disabled = duetButton.disabled = false;
+        aiReviewButton.disabled = manual.disabled = duetButton.disabled = false;
         duetButton.removeAttribute("aria-busy");
       }
     }

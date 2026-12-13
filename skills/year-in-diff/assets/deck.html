@@ -176,9 +176,12 @@
     #social-links a { font-size: .76rem; gap: 4px; }
     #post-text { min-height: 116px; }
   }
-  #public-details, #public-duet-status, #remix-status { margin: 8px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
-  #public-duet-status:empty { margin: 0; }
+  #public-details, #ai-review-status, #public-duet-status, #remix-status { margin: 8px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+  #ai-review-status:empty, #public-duet-status:empty { margin: 0; }
   .recap-options { margin-top: 8px; }
+  .ai-evidence { margin-top: 10px; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+  .ai-evidence summary { cursor: pointer; padding: 5px 0; }
+  .ai-evidence p { margin: 4px 0 8px; }
   #remix-status:empty { display: none; }
   #public-link { margin-block: 9px; }
   #link-status { margin: 6px 0 0; color: var(--card-accent); font-size: .85rem; }
@@ -307,10 +310,18 @@
       <p id="public-details"></p>
       <div class="row recap-options">
         <button id="public-duet" type="button" hidden>Find a review duet</button>
+        <button id="ai-reviews" type="button" aria-describedby="ai-review-status">Find AI-linked reviews</button>
         <button id="manual-copilot" type="button" hidden>Remix with Copilot</button>
         <button id="remix" type="button" aria-describedby="remix-status" hidden>Remix with local AI</button>
       </div>
       <p id="remix-status" role="status"></p>
+      <p id="ai-review-status" role="status"></p>
+      <details class="ai-evidence">
+        <summary>How do you spot AI assistance?</summary>
+        <p>We check up to 50 public PR descriptions and 50 commit messages for explicit credits like “Co-authored-by: Claude.” Missing credits and false matches are possible. The percentage measures messages with credits, never the amount of code AI wrote.</p>
+        <p>Blank descriptions count toward the sample. Missing fields are unknown. <span id="commit-coverage"></span></p>
+        <p>The optional review check looks at up to five PRs with explicit credits or a recognized coding app as author. A review doesn’t tell us who ran the app. We never infer AI use from speed or volume.</p>
+      </details>
       <p id="public-duet-status" role="status"></p>
 @@SOCIAL_LINKS@@
       <div class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-end-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></div>
@@ -593,7 +604,24 @@ function storyBadge(root, id, value, base, accent, y) {
   const disk = (cx, cy, r, attrs = {}) => svg(badge, "circle", {cx, cy, r, ...attrs});
   const pop = "#ffcc52";
   path("M-154 -48h65 M-188 1h83 M-142 53h55", {"stroke-width": 8, opacity: .65});
-  if (id === "quick-merge") {
+  if (id === "minimalist") {
+    path("M-75 -106H30L81 -55V105H-75Z", {fill: base});
+    path("M30 -103V-55H78");
+    path("M-41 56H6", {stroke: pop});
+  } else if (id === "night-shift") {
+    path("M24 -102A107 107 0 1 0 104 48A93 93 0 0 1 24 -102Z", {fill:base});
+    path("M68 -78v52 M42 -52h52 M112 -103v20 M102 -93h20", {stroke:pop});
+  } else if (id === "orchestrator") {
+    disk(0, 0, 105, {"stroke-width":7});
+    path("M-52 -49h104 M-52 0h104 M-52 49h104");
+    for (const [x,y] of [[-20,-49],[28,0],[-6,49]]) disk(x, y, 12, {fill:pop,stroke:pop});
+  } else if (id === "ai-reviews") {
+    path("M0 -112Q48 -76 94 -77V-10Q94 67 0 110Q-94 67 -94 -10V-77Q-48 -76 0 -112Z", {fill:base});
+    path("M-45 -5l31 32 60 -65", {stroke:pop,"stroke-width":18});
+  } else if (id === "ai-approval") {
+    path("M-90 48V28Q-90 7 -67 7H-31V-17C-31 -45 -51 -48 -51 -74A51 51 0 0 1 51 -74C51 -48 31 -45 31 -17V7H67Q90 7 90 28V48Z", {fill:base});
+    path("M-73 76h146 M-87 105h174", {stroke:pop});
+  } else if (id === "quick-merge") {
     path("M0 -97v-33 M-25 -130h50 M77 -76l17 -17", {"stroke-width": 17});
     disk(0, 0, 103);
     for (let i = 0; i < 12; i++) {
@@ -674,7 +702,7 @@ function renderCard() {
   const headlineY = heading(root, card.title, X, 277, WIDTH, card.layout === "quiz" ? 78 : 92, 2, {weight: 780});
   if (card.layout === "metric") {
     const numeric = typeof card.value === "number";
-    const illustrated = publicRecap && numeric;
+    const illustrated = publicRecap && (numeric || card.id === "orchestrator" || card.id === "ai-approval");
     if (illustrated) storyBadge(root, card.id, card.value, base, accent, 561);
     const valueY = heading(root, numeric ? decimal.format(card.value) : card.value,
                            X, 654, illustrated ? 550 : WIDTH, numeric ? 248 : 144, numeric ? 1 : 2, {fill: accent, weight: 800});

@@ -216,3 +216,24 @@ test("sign-in separates expired codes from upstream failures and never forwards 
     assert.deepEqual(await res.json(),{error:reason});
   }
 });
+
+test("private totals include blank PRs and older merges without requesting descriptions", async () => {
+  const calls = [];
+  const base = github("ok", calls);
+  let query;
+  const response = await finish(await start(), async (target, init) => {
+    if (new URL(target).pathname !== "/graphql") return base(target, init);
+    query = JSON.parse(init.body);
+    const nodes = Array.from({length:100}, (_, i) => ({
+      repository:{id:"PRIVATE_ID"}, createdAt:new Date(Date.UTC(2026,10,1,0,0,100-i)).toISOString(),
+      mergedAt:null
+    }));
+    return Response.json({data:{opened:{issueCount:123,nodes}, merged:{issueCount:130}}});
+  });
+  const data = await response.json();
+  assert.match(query.variables.opened,/created:2026-01-01\.\.2026-12-31/);
+  assert.match(query.variables.merged,/merged:2026-01-01\.\.2026-12-31/);
+  assert.doesNotMatch(query.query,/body|title|contents|message|author|reviews/i);
+  assert.deepEqual([data.opened,data.merged,data.sampled],[123,130,100]);
+  assert.ok(data.cards.every(c=>!c.id.startsWith("ai-") && !["orchestrator","night-shift","minimalist"].includes(c.id)));
+});

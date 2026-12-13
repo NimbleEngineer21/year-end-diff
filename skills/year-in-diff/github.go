@@ -26,15 +26,18 @@ func ghActor(n object) string {
 }
 func ghPull(n object) row {
 	return row{Kind: "pr", Source: "github", ID: str(n, "id"), At: instant(n, "createdAt"), Actor: ghActor(n),
-		Credit: asBool(n["credit"]), MergeCredit: asBool(n["mergeCredit"]), MergeID: str(n, "mergeCommit", "oid"),
+		BlankDescription: asBool(n["blank"]), CreditKnown: n["credit"] != nil, Credit: asBool(n["credit"]), MergeCredit: asBool(n["mergeCredit"]), MergeID: str(n, "mergeCommit", "oid"),
 		Group: str(n, "repository", "nameWithOwner"), Repo: githubRepository(asObject(n["repository"])), Label: str(n, "title"), Done: instant(n, "mergedAt"), Revision: instant(n, "updatedAt"), ReviewsKnown: true}
 }
 func ghReviewRow(n, pr object) row {
 	return row{Kind: "review", Source: "github", ID: str(n, "id"), At: instant(n, "submittedAt"),
-		PullRequestID: str(pr, "id"), Actor: ghActor(n), Target: ghActor(pr), Group: str(pr, "repository", "nameWithOwner"), Repo: githubRepository(asObject(pr["repository"])), Revision: instant(pr, "updatedAt")}
+		PullRequestID: str(pr, "id"), PullOpened: instant(pr, "createdAt"), ReviewState: str(n, "state"),
+		AppAuthor: str(pr, "author", "__typename") == "Bot" && codingApp.MatchString(ghActor(pr)),
+		Credit:    str(pr, "author", "__typename") == "User" && asBool(pr["credit"]),
+		Actor:     ghActor(n), Target: ghActor(pr), Group: str(pr, "repository", "nameWithOwner"), Repo: githubRepository(asObject(pr["repository"])), Revision: instant(pr, "updatedAt")}
 }
 func ghCommit(n object, repo, login string) row {
-	return row{Kind: "commit", Source: "github", ID: str(n, "oid"), At: instant(n, "authoredDate"), Actor: login, Group: repo, Label: str(n, "messageHeadline"), Credit: asBool(n["credit"]), IsMerge: number(field(n, "parents", "totalCount")) > 1, Additions: int(number(n["additions"]))}
+	return row{Kind: "commit", Source: "github", ID: str(n, "oid"), At: instant(n, "authoredDate"), Actor: login, Group: repo, Label: str(n, "messageHeadline"), CreditKnown: n["credit"] != nil, Credit: asBool(n["credit"]), IsMerge: number(field(n, "parents", "totalCount")) > 1, Additions: int(number(n["additions"]))}
 }
 func ghIssue(n object, viewer string) row {
 	return row{Kind: "ticket", Source: "github-issues", ID: str(n, "id"), At: instant(n, "createdAt"), Actor: viewer,
@@ -138,7 +141,7 @@ func fourWorkers[T any, R any](jobs []T, work func(T) (R, error)) ([]R, error) {
 
 func ghSearchAll(a *api, jobs []ghJob, fragment string, cache responseCache) ([]object, error) {
 	out, err := fourWorkers(jobs, func(job ghJob) ([]object, error) {
-		key := "search-v1:" + job.query + ":" + job.field + ":" + iso(job.start) + ":" + iso(job.end) + ":" + fragment
+		key := "search-v2:" + job.query + ":" + job.field + ":" + iso(job.start) + ":" + iso(job.end) + ":" + fragment
 		if rows, ok := cache.get(key, time.Now(), job.end); ok {
 			return rows, nil
 		}
@@ -192,7 +195,7 @@ func ghCommitRepos(a *api, w window) ([]object, error) {
 	return objects(field(r, "viewer", "contributionsCollection", "commitContributionsByRepository")), err
 }
 func ghRepoCommits(a *api, job commitJob, viewerID, login string, cache responseCache) ([]row, error) {
-	key := "commits-v2:" + job.name + ":" + iso(job.start) + ":" + iso(job.end)
+	key := "commits-v3:" + job.name + ":" + iso(job.start) + ":" + iso(job.end)
 	nodes, cached := cache.get(key, time.Now(), job.end)
 	if !cached {
 		org, repo, ok := strings.Cut(job.name, "/")
