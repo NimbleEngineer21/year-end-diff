@@ -47,6 +47,26 @@ func TestBrowserFixtures(t *testing.T) {
 		{ID: "share", Title: "Your year", Layout: "share", Items: []pair{{"Reviews given", 4}, {"Commits", 1366}}},
 	}
 	build("charts", base, false)
+	breakdowns := summary{Year: 2026, Stats: object{"prs": 1430}}
+	owners := map[string]ownerActivity{"viewer": {PRs: 1002, Reviews: 12, Commits: 1234}}
+	ranks := map[string]*int{}
+	agents := map[string]agentActivity{}
+	var orgs, logins []string
+	for i := 0; i < 8; i++ {
+		org, login := fmt.Sprintf("studio-%d", i), fmt.Sprintf("builder-%d[bot]", i)
+		orgs = append(orgs, org)
+		logins = append(logins, login)
+		owners[org] = ownerActivity{PRs: 243, Reviews: 1111, Commits: 6789}
+		score, tickets := 50+i, 1050+i
+		ranks[org] = &score
+		agents[login] = agentActivity{PRs: 1835, Commits: 4321, Tickets: &tickets}
+	}
+	addOwnerCards(&breakdowns, owners, "viewer", orgs, ranks, false)
+	addAgentCards(&breakdowns, nil, "viewer", logins, agents, window{}, false)
+	if len(breakdowns.Stats["percentiles"].(map[string]*int)) != 8 || len(breakdowns.Stats["agents"].(map[string]agentActivity)) != 8 {
+		t.Fatal("overflow rows missing from the summary")
+	}
+	build("breakdowns", breakdowns, false)
 	long := "very-wide-repository-name-" + strings.Repeat("W", 400)
 	rows := make([]pair, 7)
 	for i := range rows {

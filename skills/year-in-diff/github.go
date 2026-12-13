@@ -76,6 +76,15 @@ type ghJob struct {
 
 var saturated = errors.New("GitHub search exceeded 1000 results")
 
+func (w window) bisect() (window, window, error) {
+	seconds := int64(w.end.Sub(w.start) / time.Second)
+	if seconds <= 1 {
+		return window{}, window{}, saturated
+	}
+	mid := w.start.Add(time.Duration(seconds/2) * time.Second)
+	return window{w.start, mid}, window{mid, w.end}, nil
+}
+
 func ghSearch(a *api, job ghJob, fragment string) ([]object, error) {
 	q := "query($q:String!,$n:Int!,$c:String){search(query:$q,type:ISSUE,first:$n,after:$c){issueCount nodes{" + fragment + "} " + pageInfo + "}}"
 	nodes, err := ghPages(100, nil, func(n int, c any) (object, error) {
@@ -93,13 +102,11 @@ func ghSearch(a *api, job ghJob, fragment string) ([]object, error) {
 	if !errors.Is(err, saturated) {
 		return nodes, err
 	}
-	seconds := int64(job.end.Sub(job.start) / time.Second)
-	if seconds <= 1 {
-		return nil, saturated
-	}
-	mid := job.start.Add(time.Duration(seconds/2) * time.Second)
 	left, right := job, job
-	left.end, right.start = mid, mid
+	left.window, right.window, err = job.window.bisect()
+	if err != nil {
+		return nil, err
+	}
 	aRows, err := ghSearch(a, left, fragment)
 	if err != nil {
 		return nil, err
@@ -342,15 +349,14 @@ func orgRank(a *api, org, viewer string, year int, loc *time.Location) (*int, er
 	for _, m := range members {
 		eligible[strings.ToLower(str(m, "login"))] = true
 	}
-	start, end := yearBounds(year, loc)
-	var jobs []ghJob
-	for _, w := range weeks(start, end) {
-		if !w.start.After(time.Now()) {
-			jobs = append(jobs, ghJob{"is:pr org:" + org, "created", w})
-		}
+	if !eligible[viewer] {
+		return nil, nil
 	}
+	start, end := yearBounds(year, loc)
+	// Start with one search per organization and split only busy windows.
 	// The population is never written to disk or put into the summary.
-	records, err := ghSearchAll(a, jobs, "... on PullRequest { id "+ghAuthor+" }", responseCache{})
+	job := ghJob{"is:pr org:" + org, "created", window{start, end}}
+	records, err := ghSearch(a, job, "... on PullRequest { id "+ghAuthor+" }")
 	if err != nil {
 		return nil, err
 	}

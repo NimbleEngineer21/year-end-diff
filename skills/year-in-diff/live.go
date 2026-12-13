@@ -159,9 +159,11 @@ func live(args []string, w io.Writer) error {
 	year := f.Int("year", time.Now().Year(), "Reporting year")
 	selected := f.String("sources", "", "Comma-separated source names")
 	tz := f.String("timezone", "", "IANA time zone; defaults to this computer's time zone")
-	labels := f.Bool("labels", false, "Include repository and project labels in the private deck")
+	labels := f.Bool("labels", false, "Include agent, owner, repository and project labels in the private deck")
 	chronotype := f.Bool("chronotype", false, "Include private local commit-hour patterns")
-	org := f.String("org", "", "Organization for your private percentile (full mode)")
+	var orgs, agents []string
+	f.Func("agents", "GitHub logins you operate, including [bot] for apps (repeat or comma-separate)", loginList(&agents, agentLogin))
+	f.Func("org", "GitHub organizations for private PR percentiles (repeat or comma-separate)", loginList(&orgs, orgName.MatchString))
 	summaryOnly := f.Bool("summary-only", false, "Write the summary without rendering")
 	output := f.String("output-dir", ".", "Deck output directory")
 	home := f.String("data-dir", baseDir(), "Private summary and cache directory")
@@ -197,8 +199,9 @@ func live(args []string, w io.Writer) error {
 	if len(sources) == 0 {
 		return errors.New("no source is configured; run year-in-diff preflight or demo")
 	}
-	if *org != "" && modeFor(sourceNames(sources)) != "full" {
-		return errors.New("organization percentile requires full mode and GitHub")
+	needsGitHub := len(orgs)+len(agents) > 0
+	if needsGitHub && !slices.Contains(sourceNames(sources), "github") {
+		return errors.New("--org and --agents require the github source")
 	}
 	dataDir, err := resolveDataDir(*home)
 	if err != nil {
@@ -251,26 +254,31 @@ func live(args []string, w io.Writer) error {
 		}
 	}
 	mode := modeFor(good)
-	var score *int
-	if *org != "" {
-		if mode != "full" || github == nil {
-			return errors.New("organization percentile requires full mode and GitHub")
-		}
-		score, err = orgRank(github, *org, who["github"], *year, loc)
+	if needsGitHub && github == nil {
+		return errors.New("GitHub unavailable for requested breakdowns")
+	}
+	scores := map[string]*int{}
+	for i, org := range orgs {
+		scores[org], err = orgRank(github, org, who["github"], *year, loc)
 		if err != nil {
-			return err
-		}
-		if score == nil {
-			fmt.Fprintln(os.Stderr, "No organization percentile is available for this viewer and year.")
+			return fmt.Errorf("percentile unavailable for %s: %w", numberedLabel(i, "Owner"), err)
 		}
 	}
-	s := analyze(rows, *year, who, analysisOptions{Zone: loc, Chronotype: *chronotype, Labels: *labels, Mode: mode, Percentile: score, ArchiveInventoryReady: archivesReady})
+	activity := dedupe(rows)
+	s := analyzeUnique(activity, *year, who, analysisOptions{Zone: loc, Chronotype: *chronotype, Labels: *labels, Mode: mode, ArchiveInventoryReady: archivesReady})
 	s.Unavailable = failed
 	if github != nil {
 		// A failed Issues fetch is already reported as unavailable.
 		s.Notes = issueNotes(sourceNames(sources))
+		viewer := who["github"]
+		addOwnerCards(&s, ownerCounts(activity, viewer, *year, loc), viewer, orgs, scores, *labels)
+		if len(agents) > 0 {
+			if err = agentBreakdown(github, &s, activity, viewer, agents, loc, who["github-issues"] != "", *labels); err != nil {
+				return err
+			}
+		}
 		if !*labels {
-			s.Notes = append(s.Notes, "Repository names are hidden. Rerun live with --labels to include names in the summary and deck.")
+			s.Notes = append(s.Notes, "Repository, owner and agent names are hidden. Rerun live with --labels to include names in the summary and deck.")
 		}
 	}
 	location := filepath.Join(yearDir, "summary.json")

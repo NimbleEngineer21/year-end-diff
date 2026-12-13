@@ -229,7 +229,7 @@ data handling](apps/private-recap/README.md).
 ## Work accounts behind SSO
 
 Use the [local work account guide](docs/work-account.md) with the
-[beta bundles](https://github.com/NimbleEngineer21/year-in-diff/releases/tag/v0.2.0-beta.1).
+[beta bundles](https://github.com/NimbleEngineer21/year-in-diff/releases/tag/v0.2.0-beta.3).
 The public username lookup can only read public profiles. If your employer restricts GitHub Apps, use the local skill with approved access. Keep work files off public sharing services.
 
 ## Make it yours
@@ -260,15 +260,35 @@ active personal repositories that went quiet. A local HTML deck
 and ASCII file work without an agent. With an agent, the same computed summary
 drives the choice of cards and their quips.
 
-GitHub totals combine visible work from your personal repositories and
-every organization your token can access. An optional percentile uses the
-single organization you name. Each tracker or docs provider uses one configured
-account, site, or workspace per run.
+### See your work across accounts
+
+Use the [beta CLI](https://github.com/NimbleEngineer21/year-in-diff/releases/tag/v0.2.0-beta.3)
+or build from source for these options. Each GitHub run shows how many
+repository owners appear in your activity. The **Where you contributed**
+card breaks down your PRs, reviews given and commits by owner. For a private
+PR percentile in each organization, add `--org` to your local run.
+
+```sh
+year-in-diff live --year 2026 --sources github --org studio --org lab
+```
+
+If you operate dedicated agent accounts, name them explicitly. Include
+`[bot]` for a GitHub App and quote the list so the shell preserves it.
+
+```sh
+year-in-diff live --year 2026 --sources github,github-issues --agents 'builder[bot],release-helper'
+```
+
+**You and your agents** compares PRs opened. Separate cards show each
+agent’s authored work and how many distinct agent PRs you reviewed.
+Your personal totals and share card stay separate. Read the
+[coverage details](skills/year-in-diff/references/setup.md#github-owners-and-agents)
+before interpreting counts for shared accounts.
 
 ## Your data
 
-Your recap uses activity attributed to your accounts. Repository labels are
-masked by default. Commit-hour patterns and your organization PR percentile
+Your recap uses activity attributed to your accounts. Repository, owner and agent
+labels are masked by default. Commit-hour patterns and your organization PR percentile
 are opt-in. Your share card contains aggregate counts.
 
 The executable prints where the summary and raw response cache are stored, along
