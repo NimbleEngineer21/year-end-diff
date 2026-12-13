@@ -27,7 +27,10 @@ if (scripts.length !== 2 || scripts.some(([,code]) => code.includes("__APP__")))
   throw Error("Check the private renderer and sign-in scripts");
 }
 const hashes = scripts.map(([,code]) => "'sha256-" + createHash("sha256").update(code).digest("base64") + "'");
+const pattern = (await asset("credit-pattern.txt")).replace(/[\r\n]/g, "");
 const js = [
+  "const creditLine = new RegExp("+JSON.stringify(pattern)+", 'i');",
+  await asset("credits.js"), "export {hasCredit, githubTime};",
   await asset("public-variety.js"),await asset("public-story.js"),await read("story.js"),
   "const page = "+JSON.stringify(page)+";",
   "export const scriptSources = " + JSON.stringify(hashes.join(" ")) + ";",

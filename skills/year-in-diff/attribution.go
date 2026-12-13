@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	_ "embed"
 	"fmt"
 	"math"
 	"regexp"
@@ -13,14 +14,12 @@ import (
 // Use the same anchored, line-level rules in the Go collector and web build.
 // A product name alone is not attribution. Restrict trailers to known assistant
 // names and addresses so a person named Claude or Cody isn't treated as a bot.
-const assistant = `(github copilot|copilot|claude( code)?|openai codex|codex|chatgpt|cursor( agent)?|gemini( cli)?|google gemini|devin|qwen( code)?|grok|aider|windsurf|amazon q|codeium|opencode|openai chatgpt|gpt-[0-9.]+)`
-const trailer = `(co[- ]?authored[- ]by|assisted[- ]by|generated-by|ai-assisted-by|ai assistance|ai tools? used|ai attribution|ai-assisted|ai agent):[ \t]*(\*\*|__)?[ \t]*`
-const toolSuffix = `(\[bot\])?([ \t]+(opus|sonnet|haiku|pro|flash))?([ \t]+[0-9.]+)?`
-const creditEnd = `\]?(\([^)]*\))?[.!*_]*$`
-const creditPattern = `^([-*+] )?(🤖[ \t]*)?(\*\*|__)?` +
-	`(` + trailer + `\[?` + assistant + toolSuffix + creditEnd +
-	`|co-authored-by:[^<>]*<(noreply@anthropic\.com|cursoragent@cursor\.com|copilot@github\.com|[0-9]+\+(copilot|(claude|cursor|copilot-swe-agent|devin-ai-integration|chatgpt-codex-connector)\[bot\])@users\.noreply\.github\.com)>$` +
-	`|((this |the )?(pr|pull request|commit|code|description|patch|change) (was |is )?)?(generated|written|created|drafted|implemented|co-authored|assisted) (with|by|using) (the help of )?\[?(` + assistant + `|ai)` + toolSuffix + creditEnd + `)`
+// Each line of the shared expression continues the previous line.
+//
+//go:embed assets/credit-pattern.txt
+var creditSource string
+
+var creditPattern = strings.Join(strings.FieldsFunc(creditSource, func(r rune) bool { return r == '\r' || r == '\n' }), "")
 
 // Match either representation returned for the Copilot app. Require Bot
 // separately so a similarly named person never qualifies via this list.

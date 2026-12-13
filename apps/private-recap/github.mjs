@@ -1,4 +1,5 @@
 // One transaction. The only durable credential is the GitHub App's own secret.
+import {insights} from "./insights.mjs";
 const accept = {"user-agent":"Year-End-Diff", accept:"application/vnd.github+json"};
 const api = "https://api.github.com";
 const maxRepos = 100;
@@ -9,7 +10,7 @@ export class Unavailable extends Error {}
 async function json(request, url, init, stage) {
   try {
     const response = await request(url, {...init, redirect:"manual", cache:"no-store",
-      signal:AbortSignal.timeout(12000)});
+      signal:AbortSignal.timeout(stage === "insights" ? 5000 : 12000)});
     // Never follow a redirect with credentials. GitHub can return an OAuth
     // error document even when the HTTP status is not 200.
     if (stage === "signin" && response.status >= 300 && response.status < 400) throw new Unavailable("redirect");
@@ -55,7 +56,10 @@ const query = `query Recap($opened:String!, $merged:String!){
   merged:search(query:$merged,type:ISSUE,first:1){issueCount}
 }`;
 
-async function collect(request, token) {
+const enhancedQuery = query.replace("opened:search","viewer{id login} opened:search")
+  .replace("createdAt mergedAt","id number createdAt mergedAt");
+
+async function collect(request, token, enhanced) {
   const headers = {...accept, authorization:"Bearer " + token};
   const get = (path,stage) => json(request, api + path, {headers},stage);
   const installs = await get("/user/installations?per_page=100","installations");
@@ -86,12 +90,15 @@ async function collect(request, token) {
   // App user tokens can also see public activity outside the installation.
   // Bind every search to the actual installation repository list.
   const batches = groups(repos.values());
+  let viewer;
+  const graphql = (query,variables,stage) => json(request, api+"/graphql", {
+    method:"POST", headers:{...headers,"content-type":"application/json"},body:JSON.stringify({query,variables})
+  },stage);
   for (let i=0; i<batches.length; i+=3) {
     const pages = await Promise.allSettled(batches.slice(i,i+3).map(names => {
       const scope = "is:pr author:@me" + names;
       const variables = {opened:scope+" created:"+period+" sort:created-desc", merged:scope+" is:merged merged:"+period};
-      return json(request, api+"/graphql", {method:"POST", headers:{...headers,"content-type":"application/json"},
-        body:JSON.stringify({query, variables})},"search");
+      return graphql(enhanced ? enhancedQuery : query,variables,"search");
     }));
     for (const page of pages) {
       if (page.status === "rejected") throw page.reason;
@@ -99,23 +106,32 @@ async function collect(request, token) {
       if (errors?.some(e => e.type === "RATE_LIMITED")) throw new Unavailable("busy");
       if (errors?.length || !Number.isSafeInteger(data?.opened?.issueCount) || !Number.isSafeInteger(data?.merged?.issueCount) ||
           !Array.isArray(data.opened.nodes) || data.opened.nodes.length !== Math.min(100, data.opened.issueCount)) throw new Unavailable("access");
+      if (enhanced) {
+        if (viewer && viewer.id !== data.viewer?.id) throw new Unavailable("access");
+        viewer = data.viewer;
+      }
       result.opened += data.opened.issueCount;
       result.merged += data.merged.issueCount;
       for (const pr of data.opened.nodes) {
         const at = Date.parse(pr?.createdAt);
         const merged = Date.parse(pr?.mergedAt);
         if (!repos.has(pr?.repository?.id) || new Date(at).getUTCFullYear() !== year) throw new Unavailable("access");
-        result.sample.push({at, seconds:merged >= at ? Math.round((merged-at)/1000) : null});
+        result.sample.push({...(enhanced && {id:pr.id,number:pr.number,repo:pr.repository.id}),at, seconds:merged >= at ? Math.round((merged-at)/1000) : null});
       }
     }
   }
   // Return only aggregate metrics and a bounded anonymous timing sample.
   result.sample.sort((a,b)=>b.at-a.at);
   result.sample = result.sample.slice(0,100);
+  if (enhanced) {
+    result.credits = await insights({viewer,sample:result.sample,groups:batches,repos,year,
+      get:path=>get(path,"insights"),graphql:(q,v)=>graphql(q,v,"insights")});
+    result.sample = result.sample.map(({at,seconds})=>({at,seconds}));
+  }
   return result;
 }
 
-export async function exchange(env, code, verifier, request = fetch) {
+export async function exchange(env, code, verifier, request = fetch, enhanced = false) {
   const auth = await json(request,"https://github.com/login/oauth/access_token",{
     method:"POST", headers:{...accept, accept:"application/json","content-type":"application/x-www-form-urlencoded"},
     body:new URLSearchParams({client_id:env.CLIENT_ID,client_secret:env.CLIENT_SECRET,
@@ -126,7 +142,7 @@ export async function exchange(env, code, verifier, request = fetch) {
   let result;
   try {
     if (auth.scope || !Number.isFinite(auth.expires_in)) throw new Unavailable("access");
-    result = await collect(request,token);
+    result = await collect(request,token,enhanced);
   } catch (error) {
     result = {error:error instanceof Unavailable ? error.message : "unavailable"};
   } finally {

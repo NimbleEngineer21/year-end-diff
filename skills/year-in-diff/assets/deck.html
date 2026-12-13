@@ -114,6 +114,7 @@
   .intro-actions { margin-top: 24px; gap: 16px; }
   .intro-actions button { min-height: 46px; padding-inline: 1.24rem; }
   .intro-actions a { color: var(--ink); font-size: .86rem; text-underline-offset: .25em; }
+  .web-intro .privacy-note { font-size:.82rem; line-height:1.45; margin:10px 0 0; color:var(--muted); }
   .private-option { margin-top: 22px; }
   .private-option a { display: inline-flex; align-items: center; gap: 10px; background: #baf4dc; color: #10241d;
     font-weight: 720; text-decoration: none; padding: 14px 22px; border-radius: 30px; }
@@ -266,6 +267,7 @@
           <button class="primary" id="create-card" type="submit">Make my recap</button>
         </div>
         <p id="public-status" role="status"></p>
+        <p class="privacy-note">@@PRIVACY_NOTICE@@</p>
       </form>
       <div class="row intro-actions">
         <button id="start-demo" hidden>Start demo</button>

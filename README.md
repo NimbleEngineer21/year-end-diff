@@ -241,10 +241,17 @@ Install the GitHub App once to choose repositories. When GitHub sends you
 back, sign in to identify which pull requests are yours. On later visits
 you can go straight to sign-in. The recap
 covers your PRs across all accessible app installations. No private data
-is sent to analytics or AI. The hosted private recap counts openings even
-when descriptions are blank. It never reads descriptions or commit messages,
-so it skips text-based cards. Use the local CLI for those. Private decks
-support masked PNG export only.
+is sent to analytics or AI. Year-End Diff has no private recap database and
+doesn’t save or log your credentials, activity or results. The Worker uses
+request memory and asks GitHub to revoke the visitor token after collection.
+Only aggregate cards and counts reach your tab.
+
+Standard sign-in skips PR text and commits. Check **Include commit history**
+for one sign-in to count blank descriptions and explicit AI credits in your
+recent PRs and commit messages. The Worker searches indexed default branches
+across selected repositories and samples commits on recent PRs. Direct
+pushes can appear. Search, permissions and sampling can limit coverage.
+Private decks support masked PNG export only.
 Review counts and dates before posting. See [permissions, coverage and
 data handling](apps/private-recap/README.md).
 

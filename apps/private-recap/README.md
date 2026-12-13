@@ -22,22 +22,45 @@ The beta supports up to 100 repositories, ten active installations and 24
 search groups. An oversized selection or permission error stops collection.
 GitHub search indexing and organization policy can limit coverage.
 
-Only read-only PRs and mandatory metadata are needed. GitHub's PR permission
-also allows reading diffs. The recap asks GraphQL for counts, timestamps and
-repository IDs. It does not request source files, patches, titles or PR bodies.
-The installation APIs return repository metadata including names. This web
-flow skips commit collection, AI attribution, AI remixing and public share links.
+### Optional commit history
+
+Standard sign-in requests PR counts, timestamps and repository IDs. Installation
+APIs return repository metadata including names. **Include commit history** is
+unchecked for every sign-in. The Worker binds the choice to the current
+authorization flow. A link or callback parameter cannot enable it.
+
+With consent the Worker also checks the latest 100 PR descriptions for blank
+descriptions and explicit AI credits. It searches GitHub’s indexed default
+branches across selected repositories, including commits without a PR, and
+checks up to 100 commits on each of five recent PRs. A signed-in GitHub
+author ID and an in-year author timestamp are required for each commit.
+Each SHA counts once, including across forks. Coverage can vary with indexing,
+identity mapping, access and rate limits. A credit measures attribution only.
+
+The [commit search API](https://docs.github.com/en/rest/search/search#search-commits)
+and [PR commit list](https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request)
+work with the existing read-only PR and mandatory metadata permissions. There
+is no Contents permission request. GitHub can omit inaccessible private
+activity. We cap search at 24 pages of 100 results across all groups and ten
+pages per group. Optional queries stop starting after 18 seconds. If a page
+is missing or a limit cuts off a search, the recap flags partial coverage.
+The default branch sample cannot represent a complete all-branch history.
 
 ## Data handling
 
 - The OAuth browser flow uses S256 PKCE and a ten-minute secure HTTP-only
   verifier cookie. A same-origin POST exchanges the temporary code.
+  A separate same-origin POST starts an opted-in flow. The cookie holds
+  a random verifier, never GitHub activity or a saved preference.
 - The app client secret stays in Worker secrets. Visitor tokens and repository
   data exist only during the request. The Worker discards the refresh token
   and requests revocation of the user token in a finally block. A failed
   revocation shows a warning. Disconnect the app from
   [GitHub authorizations](https://github.com/settings/apps/authorizations)
   if necessary. An interrupted request can leave a token valid until expiry.
+- Text is processed in request memory. The Worker reduces it to numbers
+  using the shared credit rules. Raw descriptions, messages and repository
+  identifiers stay out of the response, including error responses.
 - Only the deck and summary counts go to the browser. No visitor database,
   request logging, analytics, public link, third-party assets or AI service.
   GitHub and Cloudflare operate their own infrastructure and security systems.
