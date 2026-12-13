@@ -41,9 +41,18 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
   });
 
   await page.goto(base + "?utm_source=linkedin&utm_campaign=test-campaign");
-  await page.locator("#public-entry .intro-actions a").click();
+  async function checkGuide(section) {
+    const guide = page.locator(section).getByRole("link", {name: "Run locally with your own tools"});
+    assert.equal(await guide.getAttribute("href"), "https://github.com/NimbleEngineer21/year-in-diff#run-locally");
+    assert.equal(await guide.getAttribute("target"), "_blank");
+    assert.match(await guide.getAttribute("rel"), /noreferrer/);
+    await guide.click();
+  }
+  await checkGuide("#public-entry");
   await page.locator("#github-username").fill("test-author");
   await page.locator("#create-card").click();
+  await checkGuide("#public-actions");
+  assert.equal(await page.evaluate(() => window.events.filter(e => e.event === "project link clicked").length), 2);
   await page.locator("#public-duet").click();
   await page.locator("#public-duet-status").getByText(/Couldn’t verify/).waitFor();
   await page.locator("#share").click();

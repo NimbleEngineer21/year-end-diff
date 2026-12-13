@@ -130,8 +130,10 @@
   .public-input:focus-visible { outline: 2px solid var(--card-accent); outline-offset: 2px; }
   .public-field button { min-height: 48px; }
   #public-status { margin: 8px 0 0; font-size: .87rem; max-inline-size: none; }
-  .web-intro p.work-help { margin-top: 11px; font-size: .85rem; }
-  .work-help a { color: var(--ink); text-underline-offset: 3px; }
+  .local-guide { color: var(--muted); font-size: .86rem; line-height: 1.6; }
+  .local-guide a { color: var(--ink); text-underline-offset: .22em; }
+  .local-guide a:hover { color: #baf4dc; }
+  #public-actions .local-guide { margin-top: 18px; }
   #public-status:empty { display: none; }
   #public-actions { margin-block: 13px 9px; max-width: 440px; }
   #public-actions p { max-inline-size: none; }
@@ -261,12 +263,11 @@
           <button class="primary" id="create-card" type="submit">Make my recap</button>
         </div>
         <p id="public-status" role="status"></p>
-        <p class="work-help">Work account behind SSO? <a href="https://github.com/NimbleEngineer21/year-in-diff/releases/tag/v0.2.0-beta.1" rel="noreferrer">Run it locally</a></p>
       </form>
 @@COPILOT_LINK@@
       <div class="row intro-actions">
         <button id="start-demo" hidden>Start demo</button>
-        <a href="https://github.com/NimbleEngineer21/year-in-diff">View on GitHub</a>
+        <span class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-in-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></span>
       </div>
     </div>
     <div id="copilot-entry" hidden>
@@ -323,6 +324,7 @@
       <p id="remix-status" role="status"></p>
       <p id="public-duet-status" role="status"></p>
 @@SOCIAL_LINKS@@
+      <div class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-in-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></div>
     </div>
     <div class="row exports">
       <button id="copy">Copy PNG</button>

@@ -112,9 +112,9 @@
     $("coffee-support")?.querySelector("a")?.addEventListener("click", () => {
       if (publicRecap) capture("support clicked", playback());
     });
-    $("public-entry").querySelector(".intro-actions a")?.addEventListener("click", () => {
-      capture("project link clicked");
-    });
+    for (const link of document.querySelectorAll(".project-link")) {
+      link.addEventListener("click", () => capture("project link clicked"));
+    }
   }
 
   function githubLogin(value) {
