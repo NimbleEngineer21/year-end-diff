@@ -34,6 +34,15 @@ test("public routes isolate hosts and constrain generated links", async()=>{
   assert.deepEqual(assetCalls,[primary+"/share/speedrunner/"]);
 });
 
+test("the player and short links use the same self-contained favicon", async () => {
+  const icon = /<link rel="icon" [^>]*href="(data:image\/svg\+xml,[^"]+)"/;
+  const player = await (await serve(primary + "/")).text();
+  const prompt = await serve(short + "/alex");
+  assert.match(player, icon);
+  assert.equal((await prompt.text()).match(icon)?.[1], player.match(icon)[1]);
+  assert.match(prompt.headers.get("content-security-policy"), /img-src data:/);
+});
+
 test("HTML stays unmodified on public and short-link hosts", async()=>{
   for (const method of ["GET", "HEAD"]) {
     for (const url of [primary+"/", primary+"/share/speedrunner/", short+"/Alex", short+"/Alex/2026/speedrunner"]) {

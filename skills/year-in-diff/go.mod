@@ -1,4 +1,4 @@
-module github.com/NimbleEngineer21/year-in-diff
+module github.com/NimbleEngineer21/year-end-diff
 
 go 1.23
 

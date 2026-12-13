@@ -271,9 +271,9 @@ try {
         assert.equal(url.searchParams.get("sort"), "created");
         assert.equal(url.searchParams.get("order"), "desc");
         return route.fulfill({json: {total_count: 9, incomplete_results: false, items: [
-          {repository_url: "https://api.github.com/repos/NimbleEngineer21/year-in-diff", created_at: "2026-12-10T22:00:00Z"},
+          {repository_url: "https://api.github.com/repos/NimbleEngineer21/year-end-diff", created_at: "2026-12-10T22:00:00Z"},
           {repository_url: "https://api.github.com/repos/octocat/Hello-World", created_at: "2026-10-01T12:00:00Z"},
-          {repository_url: "https://api.github.com/repos/NimbleEngineer21/year-in-diff", created_at: "2026-08-01T12:00:00Z"}
+          {repository_url: "https://api.github.com/repos/NimbleEngineer21/year-end-diff", created_at: "2026-08-01T12:00:00Z"}
         ]}});
       }
       throw new Error(`Unexpected request ${url}`);

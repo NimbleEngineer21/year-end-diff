@@ -390,10 +390,11 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 		if web.coffee != "" {
 			coffeeSupport = `<p id="coffee-support" hidden><a href="https://ko-fi.com/` +
 				html.EscapeString(web.coffee) + `" target="_blank" rel="noopener noreferrer">
-<svg aria-hidden="true" width="22" height="22" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M8 8c2-2-2-3 0-5m5 5c2-2-2-3 0-6m5 6c2-2-2-3 0-5"/>
-  <path d="M5 11h16v2a8 8 0 0 1-16 0zM21 12h1.5a3 3 0 0 1 0 6h-3"/>
-  <path d="M2 22c3 4 21 4 24 0H2Z"/>
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M11 9c2-2-2-3 0-5m5 5c2-2-2-4 0-6m5 6c2-2-2-3 0-5"/>
+  <path d="M24 14h1.5a3.5 3.5 0 0 1 0 7h-2.8"/>
+  <path d="M8 13h16v3c0 4-2 7-5 8h-6c-3-1-5-4-5-8z"/>
+  <path d="M3 24h26l-2 2c-1 1-3 1.5-5 1.5H10c-2 0-4-.5-5-1.5z"/>
 </svg>Buy me a coffee</a></p>`
 		}
 	} else {

@@ -41,6 +41,7 @@ async function recap(url, assets) {
   const doc = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%23201439'/%3E%3Cpath%20d='M8%2011h16M16%204v14'%20stroke='%23c1ff61'%20stroke-width='4'/%3E%3Cpath%20d='M8%2024h16'%20stroke='%23b595ff'%20stroke-width='4'/%3E%3C/svg%3E">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -70,7 +71,7 @@ a:focus-visible{outline:3px solid #ffe0ad;outline-offset:5px}
 ${prompt ? "" : '<script>location.replace(document.getElementById("open").href)</script>'}</body></html>`;
   return new Response(doc,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store, no-transform",
     "referrer-policy":"no-referrer","x-content-type-options":"nosniff",
-    "content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}});
+    "content-security-policy":"default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}});
 }
 
 export default {
