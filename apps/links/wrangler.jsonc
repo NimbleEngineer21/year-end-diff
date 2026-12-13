@@ -1,0 +1,17 @@
+{
+  "name": "year-end-diff-links",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {"pattern":"yearenddiff.dev","custom_domain":true},
+    {"pattern":"www.yearenddiff.dev","custom_domain":true},
+    {"pattern":"mydiff.dev","custom_domain":true},
+    {"pattern":"www.mydiff.dev","custom_domain":true}
+  ],
+  "assets": {"directory":"../../dist","binding":"ASSETS","run_worker_first":true},
+  "logpush":false,
+  "observability":{"enabled":false,"logs":{"enabled":false,"invocation_logs":false},"traces":{"enabled":false}},
+  "upload_source_maps":false
+}

@@ -9,7 +9,7 @@ Play it in your browser, revisit it in your terminal, or share a portrait PNG.
 [![MIT license](https://img.shields.io/badge/license-MIT-5942d2)](LICENSE)
 [![Go](https://img.shields.io/badge/built%20with-Go-00ADD8)](#run-locally)
 
-[Play a public recap](https://nimbleengineer21.github.io/year-in-diff/) · [Run locally](#run-locally) · [Install the skill](#install-the-skill) · [Use any chat app](#use-any-chat-app)
+[Play a public recap](https://yearenddiff.dev/) · [Run locally](#run-locally) · [Install the skill](#install-the-skill) · [Use any chat app](#use-any-chat-app)
 
 **On your computer**, use the open-source `year-in-diff` tool with or without
 an agent. The demo, ASCII playback and rendering work offline. Local decks
@@ -17,11 +17,13 @@ have no analytics. Live collection uses your chosen providers and permissions.
 
 ## Play your public recap
 
-[Open Year-End Diff on GitHub Pages](https://nimbleengineer21.github.io/year-in-diff/).
+[Open Year-End Diff](https://yearenddiff.dev/).
 Enter a GitHub username and choose **Make my recap**. Step through the cards
 with the arrows or tap the deck. **Share link** opens on the final recap when a
 recipient visits, with **Replay recap** for the whole story and **Make yours**
-to start their own. Slack and Discord can show a branded preview of the link.
+to start their own. A bare `mydiff.dev/USERNAME` link asks before looking up
+public data. A dated link opens the recap immediately. Anyone can generate
+these public links, including for another profile. Slack and Discord can show a branded preview of the link.
 
 Under **Start a post**, edit the suggested caption and review the attached
 link. X, Threads, Bluesky and Mastodon receive the caption and link. LinkedIn
@@ -215,7 +217,7 @@ You can skip chat entirely and play the default deck.
 ## Include private pull requests
 
 Choose **Sign in with GitHub** on the public site to open the separate
-[private recap](https://year-end-diff-private.imagineer21.workers.dev/).
+[private recap](https://private.yearenddiff.dev/).
 Install the GitHub App on selected repositories, then sign in. The recap
 covers your PRs across all accessible app installations. No private data
 is sent to analytics or AI. Private decks support masked PNG export only.

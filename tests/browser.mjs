@@ -271,7 +271,7 @@ try {
   assert.equal(await creator.getByRole("link", {name: "Sign in with GitHub for a Copilot recap"}).getAttribute("href"),
     "https://beta.example.test/auth/github");
   const previewURL = await creator.locator('meta[property="og:image"]').getAttribute("content");
-  assert.equal(previewURL, "https://nimbleengineer21.github.io/year-in-diff/social-preview.png");
+  assert.equal(previewURL, "https://yearenddiff.dev/social-preview.png");
   assert.equal(await creator.locator('meta[name="twitter:card"]').getAttribute("content"), "summary_large_image");
   const previewPNG = await readFile(path.join(folder, "social-preview.png"));
   assert.equal(previewPNG.subarray(1, 4).toString(), "PNG");
@@ -443,7 +443,7 @@ try {
   await staticPage.goto(pathToFileURL(path.join(folder, "site.html")).href + "?u=octocat&y=2026");
   assert.ok(await staticPage.getByText(/needs JavaScript/).isVisible());
   assert.equal(await staticPage.getByRole("link", {name: "Open Year-End Diff"}).getAttribute("href"),
-    "https://nimbleengineer21.github.io/year-in-diff/");
+    "https://yearenddiff.dev/");
   assert.equal(await staticPage.locator(".static-deck pre").count(), 0);
   await staticPage.close();
   assert.deepEqual(faults, []);

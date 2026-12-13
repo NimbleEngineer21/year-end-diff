@@ -43,7 +43,7 @@ the browser test to export the synthetic README frames.
 
 ## Publish the static recap
 
-The hosted build adds `--private-url https://year-end-diff-private.imagineer21.workers.dev/`.
+The hosted build adds `--private-url https://private.yearenddiff.dev/`.
 This flag only adds a link. Follow the [Worker guide](apps/private-recap/README.md)
 to host the opt-in private flow separately.
 
@@ -86,7 +86,7 @@ page reloads. Counts represent visits and actions. The app excludes GitHub
 usernames, repositories, card text, AI prompts and output, raw errors, URLs,
 referrers, session recordings and person profiles from PostHog.
 
-Use [the LinkedIn launch link](https://nimbleengineer21.github.io/year-in-diff/?utm_source=linkedin)
+Use [the LinkedIn launch link](https://yearenddiff.dev/?utm_source=linkedin)
 and filter by `source = linkedin`. Only that exact tag is recognized. The tag
 applies throughout the page visit and is removed from generated share links.
 
@@ -140,17 +140,32 @@ For live local OAuth, configure a separate GitHub app with the callback at
 [Render free limits](https://render.com/docs/free) ·
 [GitHub Copilot OAuth setup](https://docs.github.com/en/copilot/how-tos/copilot-sdk/setup/github-oauth)
 
-### Connect yearenddiff.com after registration
+### Publish both .dev domains
 
-1. In your GitHub account's **Settings → Pages**, add `yearenddiff.com` and
-   verify ownership using the TXT record GitHub gives you.
-2. In **Repository Settings → Pages**, save `yearenddiff.com` as the custom domain.
-3. At your DNS provider, set four apex `A` records for `@`, one per GitHub Pages
-   address. Use `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, and
-   `185.199.111.153`. If you also want a `www` address, add a `CNAME` from
-   `www` to `nimbleengineer21.github.io`. Use **DNS only** for these records in
-   Cloudflare.
-4. Turn on **Enforce HTTPS** when GitHub makes it available. Open both the home
-   page and a shared card on the new domain.
+The public Worker deploys the same release directory as GitHub Pages. Keep
+`dist/` limited to the built index, social preview and generated `share/`
+tree. Never put personal exports there. Build from the repository root with
+a public PostHog project token or omit both analytics flags.
 
-[GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
+```sh
+go -C skills/year-in-diff run . web-demo --year 2026 --output ../../dist/index.html \
+  --private-url https://private.yearenddiff.dev/ --ko-fi nimbleengineer21 \
+  --posthog-token "$POSTHOG_PROJECT_TOKEN" --posthog-region us
+node scripts/build-share-previews.mjs dist
+(cd apps/links && npx wrangler deploy)
+```
+
+- `yearenddiff.dev` serves the public player. Keep GitHub Pages at its original
+  project URL for previously posted links.
+- `mydiff.dev/LOGIN` shows a lookup prompt. Adding `/YEAR` opens the player
+  immediately. Optional story artwork, duet and highlight IDs travel with
+  the shared link. These are unsigned public lookups. They do not establish
+  that the GitHub account owner used the product. No server-side GitHub
+  lookup, per-person record or private activity is used for the short links.
+- `private.yearenddiff.dev` runs the separate Worker. Keep both
+  `/callback` addresses registered on GitHub while supporting the old
+  workers.dev URL. Never redirect a sign-in code or verifier between hosts.
+
+Check an old Pages link, a bare username, a complete short link and
+**Make yours** after every deployment. Check that a LinkedIn preview sees
+a 1200 × 630 PNG and the sharing query preserves the year and card IDs.

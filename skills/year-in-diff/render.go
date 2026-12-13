@@ -47,7 +47,7 @@ const socialPreviewTags = `<meta property="og:type" content="website">
 <meta property="og:site_name" content="Year-End Diff">
 <meta property="og:title" content="Year-End Diff">
 <meta property="og:description" content="Open this public GitHub recap or make one for your own year in code.">
-<meta property="og:image" content="https://nimbleengineer21.github.io/year-in-diff/` + socialPreviewFilename + `">
+<meta property="og:image" content="https://yearenddiff.dev/` + socialPreviewFilename + `">
 <meta property="og:image:alt" content="Year-End Diff and a sample recap card">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -377,7 +377,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 		// Never present the demo's synthetic counts as that person's recap.
 		fallback = `<article class="static-deck"><h2>Open your recap in a browser</h2>` +
 			`<p>Year-End Diff needs JavaScript to load public GitHub activity. Open the link in your browser with JavaScript enabled.</p>` +
-			`<p>Viewing a file preview? <a href="https://nimbleengineer21.github.io/year-in-diff/" rel="noreferrer">Open Year-End Diff</a> and enter your GitHub username.</p></article>`
+			`<p>Viewing a file preview? <a href="https://yearenddiff.dev/" rel="noreferrer">Open Year-End Diff</a> and enter your GitHub username.</p></article>`
 		publicScript = strings.Join([]string{"<script>", publicVarietyScript, publicStoryScript, publicPreviewScript,
 			publicRemixScript, "const creditLine = new RegExp(" + strconv.Quote(creditPattern) + ", 'i');", publicRecapScript, "</script>"}, "\n")
 		previewTags = socialPreviewTags

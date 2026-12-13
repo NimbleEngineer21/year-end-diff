@@ -1,0 +1,99 @@
+const main = "https://yearenddiff.dev";
+const short = "https://mydiff.dev";
+const username = /^(?!.*--)[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i;
+const path = /^\/([^/]+)(?:\/(\d{4})(?:\/([a-z-]{1,24}))?)?\/?$/;
+const redirect = (to) => Response.redirect(to,302);
+const missing = () => new Response("Recap link not found. Visit yearenddiff.dev to make yours.",{status:404});
+
+// Never look up a visitor on the server. A crawler gets the same preview as
+// a person. The browser follows the link to the public GitHub lookup.
+async function recap(url, assets) {
+  const parts = url.pathname.match(path);
+  if (!parts || !username.test(parts[1])) return missing();
+  const [,login,year="2026",slug] = parts;
+  const prompt = !parts[2];
+  if (Number(year)<2009 || Number(year)>new Date().getUTCFullYear()) return missing();
+  const target = new URL(main);
+  target.searchParams.set("u",login.toLowerCase());
+  target.searchParams.set("y",year);
+  const duet = url.searchParams.get("duet");
+  const cut = url.searchParams.get("cut");
+  if (duet && username.test(duet)) target.searchParams.set("duet",duet);
+  if (cut && /^[a-z-]{1,20}(?:\.[a-z-]{1,20}){2}$/.test(cut)) target.searchParams.set("cut",cut);
+  if (url.searchParams.get("utm_source")==="linkedin") target.searchParams.set("utm_source","linkedin");
+
+  let title = "Public GitHub recap · Year-End Diff";
+  let description = "Open the public GitHub recap and make yours.";
+  let image = main+"/social-preview.png";
+  if (slug && !prompt) {
+    const preview = await assets.fetch(new Request(main+"/share/"+slug+"/"));
+    if (preview.ok) {
+      await preview.body?.cancel();
+      title = "Public GitHub recap · Year-End Diff";
+      description = "Explore public pull requests by @" + login + " or make your own recap.";
+      image = main+"/share/"+slug+"/preview.png";
+    }
+  }
+  // login and year are strictly validated. Only the fixed, locally built
+  // templates supply text. Keep the query out of preview metadata.
+  const name = prompt ? "Look up @"+login+" · Year-End Diff" : "@"+login+" · "+year+" · "+title;
+  if (prompt) description = "Generate a recap from public GitHub activity. No private repositories or sign-in.";
+  const doc = `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${name}</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Year-End Diff">
+<meta property="og:title" content="${name}">
+<meta property="og:description" content="${description}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:alt" content="${title}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+body{margin:0;background:#15121f;color:#fbf6ff;font:1rem/1.5 system-ui;display:grid;min-height:100svh;place-items:center}
+main{width:min(88vw,34rem);padding-block:3rem}strong{font-weight:750}b{color:#baf4dc}
+h1{font:clamp(3.4rem,8vw,5.2rem)/.98 Georgia,serif;letter-spacing:-.05em;margin:.7em 0 .35em}
+a{color:inherit;text-underline-offset:4px;overflow-wrap:anywhere}p{max-width:42ch;color:#d4cbe2}
+#open{display:inline-block;padding:.85rem 1.35rem;background:#baf4dc;color:#10241d;border-radius:2rem;text-decoration:none;font-weight:700;margin:1rem 0}
+a:focus-visible{outline:3px solid #ffe0ad;outline-offset:5px}
+</style></head><body><main><strong><b>+ / −</b> &nbsp; Year-End Diff</strong>
+<h1>A year of changes.</h1>
+<p>See what <a rel="noreferrer" href="https://github.com/${login}">@${login}</a> opened and merged in ${year} using public GitHub activity.</p>
+<a id="open" href="${target.href.replaceAll("&","&amp;")}">View public recap →</a>
+<p>This lookup is available to anyone. It doesn’t mean the account owner used Year-End Diff.</p>
+<a href="/">Make yours</a></main>
+${prompt ? "" : '<script>location.replace(document.getElementById("open").href)</script>'}</body></html>`;
+  return new Response(doc,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store",
+    "referrer-policy":"no-referrer","x-content-type-options":"nosniff",
+    "content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}});
+}
+
+export default {
+  async fetch(request,{ASSETS}) {
+    const url = new URL(request.url);
+    if (!["GET","HEAD"].includes(request.method)) return new Response(null,{status:405});
+    const host = url.hostname.replace(/^www\./,"");
+    const origin = "https://"+host;
+    if (![main,short].includes(origin)) return missing();
+    if (url.origin!==origin) return redirect(origin+url.pathname+url.search);
+    if (origin===short) {
+      if (url.pathname==="/") return redirect(main+"/"+url.search);
+      const response = await recap(url,ASSETS);
+      return request.method==="HEAD" ? new Response(null,response) : response;
+    }
+    // Only serve the public release bundle, even if a local build directory
+    // also contains unrelated files. No query, cookie or headers go upstream.
+    if (!/^\/(?:index\.html|social-preview\.png|share\/[a-z-]+\/(?:index\.html|preview\.png)?)?$/.test(url.pathname)) return missing();
+    const response = await ASSETS.fetch(new Request(main+url.pathname));
+    const output = new Response(request.method==="HEAD"?null:response.body,response);
+    output.headers.set("referrer-policy","no-referrer");
+    output.headers.set("x-content-type-options","nosniff");
+    if (!url.pathname.endsWith(".png")) output.headers.set("cache-control","no-cache");
+    return output;
+  }
+};

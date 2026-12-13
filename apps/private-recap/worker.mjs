@@ -28,6 +28,8 @@ export async function handle(req, env, request = fetch) {
   const error = (name,status=400) => send(JSON.stringify({error:name}),status);
   try {
     const url = new URL(req.url);
+    // Keep old sign-in links working without sharing cookies or codes across domains.
+    if (url.origin === env.LEGACY_ORIGIN) env = {...env, ORIGIN:url.origin};
     if (url.origin !== env.ORIGIN) return error("origin",403);
     if (!env.CLIENT_SECRET || !env.CLIENT_ID || !/^[a-z0-9-]+$/.test(env.APP_SLUG || "")) return error("setup",503);
     const path = url.pathname;

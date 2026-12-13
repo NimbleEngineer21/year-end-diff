@@ -33,7 +33,7 @@ const server = createServer(async (req,res)=>{
   if(req.headers.host!==new URL(here).host || req.method!=="GET") return res.writeHead(403).end();
   const url = new URL(req.url,here);
   if(url.pathname===path && !busy) {
-    const manifest = {name:"Year-End Diff",url:"https://nimbleengineer21.github.io/year-in-diff/",
+    const manifest = {name:"Year-End Diff",url:"https://yearenddiff.dev/",
       public:true,callback_urls:[ORIGIN+"/callback"],redirect_url:here+"/registered",setup_url:ORIGIN+"/installed",
       hook_attributes:{active:false,url:ORIGIN+"/disabled"},
       default_permissions:{pull_requests:"read"},default_events:[],

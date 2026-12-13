@@ -123,3 +123,12 @@ test("private browser flow clears the callback, exports a masked PNG, and makes 
   assert.deepEqual(external,[]);
   assert.deepEqual(errors,[]);
 });
+
+test("old and new sign-ins use their own callback host and never trust a supplied host",async()=>{
+  const pair={...env,LEGACY_ORIGIN:"https://old.test"};
+  for (const origin of [url,pair.LEGACY_ORIGIN]){
+    const response=await handle(new Request(origin+"/start"),pair);
+    assert.equal(new URL(response.headers.get("location")).searchParams.get("redirect_uri"),origin+"/callback");
+  }
+  assert.equal((await handle(new Request("https://unknown.test/start"),pair)).status,403);
+});

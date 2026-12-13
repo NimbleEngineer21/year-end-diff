@@ -190,8 +190,17 @@
     const title = rec.cards.at(-1).title;
     const slug = document.querySelector('meta[name="yid-story-previews"]') && !deck.betaPublicURL &&
       Object.hasOwn(storyPreviews, title) && storyPreviews[title][0];
-    const link = slug ? new URL("share/" + slug + "/", canonical) : canonical;
+    // Short links point only to the public player. A typed username alone
+    // is a landing page, while the year path opens the recap immediately.
+    const branded = !deck.betaPublicURL && (canonical.origin === "https://yearenddiff.dev" ||
+      (canonical.origin === "https://nimbleengineer21.github.io" && canonical.pathname.startsWith("/year-in-diff/")));
+    const link = branded ? new URL("https://mydiff.dev/" + rec.login + "/" + rec.year + (slug ? "/" + slug : ""))
+      : slug ? new URL("share/" + slug + "/", canonical) : canonical;
     link.search = canonical.search;
+    if (branded) {
+      link.searchParams.delete("u");
+      link.searchParams.delete("y");
+    }
     shareInput.hidden = true;
     linkStatus.textContent = "";
     shareInput.value = link.href;
@@ -200,7 +209,8 @@
     preview.href = link.href;
     preview.querySelector("small").textContent = link.host;
     preview.querySelector("strong").textContent = slug ? title + " · Year-End Diff" : "Year-End Diff";
-    preview.querySelector("img").src = new URL(slug ? "preview.png" : "social-preview.png", deck.betaPublicURL ? location.href : link).href;
+    preview.querySelector("img").src = new URL(slug ? "share/" + slug + "/preview.png" : "social-preview.png",
+      deck.betaPublicURL ? location.href : canonical).href;
     refreshDraft();
   }
 
@@ -580,7 +590,7 @@ What’s your ${rec.year} GitHub story?`;
     $("public-result-heading").textContent = `${rec.year} in diff.`;
     if (shared) {
       $("public-result-copy").replaceChildren("Replay ", mention(rec.login),
-        `’s ${rec.cut ? "highlights" : "year"} or make your own with a GitHub username.`);
+        `’s ${rec.cut ? "highlights" : "year"} based on public GitHub activity, or make your own.`);
     } else {
       $("public-result-copy").textContent = rec.cut
         ? "Here are your three highlights. Share this mix or return to the full recap."

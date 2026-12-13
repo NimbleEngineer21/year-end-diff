@@ -1,6 +1,10 @@
 {
   "name": "year-end-diff-private",
-  "vars": {"ORIGIN":"https://year-end-diff-private.imagineer21.workers.dev"},
+  "vars": {
+    "ORIGIN":"https://private.yearenddiff.dev",
+    "LEGACY_ORIGIN":"https://year-end-diff-private.imagineer21.workers.dev"
+  },
+  "routes": [{"pattern":"private.yearenddiff.dev","custom_domain":true}],
   "build": {"command":"node build.mjs"},
   "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
