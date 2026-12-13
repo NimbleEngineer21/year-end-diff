@@ -117,10 +117,6 @@
   .web-intro .private-option p { font-size: .86rem; margin-top: 9px; max-inline-size: 44ch; }
   .private-option + #public-form { border-top: 1px solid #e8ddff31; padding-top: 18px; margin-top: 20px; }
   .private-option + #public-form .public-field label { color: var(--ink); }
-  .copilot-option { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e8ddff29; }
-  .copilot-option a { color: var(--ink); font-size: .88rem; text-underline-offset: .25em; }
-  .web-intro .copilot-option p, #copilot-status { margin: 5px 0 0; font-size: .83rem; }
-  #copilot-status { margin-top: 12px; max-inline-size: 48ch; }
   #public-form { max-inline-size: 460px; margin-top: 24px; }
   .public-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .public-field > label { grid-column: 1 / -1; color: var(--muted); font-size: .86rem; }
@@ -264,21 +260,10 @@
         </div>
         <p id="public-status" role="status"></p>
       </form>
-@@COPILOT_LINK@@
       <div class="row intro-actions">
         <button id="start-demo" hidden>Start demo</button>
         <span class="local-guide">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-in-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></span>
       </div>
-    </div>
-    <div id="copilot-entry" hidden>
-      <h1>A year of<br>changes.</h1>
-      <p>Copilot picks the highlights and writes the captions. Your recap uses public GitHub activity and your Copilot subscription.</p>
-      <div class="row intro-actions">
-        <a id="copilot-sign-in" href="/auth/github" hidden>Sign in with GitHub</a>
-        <button class="primary" id="copilot-generate" type="button" hidden>Generate with Copilot</button>
-        <a id="copilot-public" rel="noreferrer">Use the public recap</a>
-      </div>
-      <p id="copilot-status" role="status">Checking GitHub sign-in…</p>
     </div>
     <div id="public-result-intro" hidden>
       <h1 id="public-result-heading">A year in<br>diff.</h1>

@@ -331,25 +331,21 @@ type postHogConfig struct {
 }
 
 type webDeckOptions struct {
-	coffee        string
-	posthog       *postHogConfig
-	privateURL    string
-	copilotURL    string
-	betaPublicURL string
+	coffee     string
+	posthog    *postHogConfig
+	privateURL string
 }
 
 func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) error {
 	pageData := struct {
-		Year          int            `json:"year"`
-		Mode          string         `json:"mode"`
-		Cards         []card         `json:"cards"`
-		More          []card         `json:"more,omitempty"`
-		PostHog       *postHogConfig `json:"posthog,omitempty"`
-		BetaPublicURL string         `json:"betaPublicURL,omitempty"`
+		Year    int            `json:"year"`
+		Mode    string         `json:"mode"`
+		Cards   []card         `json:"cards"`
+		More    []card         `json:"more,omitempty"`
+		PostHog *postHogConfig `json:"posthog,omitempty"`
 	}{Year: s.Year, Mode: s.Mode, Cards: cards, More: more}
 	if web != nil {
 		pageData.PostHog = web.posthog
-		pageData.BetaPublicURL = web.betaPublicURL
 	}
 	data, err := json.Marshal(pageData)
 	if err != nil {
@@ -360,7 +356,6 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 	previewTags := ""
 	shareLinks := ""
 	coffeeSupport := ""
-	copilotLink := ""
 	privateLink := ""
 	usernameLabel := "GitHub username"
 	activityLabel := "public GitHub activity"
@@ -388,10 +383,6 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 			privateLink = `<div class="private-option"><a href="` + html.EscapeString(web.privateURL) +
 				`" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Sign in with GitHub</a><p>Include private PRs from repositories you select. Read-only access. No tracking in private recaps.</p></div>`
 		}
-		if web.copilotURL != "" {
-			copilotLink = `<div class="copilot-option"><a href="` + html.EscapeString(web.copilotURL) +
-				`" rel="noreferrer">Sign in with GitHub for a Copilot recap</a><p>Public activity. Uses your Copilot subscription.</p></div>`
-		}
 		if web.coffee != "" {
 			coffeeSupport = `<p id="coffee-support" hidden>Enjoyed your recap? <a href="https://ko-fi.com/` +
 				html.EscapeString(web.coffee) + `" rel="noreferrer">Buy me a coffee</a>.</p>`
@@ -404,7 +395,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 		"@@SHELL@@", pageClass, "@@PUBLIC_RECAP@@", publicScript,
 		"@@SOCIAL_LINKS@@", shareLinks, "@@SOCIAL_PREVIEW@@", previewTags,
 		"@@USERNAME_LABEL@@", usernameLabel, "@@ACTIVITY_LABEL@@", activityLabel,
-		"@@COFFEE_SUPPORT@@", coffeeSupport, "@@PRIVATE_LINK@@", privateLink, "@@COPILOT_LINK@@", copilotLink).Replace(deckTemplate)
+		"@@COFFEE_SUPPORT@@", coffeeSupport, "@@PRIVATE_LINK@@", privateLink).Replace(deckTemplate)
 	return writePrivate(out, []byte(body))
 }
 

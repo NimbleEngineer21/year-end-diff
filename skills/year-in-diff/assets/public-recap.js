@@ -37,7 +37,7 @@
   const duetSampleSize = 4;
   const reviewStates = new Set(["APPROVED", "CHANGES_REQUESTED", "COMMENTED", "DISMISSED"]);
   const posthog = deck.posthog;
-  const collectAnalytics = posthog && !deck.betaPublicURL && location.protocol === "https:" &&
+  const collectAnalytics = posthog && location.protocol === "https:" &&
     navigator.globalPrivacyControl !== true && navigator.doNotTrack !== "1";
   // A random ID lives in memory for this page only, including when a recipient makes a recap.
   const visitID = collectAnalytics ? crypto.randomUUID?.() : null;
@@ -129,7 +129,7 @@
   }
 
   function cardURL(login, year, partner, cut) {
-    const url = new URL(deck.betaPublicURL ?? location.href);
+    const url = new URL(location.href);
     url.search = "";
     url.hash = "";
     if (login) {
@@ -188,11 +188,11 @@
   function updateShareLinks(rec) {
     const canonical = cardURL(rec.login, rec.year, rec.partner, rec.cut);
     const title = rec.cards.at(-1).title;
-    const slug = document.querySelector('meta[name="yid-story-previews"]') && !deck.betaPublicURL &&
+    const slug = document.querySelector('meta[name="yid-story-previews"]') &&
       Object.hasOwn(storyPreviews, title) && storyPreviews[title][0];
     // Short links point only to the public player. A typed username alone
     // is a landing page, while the year path opens the recap immediately.
-    const branded = !deck.betaPublicURL && (canonical.origin === "https://yearenddiff.dev" ||
+    const branded = (canonical.origin === "https://yearenddiff.dev" ||
       (canonical.origin === "https://nimbleengineer21.github.io" && canonical.pathname.startsWith("/year-in-diff/")));
     const link = branded ? new URL("https://mydiff.dev/" + rec.login + "/" + rec.year + (slug ? "/" + slug : ""))
       : slug ? new URL("share/" + slug + "/", canonical) : canonical;
@@ -210,7 +210,7 @@
     preview.querySelector("small").textContent = link.host;
     preview.querySelector("strong").textContent = slug ? title + " · Year-End Diff" : "Year-End Diff";
     preview.querySelector("img").src = new URL(slug ? "share/" + slug + "/preview.png" : "social-preview.png",
-      deck.betaPublicURL ? location.href : canonical).href;
+      canonical).href;
     refreshDraft();
   }
 
@@ -477,8 +477,6 @@ What’s your ${rec.year} GitHub story?`;
       id: "public", layout: "share", items, title: `${year} in diff`, theme: 3, motif: 5,
       unit: partial ? "Available public GitHub results" : "Public activity found by GitHub search"
     });
-    // The signed-in beta has its own restricted card vocabulary.
-    if (deck.betaPublicURL) return cards;
     const credits = creditCard(sample, commits, profile.login, year);
     if (credits) cards.splice(-1, 0, credits);
     const variety = publicStoryVariety(sample, profile.login, year);
@@ -497,7 +495,7 @@ What’s your ${rec.year} GitHub story?`;
     const [opened, merged, commits] = await Promise.allSettled([
       searchPulls(`is:pr author:${canonical} created:${period}`, storySampleSize, signal),
       searchPulls(`is:pr is:merged author:${canonical} merged:${period}`, 1, signal),
-      deck.betaPublicURL ? [] : publicCommits(canonical, period, signal)
+      publicCommits(canonical, period, signal)
     ]);
     const pullCount = searchTotal(opened.value);
     const mergedCount = searchTotal(merged.value);
@@ -556,14 +554,13 @@ What’s your ${rec.year} GitHub story?`;
     }
   }
 
-  function showPublic(rec, shared, partner, curated = false) {
+  function showPublic(rec, shared, partner) {
     publicRecap = rec;
     draft.value = initialCaption(rec);
     entry = shared ? "shared" : "created";
     requestedDuet = partner ?? "";
     shell.classList.add("showing-public");
     $("public-entry").hidden = true;
-    $("copilot-entry").hidden = true;
     $("public-result-intro").hidden = false;
     $("public-actions").hidden = false;
     document.title = `@${rec.login} · ${rec.year} · Year-End Diff`;
@@ -574,18 +571,18 @@ What’s your ${rec.year} GitHub story?`;
         ` · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`);
     }
     capture("recap ready", {...playback(), partial: rec.partial});
-    presentRecap(rec, shared, curated);
-    duetButton.hidden = Boolean(deck.betaPublicURL) || !rec.duetPulls.length && !partner;
+    presentRecap(rec, shared);
+    duetButton.hidden = !rec.duetPulls.length && !partner;
     if (partner) openDuet(partner);
     if (!shared) player.focus();
   }
 
-  function presentRecap(rec, shared, curated = false) {
+  function presentRecap(rec, shared) {
     seenCards.clear();
     lastCard = undefined;
     answers.clear();
     updateShareLinks(rec);
-    $("source").textContent = curated ? "Curated by Copilot" : rec.curation === "imported" ? "Imported picks" : rec.captioned ? "On-device AI" :
+    $("source").textContent = rec.curation === "imported" ? "Imported picks" : rec.captioned ? "On-device AI" :
       rec.cut ? "Three highlights" : "Public GitHub";
     $("public-result-heading").textContent = `${rec.year} in diff.`;
     if (shared) {
@@ -604,7 +601,7 @@ What’s your ${rec.year} GitHub story?`;
   async function offerRemix(rec) {
     remixStatus.textContent = "";
     remixButton.hidden = true;
-    manual.hidden = Boolean(rec.cut || deck.betaPublicURL) || numericCardFacts(rec.cards).length < 4;
+    manual.hidden = Boolean(rec.cut) || numericCardFacts(rec.cards).length < 4;
     if (rec.cut) {
       remixButton.hidden = false;
       remixButton.textContent = "Play full recap";
@@ -612,7 +609,7 @@ What’s your ${rec.year} GitHub story?`;
         "AI captions appear here and in downloaded cards. Shared links replay the picks with the original captions.";
       return;
     }
-    if (deck.betaPublicURL || !window.isSecureContext || !window.LanguageModel ||
+    if (!window.isSecureContext || !window.LanguageModel ||
         numericCardFacts(rec.cards).length < 4) return;
     try {
       const state = await window.LanguageModel.availability(remixOptions);
@@ -849,10 +846,6 @@ What’s your ${rec.year} GitHub story?`;
   });
 
   $("make-yours").addEventListener("click", () => {
-    if (deck.betaPublicURL) {
-      location.assign(cardURL());
-      return;
-    }
     capture("make yours clicked", playback());
     if (location.protocol !== "file:") history.pushState(null, "", cardURL());
     showLookup();
@@ -909,80 +902,6 @@ What’s your ${rec.year} GitHub story?`;
     const cut = params.get("cut");
     openPublic(login, year, true, partner.toLowerCase() === login.toLowerCase() ? "" : partner,
       cut && cut.length <= 64 ? cut.split(".") : null);
-  }
-
-  async function openCopilotBeta() {
-    $("public-entry").hidden = true;
-    $("copilot-entry").hidden = false;
-    const signIn = $("copilot-sign-in");
-    const generate = $("copilot-generate");
-    const status = $("copilot-status");
-    const publicLink = $("copilot-public");
-    publicLink.href = cardURL();
-    let viewer;
-    try {
-      const response = await fetch("/api/viewer", {cache: "no-store", signal: AbortSignal.timeout(8000)});
-      if (!response.ok) throw new Error("Sign-in check failed");
-      viewer = await response.json();
-    } catch {
-      status.textContent = "The Copilot beta is unavailable. You can still make a public recap.";
-      return;
-    }
-    if (!viewer.login) {
-      signIn.hidden = !viewer.enabled;
-      status.textContent = !viewer.enabled ? "GitHub sign-in isn’t available yet. You can still make a public recap." :
-        new URLSearchParams(location.search).has("auth")
-        ? "GitHub sign-in didn’t finish. Try again or make a public recap." : "";
-      return;
-    }
-    const login = githubLogin(viewer.login);
-    if (!login) return;
-    publicLink.href = cardURL(login, deck.year);
-    status.replaceChildren("Signed in as ", mention(login), ".");
-    generate.hidden = false;
-    generate.addEventListener("click", async () => {
-      generate.disabled = true;
-      status.textContent = "Reading public activity from GitHub…";
-      let rec;
-      try {
-        rec = await loadPublicRecap(login, deck.year, AbortSignal.timeout(12000));
-      } catch {
-        status.textContent = "GitHub didn’t return a recap. Try again or open the public recap.";
-        generate.disabled = false;
-        return;
-      }
-      const candidates = numericCardFacts(rec.cards);
-      if (!candidates.length) {
-        status.textContent = "There isn’t enough public activity for Copilot to curate. You can still open the public recap.";
-        return;
-      }
-      status.textContent = "Copilot is choosing your highlights…";
-      try {
-        const response = await fetch("/api/curate", {
-          method: "POST", headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({cards: candidates}), signal: AbortSignal.timeout(65000)
-        });
-        const result = await response.json();
-        if (!response.ok) {
-          status.textContent = result.message;
-          if (response.status === 429) generate.disabled = false;
-          else signIn.hidden = false;
-          return;
-        }
-        const originals = new Map(rec.cards.map(card => [card.id, card]));
-        rec.cards = result.cards.map(({id, caption}) => ({...originals.get(id), quip: caption}));
-        rec.cards.push(originals.get("public"));
-        showPublic(rec, false, undefined, true);
-      } catch {
-        status.textContent = "Copilot didn’t finish creating this recap. Sign in again or use the public recap.";
-        signIn.hidden = false;
-      }
-    });
-  }
-
-  if (deck.betaPublicURL) {
-    openCopilotBeta();
-    return;
   }
 
   form.hidden = false;

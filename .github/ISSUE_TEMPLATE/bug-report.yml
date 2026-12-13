@@ -3,13 +3,13 @@ description: Report a problem with installation, the demo, or a recap.
 body:
   - type: markdown
     attributes:
-      value: Use the synthetic demo when possible. Share redacted error text and keep tokens, raw caches, and personal recap files private.
+      value: GitHub issues are public. Share only the error message and HTTP status. Never paste a browser request, cookie, sign-in URL, authorization code, token, or private repository details.
   - type: input
     id: environment
     attributes:
-      label: Year in Diff version and operating system
-      description: Include your version, OS, and architecture if known.
-      placeholder: v0.1.1 on Windows 11 x64
+      label: Year-End Diff environment
+      description: For the website, include your browser and whether you used a username or GitHub sign-in. For local runs, include your version and operating system.
+      placeholder: Firefox on Linux, GitHub sign-in
     validations:
       required: true
   - type: textarea
