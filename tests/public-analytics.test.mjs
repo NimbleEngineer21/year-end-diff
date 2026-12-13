@@ -119,7 +119,16 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
   await page.addInitScript(() => Object.defineProperty(navigator, "doNotTrack", {value: "1"}));
   await page.goto(untagged + "&utm_campaign=ignored");
   await page.locator("#share-public").click();
+  const coffee = page.locator("#coffee-support a");
+  assert.equal(await coffee.isVisible(), false);
+  await page.locator("#replay-public").click();
+  assert.equal(await coffee.isVisible(), false);
+  while (!await page.locator("#next").isDisabled()) await page.locator("#next").click();
+  assert.ok(await coffee.isVisible(), "Support works with tracking disabled");
+  await page.locator("#prev").click();
+  assert.equal(await coffee.isVisible(), false);
   await page.locator("#make-yours").click();
+  assert.equal(await coffee.isVisible(), false);
   assert.deepEqual(await page.evaluate(() => window.events), []);
   assert.deepEqual(faults, []);
 });
