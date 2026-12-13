@@ -88,6 +88,7 @@ try {
   }
 
   const {page: creator, evidenceCalls} = await open(ordinaryLink);
+  await creator.click("#extras summary");
   await creator.getByRole("button", {name: "Find a review duet"}).waitFor();
   assert.equal(evidenceCalls.length, 0, "Normal recap links only load the base recap");
   await creator.getByRole("button", {name: "Find a review duet"}).click();
@@ -120,6 +121,7 @@ try {
   await closePage(recipient);
 
   const {page: rateLimited} = await open(ordinaryLink, {limited: true});
+  await rateLimited.click("#extras summary");
   await rateLimited.getByRole("button", {name: "Find a review duet"}).click();
   await rateLimited.getByText("GitHub is limiting public requests.", {exact: false}).waitFor();
   assert.equal(rateLimited.url(), ordinaryLink);

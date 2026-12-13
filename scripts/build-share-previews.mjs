@@ -20,43 +20,75 @@ try {
     canvas.width = 1200;
     canvas.height = 630;
     const c = canvas.getContext("2d");
-    window.draw = (title, caption, index) => {
-      const accent = ["#c1ff61", "#ffad78", "#8bf7e7", "#ffc2fa"][index % 4];
-      c.fillStyle = "#201439";
-      c.fillRect(0, 0, 1200, 630);
-      c.save();
-      c.translate(1010,320);
-      c.rotate(-.32);
-      for (let i=0; i<7; i++) {
+    window.draw = (title, caption, slug) => {
+      const mint = "#baf4dc", amber = "#ffe0ad", paper = "#fffaf1";
+      c.fillStyle = "#171524";
+      c.fillRect(0,0,1200,630);
+      c.fillStyle = mint;
+      c.font = "bold 36px monospace";
+      c.fillText("+ / −",72,88);
+      c.fillStyle = paper;
+      c.fillText("Year-End Diff",220,88);
+      let size = 125;
+      do {
+        c.font = "italic "+size--+"px Georgia, serif";
+      } while (c.measureText(title).width>1056 && size>66);
+      c.fillText(title,68,264);
+      c.font = "36px system-ui, sans-serif";
+      c.fillText(caption,74,341,1050);
+      const line = (path,stroke=mint,width=8) => {
+        c.strokeStyle=stroke;
+        c.lineWidth=width;
+        c.stroke(new Path2D(path));
+      };
+      const dot = (x,y,color=mint) => {
+        c.fillStyle=color;
         c.beginPath();
-        c.arc(i*17,0,230-i*23,0,Math.PI*2);
-        c.strokeStyle = i===6 ? accent : "#9371fc";
-        c.lineWidth = 13;
-        c.stroke();
+        c.arc(x,y,19,0,Math.PI*2);
+        c.fill();
+      };
+      if (slug==="comeback") {
+        c.setLineDash([8,16]);
+        line("M94 531H1106","#7e778d",3);
+        c.setLineDash([]);
+        line("M94 531C241 531 195 426 360 426H840C1005 426 959 531 1106 531");
+        dot(94,531,amber);
+        dot(1106,531);
+      } else if (slug==="speedrunner") {
+        for (let i=0;i<=60;i++) c.fillRect(85+i*17,533-(i%5?44:104),6,i%5?44:104);
+        dot(595,563,amber);
+      } else if (["burst","century"].includes(slug)) {
+        line("M94 488H1106");
+        for(const x of [94,406,490,574,658,742,1106]) dot(x,488,x===1106?amber:mint);
+      } else if (["home","resident","flyer"].includes(slug)) {
+        line("M94 534H1106","#746b89");
+        line("M287 534C445 534 397 421 565 421H1106");
+        dot(94,534);
+        dot(287,534);
+        dot(1106,534);
+        dot(1106,421,amber);
+      } else {
+        const months = Object.entries(storyPreviews).filter(([key])=>key.endsWith(" Rush")).map(([, [month]])=>month);
+        const count = slug==="weekend"?7:12;
+        const step = 1060/count;
+        for (let i=0;i<count;i++) {
+          const active = slug==="weekend"?i>=5:!months.includes(slug)||months[i]===slug;
+          c.fillStyle = active?mint:"#3d364d";
+          c.fillRect(73+i*step,425,step-10,106);
+        }
       }
-      c.restore();
-      function text(str, x, y, size, color, width=690) {
-        c.font = "900 " + size + "px Arial, sans-serif";
-        c.fillStyle = color;
-        c.fillText(str,x,y,width);
-      }
-      text("+ / −",64,86,40,accent);
-      text("Year-End Diff",186,86,39,"white");
-      const parts = title.split(" ");
-      const split = parts[0] === "The" && parts[1].length > 6 ? 1 : parts.length - 1;
-      text(parts.slice(0,split).join(" "),60,274,112,"white");
-      text(parts.slice(split).join(" "),60,395,120,accent);
-      text(caption,66,474,35,"#e2d9ff");
-      text("OPEN RECAP    ↗",68,573,24,accent);
     };
   });
+  await page.evaluate(()=>window.draw("Your GitHub year in cards.", "Explore the changes you made this year.", "home"));
+  await page.screenshot({path:path.join(root,"social-preview.png")});
   let n = 0;
   for (const [title, [slug, caption]] of Object.entries(await page.evaluate(() => storyPreviews))) {
     const dir = path.join(root, "share", slug);
     const url = new URL("share/" + slug + "/preview.png", image);
     await mkdir(dir, {recursive:true});
-    await page.evaluate(args => window.draw(...args), [title,caption,n++]);
+    await page.evaluate(args => window.draw(...args), [title,caption,slug]);
     await page.screenshot({path:path.join(dir,"preview.png")});
+    n++;
     // Preserve the query for the player. A visitor cannot change the target origin or path.
     await writeFile(path.join(dir, "index.html"), `<!doctype html>
 <html lang="en"><head>

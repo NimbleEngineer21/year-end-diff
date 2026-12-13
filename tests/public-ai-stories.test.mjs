@@ -78,6 +78,7 @@ async function open(t, mode = "normal") {
   });
   await page.goto(origin+"?u=fox&y=2026");
   await page.locator("#replay-public").waitFor();
+  await page.click("#extras summary");
   return {page,requests,errors,events};
 }
 
@@ -95,14 +96,14 @@ test("AI cards distinguish credits, verified app PRs, and time to first approval
   const expected = {
     orchestrator:/67%.*2 of 3 sampled PR descriptions/,
     "night-shift":/2 Sampled AI-credited commits/,
-    "ai-approval":/The Rubber Stamp\?.*20 sec.*first approval on 3 sampled/,
+    "ai-approval":/Time to first approval.*20 sec.*first approval on 3 sampled/,
     "ai-reviews":/Trust, but Verify/
   };
   for (const [id, pattern] of Object.entries(expected)) {
     await page.evaluate(id => show(cards.findIndex(c=>c.id===id)),id);
     const svg = page.locator("#stage svg");
     assert.match(await svg.getAttribute("aria-label"),pattern);
-    assert.equal(await svg.locator(".story-badge").count(),1);
+    assert.equal(await svg.locator("[data-evidence]").count(),1);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
     if (process.env.YID_AI_PREVIEW) await svg.screenshot({path:path.join(process.env.YID_AI_PREVIEW,id+".png")});
   }
@@ -149,7 +150,7 @@ test("empty PRs stay in totals and credit denominators, missing descriptions sta
   assert.match(await page.locator("#commit-coverage").textContent(),/incomplete/);
   await page.evaluate(() => show(cards.findIndex(c=>c.id==="minimalist")));
   const svg = page.locator("#stage svg");
-  assert.equal(await svg.locator(".story-badge").count(),1);
+  assert.equal(await svg.locator("[data-evidence]").count(),1);
   if (process.env.YID_AI_PREVIEW) await svg.screenshot({path:path.join(process.env.YID_AI_PREVIEW,"minimalist.png")});
   assert.deepEqual(errors,[]);
 });

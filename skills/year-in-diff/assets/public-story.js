@@ -62,36 +62,45 @@ function personalizePublicStory(cards, facts) {
   // Use only hooks that have a supporting card in this deck. Preserve the
   // original share title on sparse profiles instead of assigning a persona.
   let opener = opened ?? merged ?? profile;
-  function lead(card, title, quip) {
+  // Preserve the evidence on the finale even when a remix omits the opener.
+  function lead(card, title, quip, unit, value = card.value) {
+    finale.focus = {id:card.id, value, unit};
+    if (card.id==="months" && activeMonths<12) finale.focus.month = months.indexOf(peak);
+    if (card.dates) finale.focus.dates = card.dates;
     opener = card;
     finale.title = title;
     finale.quip = quip;
   }
   if (comeback) {
-    lead(comeback, "The Comeback Kid", `${comeback.value} days between observed PRs in one repo.`);
+    lead(comeback, "The Comeback Kid", `${comeback.value} days between observed PRs in one repo.`, "days between observed PRs in one repo");
   } else if (calendar && activeMonths === 12) {
-    lead(calendar, "The Regular", "You opened a PR every month of the year (UTC).");
+    lead(calendar, "The Regular", "You opened a PR every month of the year (UTC).", "months with a PR opening (UTC)", activeMonths);
   } else if (streak && (!quick || quick.value >= 60 || streak.value >= 7)) {
-    lead(streak, "On a Roll", `You opened PRs on ${streak.value} consecutive days (UTC).`);
+    lead(streak, "On a Roll", `You opened PRs on ${streak.value} consecutive days (UTC).`, "consecutive days with a PR opening (UTC)");
   } else if (quick) {
     const time = quick.value === 1 ? "1 second" : `${quick.value} seconds`;
-    lead(quick, "The Speedrunner", `One public PR merged in ${time}.`);
+    lead(quick, "The Speedrunner", `One public PR merged in ${time}.`, `${quick.value === 1 ? "second" : "seconds"} from opening to merge on one PR`);
   } else if (burst) {
-    lead(burst, "The Serial Opener", `You opened ${burst.value} PRs in a single day (UTC).`);
+    lead(burst, "The Serial Opener", `You opened ${burst.value} PRs in a single day (UTC).`, "PRs opened in one day (UTC)");
   } else if (repos && outside >= 5) {
-    lead(repos, "The Frequent Flyer", `PRs in at least ${outside} repos owned by other accounts.`);
+    lead(repos, "The Frequent Flyer", `PRs in at least ${outside} repos owned by other accounts.`, "repos owned by others with a PR from you", `≥${outside}`);
   } else if (repos && homeBase) {
-    lead(repos, "The Resident", `All ${opened.value} public PRs opened in the same repo.`);
+    lead(repos, "The Resident", `All ${opened.value} public PRs opened in the same repo.`, "PRs opened, all in one repo", opened.value);
   } else if (weekend) {
-    lead(weekend, "The Weekend Edition", `At least ${weekend.value} PRs opened on weekends (UTC).`);
+    lead(weekend, "The Weekend Edition", `At least ${weekend.value} PRs opened on weekends (UTC).`, "observed weekend PR openings (UTC)");
   } else if (calendar && allDates && peak >= 3 && peak * 2 > opened.value) {
-    lead(calendar, `The ${peakMonth} Rush`, `${peak} of ${opened.value} PRs opened in ${peakMonth} (UTC).`);
+    lead(calendar, `The ${peakMonth} Rush`, `${peak} of ${opened.value} PRs opened in ${peakMonth} (UTC).`, `of ${opened.value} PRs opened in ${peakMonth} (UTC)`, peak);
   } else if (opened?.value >= 100) {
-    lead(opened, "The Century Club", "A hundred public PRs was just the entry fee.");
+    lead(opened, "The Century Club", "A hundred public PRs was just the entry fee.", "pull requests opened this year");
   } else if (facts.partial) {
     finale.quip = "A few pages are missing from this yearbook.";
   } else if (opener && !profile) {
     finale.quip = "Put this one in the README.";
+  }
+
+  if (profile && !opened && !merged) {
+    finale.focus = {id:profile.id, value:profile.value, unit:"public repos on your profile today"};
+    finale.quip = "No public PR openings or merges found in this search.";
   }
 
   // Prefer the positive merge count over a zero when all openings predate

@@ -12,6 +12,10 @@
   const draft = $("post-text");
   const postStatus = $("post-status");
   const preview = $("post-preview");
+  $("start-demo").addEventListener("click", () => {
+    answers.clear();
+    setStory(highlights, 1);
+  });
   // Keep one set of controls. On phones the intro is hidden during playback.
   const wide = matchMedia("(min-width: 760px)");
   function placeActions() {
@@ -193,6 +197,17 @@
     });
   }
 
+  function setComposer(open) {
+    composer.hidden = !open;
+    $("post-toggle").setAttribute("aria-expanded", String(open));
+    if (open) setAutoplay(false);
+  }
+  $("post-toggle").onclick = () => {
+    setComposer(composer.hidden);
+    if (!composer.hidden) composer.scrollIntoView({block:"nearest"});
+  };
+  $("extras").before(composer);
+
   function updateShareLinks(rec) {
     const canonical = cardURL(rec.login, rec.year, rec.partner, rec.cut);
     const title = rec.cards.at(-1).title;
@@ -212,8 +227,9 @@
     shareInput.hidden = true;
     linkStatus.textContent = "";
     shareInput.value = link.href;
-    composer.hidden = !["https:", "http:"].includes(link.protocol);
-    if (composer.hidden) return;
+    $("post-toggle").hidden = !["https:", "http:"].includes(link.protocol);
+    setComposer(false);
+    if ($("post-toggle").hidden) return;
     preview.href = link.href;
     preview.querySelector("small").textContent = link.host;
     preview.querySelector("strong").textContent = slug ? title + " · Year-End Diff" : "Year-End Diff";
@@ -224,7 +240,7 @@
 
   function initialCaption(rec) {
     const finale = rec.cards.at(-1);
-    const hook = finale.title === `${rec.year} in diff`
+    const hook = finale.focus?.id === "public-repos" ? finale.quip : finale.title === `${rec.year} in diff`
       ? "A year of pull requests, one card at a time."
       : `${finale.quip} Year-End Diff calls that “${finale.title}.”`;
     return `${hook}
@@ -252,7 +268,7 @@ What’s your ${rec.year} GitHub story?`;
       headers: { Accept: "application/vnd.github+json" }
     });
     if (response.status === 404 && path.startsWith("/users/")) {
-      throw new LookupError("not_found", "GitHub couldn’t find that profile. A managed work account may be private. Use the local skill with your SSO-authorized GitHub CLI.");
+      throw new LookupError("not_found", "GitHub couldn’t find that profile. Check the spelling or try another username.");
     }
     if (response.status === 403 || response.status === 429) {
       throw new LookupError("rate_limit", "GitHub is limiting public requests. Wait a little and try again.");
@@ -294,7 +310,8 @@ What’s your ${rec.year} GitHub story?`;
           const next = datesByRepo.get(key);
           const gap = next - day;
           if (gap >= 90 && (!comeback || gap > comeback.days)) {
-            comeback = {repo: repositories.get(key)[0], days: gap};
+            comeback = {repo: repositories.get(key)[0], days: gap, dates: [day,next].map(d =>
+              new Date(d*86400000).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}))};
           }
           // The search returns newest openings first.
           datesByRepo.set(key, day);
@@ -462,7 +479,7 @@ What’s your ${rec.year} GitHub story?`;
           `Month opened for ${validDates} sampled public PRs (UTC)`, theme: 4, motif: 2});
     }
     if (comeback && !opened.incomplete_results) {
-      cards.push({id: "comeback", layout: "metric", title: "Back in the rotation", value: comeback.days,
+      cards.push({id: "comeback", layout: "metric", title: "Back in the rotation", value: comeback.days, dates: comeback.dates,
         unit: `Days between observed public PRs in ${comeback.repo}`, theme: 1, motif: 6});
     }
     if (outside) {
@@ -551,20 +568,26 @@ What’s your ${rec.year} GitHub story?`;
     $("public-actions").hidden = true;
     shareInput.hidden = true;
     document.title = defaultTitle;
-    $("source").textContent = "Sample data";
+    $("source").textContent = "";
     formStatus.textContent = "";
     if (publicRecap) {
       draft.value = "";
       publicRecap = null;
       answers.clear();
-      setStory(highlights, 0);
     }
+    player.classList.remove("playing");
+    $("extras").open = false;
+    const sample = highlights.findIndex(c => c.id === "repo_comeback");
+    setStory(highlights, Math.max(0,sample));
   }
 
   function showPublic(rec, shared, partner) {
     publicRecap = rec;
     draft.value = initialCaption(rec);
     entry = shared ? "shared" : "created";
+    $("make-yours").textContent = shared ? "Make yours" : "New recap";
+    $("make-yours").classList.toggle("primary", shared);
+    actions.classList.toggle("recipient", shared);
     requestedDuet = partner ?? "";
     shell.classList.add("showing-public");
     $("public-entry").hidden = true;
@@ -599,7 +622,7 @@ What’s your ${rec.year} GitHub story?`;
     } else {
       $("public-result-copy").textContent = rec.cut
         ? "Here are your three highlights. Share this mix or return to the full recap."
-        : "Step through your story. Choose Share card to jump to the finale.";
+        : "Explore your cards or skip to the summary.";
     }
     const story = playbackCards(rec);
     setStory(story, shared ? story.length - 1 : 0);
@@ -611,6 +634,7 @@ What’s your ${rec.year} GitHub story?`;
     remixButton.hidden = true;
     manual.hidden = Boolean(rec.cut) || numericCardFacts(rec.cards).length < 4;
     if (rec.cut) {
+      $("extras").open = true;
       remixButton.hidden = false;
       remixButton.textContent = "Play full recap";
       if (rec.captioned) remixStatus.textContent =
@@ -794,7 +818,7 @@ What’s your ${rec.year} GitHub story?`;
       const seconds = (times[mid] + times[Math.floor((times.length - 1) / 2)]) / 2;
       const value = seconds < 60 ? Math.round(seconds) + " sec" : seconds < 3600 ? Math.round(seconds / 60) + " min" :
         seconds < 86400 ? Math.round(seconds / 3600) + " hr" : Math.round(seconds / 86400) + " d";
-      found.push({id: "ai-approval", layout: "metric", title: seconds <= 300 ? "The Rubber Stamp?" : "On your watch",
+      found.push({id: "ai-approval", layout: "metric", title: "Time to first approval",
         value, unit: `Median from opening to your first approval on ${times.length} sampled AI-linked PRs`,
         quip: "The clock includes waiting. Your reading speed remains a mystery.", theme: 0, motif: 23});
     }

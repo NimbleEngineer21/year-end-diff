@@ -118,6 +118,12 @@ test("private browser flow clears the callback, exports a masked PNG, and makes 
   await page.goto(url);
   assert.equal(await page.locator("#install").getAttribute("href"),"https://github.com/apps/test-app/installations/new");
   if(process.env.YID_SCREENSHOTS) await page.screenshot({path:"output/private-intro.png",fullPage:true});
+  assert.ok(await page.locator("#insights").isHidden());
+  await page.click("#returning");
+  await page.check("#insights");
+  await page.click("#change-repos");
+  assert.ok(await page.locator("#insights").isHidden());
+  assert.equal(await page.locator("#insights").isChecked(),false);
   await page.goto(url+"/installed?installation_id=71");
   assert.equal(page.url(),url+"/");
   assert.match(await page.locator("#gate-copy").innerText(),/Step 2 of 2/);
@@ -391,7 +397,8 @@ test("private UI opts in once and clears the anonymous deck on exit", async t=>{
   assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
   assert.equal((await page.context().cookies()).length,0);
   await page.locator("#clear").click();
-  await page.locator("#insights").waitFor();
+  await page.locator("#returning").waitFor();
+  assert.ok(await page.locator("#insights").isHidden());
   assert.equal(await page.locator("#insights").isChecked(),false);
   assert.equal(await page.locator("#coverage").textContent(),"");
   assert.deepEqual(external,[]);

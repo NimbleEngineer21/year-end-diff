@@ -63,6 +63,7 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   await page.goto(base);
   await page.locator("#github-username").fill("skywalker");
   await page.locator("#create-card").click();
+  await page.click("#extras summary");
   const remix = page.locator("#remix");
   await remix.waitFor();
   assert.match(await remix.textContent(), /Download model/);
@@ -70,9 +71,9 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   const count = await page.locator("#counter").getAttribute("data-total");
   assert.ok(Number(count) > 4);
   await page.locator("#next").click(); // Home repo → PRs opened
-  const badge = page.locator("#stage .story-badge");
-  assert.equal(await badge.count(), 1);
-  assert.equal(await badge.evaluate(el => getComputedStyle(el).animationName), "none");
+  const evidence = page.locator("#stage [data-evidence]");
+  assert.equal(await evidence.count(), 1);
+  assert.equal(await evidence.evaluate(el => getComputedStyle(el).animationName), "none");
   await page.locator("#next").click();
   await page.getByRole("group", {name: "Quiz answers"}).getByText("Wednesday").click();
   assert.match(await page.locator('[data-result="correct"]').textContent(), /Wednesday/);
@@ -80,7 +81,7 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   await page.locator("#next").click();
   assert.match(await page.locator("#stage svg").getAttribute("aria-label"), /Hour 10 had 5 openings/);
   assert.equal(await page.locator("#stage .story-column").count(), 24);
-  assert.equal(await page.locator('#stage .story-column[fill="#ffcc52"]').count(), 1);
+  assert.equal(await page.locator('#stage .story-column[fill="#ffe0ad"]').count(), 1);
   if (process.env.YID_SCREENSHOTS) {
     await page.locator("#share").click();
     await page.screenshot({path: "output/public-desktop.png", fullPage: true});
@@ -97,6 +98,7 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   await remix.click();
   await page.getByRole("button", {name: "Cancel remix"}).click();
   await page.getByText("Remix cancelled.").waitFor();
+  await page.click("#post-toggle");
   await page.locator("#post-text").fill("Preserve my edits");
   await page.clock.install();
   await page.evaluate(() => {
@@ -135,7 +137,7 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   assert.ok(result.events.some(e => e.event === "share link clicked" && e.properties.curation === "browser"));
   assert.ok(result.events.some(e => e.event === "browser curation" && e.properties.outcome === "ready"));
   await page.goto(cut);
-  await badge.waitFor();
+  await evidence.waitFor();
   assert.doesNotMatch(await page.evaluate(() => JSON.stringify(publicRecap.cards)), /calendar asked/);
   await page.locator("#replay-public").click();
   await page.getByRole("img", {name: /rhythm/}).waitFor();

@@ -233,10 +233,6 @@ func addAIReviewCards(list *cardList, rows []row, viewer string, start, end time
 	}
 	slices.Sort(times)
 	seconds := (times[len(times)/2] + times[(len(times)-1)/2]) / 2
-	title := "On your watch"
-	if seconds <= 300 {
-		title = "The Rubber Stamp?"
-	}
 	scale, unit := 1.0, "sec"
 	switch {
 	case seconds >= 86400:
@@ -246,7 +242,7 @@ func addAIReviewCards(list *cardList, rows []row, viewer string, start, end time
 	case seconds >= 60:
 		scale, unit = 60, "min"
 	}
-	list.add(card{ID: "ai_approval", Layout: "metric", Title: title, Value: fmt.Sprintf("%.0f %s", math.Round(seconds/scale), unit), Private: true,
+	list.add(card{ID: "ai_approval", Layout: "metric", Title: "Time to first approval", Value: fmt.Sprintf("%.0f %s", math.Round(seconds/scale), unit), Private: true,
 		Unit: fmt.Sprintf("Median from opening to your first approval on %d AI-linked PRs", len(times)),
 		Quip: "The clock includes waiting. Your reading speed remains a mystery."})
 }

@@ -37,6 +37,11 @@ node apps/private-recap/build.mjs
 node --test tests/*.test.mjs
 ```
 
+The responsive tests exercise phone, tablet and desktop layouts with
+synthetic public, private and local decks. To repeat them in WebKit after
+building the fixtures and the private page, run `npx playwright install webkit`
+and `YID_WEBKIT=1 node --test tests/responsive.test.mjs`.
+
 After installing Playwright and Chromium, run `bash scripts/check-coverage.sh`
 from the repository root on Linux or macOS. Linux CI runs the same checks.
 Each of the following must reach 85% across its suite.
@@ -110,7 +115,7 @@ applies throughout the page visit and is removed from generated share links.
 
 | Question | Events and filters |
 | --- | --- |
-| Where do creators drop off? | Start with `recap landing viewed`. Follow `recap requested`, `recap ready` and `recap card viewed` with `card = public`. Filter the last three steps to `entry = created`. The Share card shortcut can skip earlier cards. |
+| Where do creators drop off? | Start with `recap landing viewed`. Follow `recap requested`, `recap ready` and `recap card viewed` with `card = public`. Filter the last three steps to `entry = created`. The Summary shortcut can skip earlier cards. |
 | How far did they get? | `recap card viewed` counts each distinct card once per recap. Combine it with `recap card revisited` for the last observed `card`, `position`, `total_cards` and distinct `cards_seen` in timestamp order. `recap replay clicked` counts restarts via the replay button. |
 | What failed to load? | Break down `recap failed` by `reason`, including `rate_limit`, `not_found`, `network` and `timeout`. Partial results count as `recap ready` with `partial = true`. |
 | Did people share? | Compare `share link clicked` with `share link result` by `outcome`. The browser reports native handoff, clipboard copy, cancellation or a manual copy prompt. Social links report `outcome = social` and a fixed `network` name. These clicks do not confirm publication. Break down `png download clicked` and `png copy clicked` by card. |

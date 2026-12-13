@@ -32,7 +32,7 @@ try {
     const total = Number(await page.locator("#counter").getAttribute("data-total"));
     assert.ok(total > 0);
     if (name === "demo") assert.ok(total >= 12 && total <= 18);
-    const motifs = new Set();
+    const renderedIDs = new Set();
     let lastTheme = null;
     for (let index = 0; index < total; index += 1) {
       // Keep long fixtures from reaching the browser's repeated-download limit.
@@ -42,7 +42,7 @@ try {
         page = await openFixture(index);
       }
       const details = await page.locator("#stage svg").evaluate(svg => ({
-        motif: svg.dataset.motif,
+        id: svg.dataset.card,
         theme: svg.dataset.theme,
         invalid: [...svg.querySelectorAll("*")].flatMap(node => [...node.attributes])
           .some(attr => /(?:NaN|undefined|Infinity)/.test(attr.value)),
@@ -57,18 +57,16 @@ try {
       assert.deepEqual(details.overflows, [], `Text overflow in ${name}/${index}`);
       if (name === "charts") {
         const chart = await page.locator("#stage svg").evaluate(svg => {
-          const margins = [...svg.querySelectorAll("#margins rect")].map(rect => rect.getBBox());
           const bars = [...svg.querySelectorAll(":scope > rect[rx]")].filter(rect => !rect.hasAttribute("opacity") || rect.getAttribute("rx") === "7");
           return {
-            clipped: !!svg.querySelector('g[clip-path="url(#margins)"] > g > *') && margins.length > 0 &&
-              margins.every(r => r.x + r.width <= 92 || r.x >= 988 || r.y + r.height <= 180 || r.y >= 1160),
+            background: svg.firstElementChild.getAttribute("fill"),
             labels: [...svg.querySelectorAll('text[text-anchor="middle"]')].map(node => node.textContent),
             sizes: bars.map(bar => [bar.width.baseVal.value, bar.height.baseVal.value])
           };
         });
-        assert.ok(chart.clipped, "decoration falls inside the chart");
+        assert.match(chart.background,/^#[a-f0-9]{6}$/i, "solid chart field");
         if (index === 0) {
-          assert.match(details.motif, /^branches/);
+          assert.equal(details.id, "repo_lifecycle");
           assert.deepEqual(chart.sizes, [[10,8],[896,8]]);
         } else if (index === 1) {
           assert.match(await page.locator("#stage svg").getAttribute("aria-label"), /Jan 0\. Feb 4\. Mar 18\. Apr 1169/);
@@ -79,8 +77,8 @@ try {
           assert.deepEqual(chart.sizes, [], "mixed units should be a list");
         }
       }
-      assert.ok(!motifs.has(details.motif), `Repeated motif in ${name}`);
-      motifs.add(details.motif);
+      assert.ok(!renderedIDs.has(details.id), `Repeated card in ${name}`);
+      renderedIDs.add(details.id);
       assert.notEqual(details.theme, lastTheme);
       lastTheme = details.theme;
       const waiting = page.waitForEvent("download");
@@ -163,7 +161,7 @@ try {
   await page.goto(pathToFileURL(path.join(folder, "demo.html")).href);
   const sharing = page.getByRole("group", { name: "Share this card" });
   assert.ok(!(await sharing.isVisible()), "Sharing destinations belong on the share card");
-  await page.getByRole("button", { name: "Share card", exact: true }).click();
+  await page.getByRole("button", { name: "Summary", exact: true }).click();
   await sharing.waitFor({ state: "visible" });
   assert.equal(await sharing.locator("a").count(), 0, "Local files must not link to generic social feeds");
   await sharing.getByRole("button", { name: "Share image" }).click();
@@ -188,9 +186,11 @@ try {
   });
   await site.goto(pathToFileURL(path.join(folder, "site.html")).href);
   assert.equal(await site.title(), "Year-End Diff");
-  assert.ok(await site.getByRole("heading", { name: "A year of changes." }).isVisible());
+  assert.ok(await site.getByRole("heading", { name: "Your GitHub year in cards." }).isVisible());
   const siteStage = site.locator("#stage");
   assert.equal(await siteStage.locator("a").count(), 0);
+  assert.ok(await siteStage.getByRole("img", {name:/Back in the rotation/}).isVisible());
+  assert.ok(await site.locator("#deck-controls").isHidden());
   await site.getByRole("button", { name: "Start demo" }).click();
   assert.equal(await site.locator("#deck-player:focus").count(), 1);
   await site.keyboard.press("ArrowRight");
@@ -201,7 +201,7 @@ try {
   assert.ok(await siteStage.getByRole("img", { name: "Straight to the default branch" }).isVisible());
 
   const highlights = Number(await site.locator("#counter").getAttribute("data-total"));
-  const siteShare = site.getByRole("button", { name: "Share card", exact: true });
+  const siteShare = site.getByRole("button", { name: "Summary", exact: true });
   const more = site.getByRole("button", { name: "Show me more" });
   assert.ok(!(await more.isVisible()));
   await siteShare.click();
@@ -284,7 +284,7 @@ try {
   }
 
   const creator = await openPublicSite(publicSite, {track: true});
-  assert.equal(await creator.getByRole("link", {name: "Sign in with GitHub"}).getAttribute("href"),
+  assert.equal(await creator.getByRole("link", {name: "Include private repos"}).getAttribute("href"),
     "https://private.example.test/");
   const previewURL = await creator.locator('meta[property="og:image"]').getAttribute("content");
   assert.equal(previewURL, "https://yearenddiff.dev/social-preview.png");
@@ -315,6 +315,7 @@ try {
   await creatorName.fill("@NimbleEngineer21");
   await submit.click();
   const publicStage = creator.locator("#stage");
+  await creator.locator("#public-actions").waitFor();
   const hero = publicStage.getByRole("img", {name: "Back in the rotation"});
   await hero.waitFor();
   assert.ok(await hero.getByText("@NimbleEngineer21", {exact: true}).isVisible());
@@ -340,9 +341,12 @@ try {
   await creator.keyboard.press("ArrowLeft");
   await publicStage.getByRole("img", {name: "The rhythm of your year"}).waitFor();
   assert.match(await publicStage.locator("svg").getAttribute("aria-label"), /3 sampled public PRs/);
-  await creator.getByRole("button", {name: "Share card", exact: true}).click();
+  await creator.getByRole("button", {name: "Summary", exact: true}).click();
   await publicStage.getByRole("img", {name: "The Comeback Kid"}).waitFor();
-  assert.ok(await publicStage.getByText("Public PRs merged", {exact: true}).isVisible());
+  assert.ok(await publicStage.getByText("131", {exact:true}).isVisible());
+  assert.ok(await publicStage.getByText("Aug 1", {exact:true}).isVisible());
+  assert.ok(await publicStage.getByText("Dec 10", {exact:true}).isVisible());
+  assert.ok(await publicStage.getByText("PRs merged", {exact: true}).isVisible());
   assert.equal(await creator.locator("#counter").textContent(), "6 / 6");
   assert.equal(await profile.getAttribute("href"), "https://github.com/NimbleEngineer21");
   assert.ok(await coffee.isVisible());
@@ -351,7 +355,7 @@ try {
   assert.equal(await coffee.getAttribute("href"), "https://ko-fi.com/fixture-support");
   const creatorShareEvent = creator.waitForResponse(response => response.url() === analyticsURL &&
     response.request().postDataJSON()?.event === "share link clicked");
-  await creator.getByRole("button", {name: "Share link"}).click();
+  await creator.getByRole("button", {name: "Share my recap"}).click();
   const sharedLink = `${publicSite}?u=nimbleengineer21&y=2026`;
   await creator.waitForFunction(link => window.copiedRecap === link, sharedLink);
   assert.equal(creator.url(), sharedLink);
@@ -370,6 +374,9 @@ try {
   assert.equal(await recipientCoffee.isVisible(), false, "A shared finale is an introduction");
   await recipient.setViewportSize({width: 390, height: 844});
   assert.equal(await recipientCoffee.isVisible(), false);
+  assert.ok(await recipient.locator("#composer").isHidden());
+  await recipient.locator("#deck-player #make-yours.primary").waitFor();
+  await recipient.locator("#post-toggle").click();
   await recipient.locator("#social-links").waitFor();
   assert.equal(await recipient.locator("#social-links a:visible").count(), 6);
   assert.equal(await recipient.evaluate(() => document.documentElement.scrollWidth), 390);
@@ -388,7 +395,7 @@ try {
   assert.equal(await recipient.locator("#counter").textContent(), "1 / 2");
   const recipientSummaryEvent = recipient.waitForResponse(response => response.url() === analyticsURL &&
     response.request().postDataJSON()?.properties.card === "public" && response.request().postDataJSON()?.properties.entry === "created");
-  await recipient.getByRole("button", {name: "Share card", exact: true}).click();
+  await recipient.getByRole("button", {name: "Summary", exact: true}).click();
   assert.equal(await recipient.locator("#stage").getByText("Public PRs opened", {exact: true}).count(), 0);
   assert.ok(await recipient.locator("#stage").getByText("Public PRs merged", {exact: true}).isVisible());
   await recipientSummaryEvent;
@@ -443,7 +450,7 @@ try {
   assert.notEqual(creatorVisit, recipientVisit);
   const privateVisit = await openPublicSite(sharedLink, {track: true, gpc: true});
   await privateVisit.locator("#stage").getByRole("img", {name: "The Comeback Kid"}).waitFor();
-  await privateVisit.getByRole("button", {name: "Make yours"}).click();
+  await privateVisit.locator("#make-yours").click();
   assert.deepEqual(analytics.get(privateVisit), []);
   await closePage(privateVisit);
 

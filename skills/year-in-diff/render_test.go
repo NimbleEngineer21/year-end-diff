@@ -187,7 +187,7 @@ func TestPrivateEntry(t *testing.T) {
 	}
 	data, err := os.ReadFile(out)
 	if err != nil || !strings.Contains(string(data), `href="https://private.test/" rel="noreferrer"`) ||
-		!strings.Contains(string(data), "Or use a public GitHub username") || strings.Contains(string(data), "@@PRIVATE_LINK@@") {
+		!strings.Contains(string(data), "Public GitHub username") || strings.Contains(string(data), "@@PRIVATE_LINK@@") {
 		t.Fatal("missing private recap choice")
 	}
 }

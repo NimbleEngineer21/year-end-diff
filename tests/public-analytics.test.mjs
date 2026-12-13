@@ -53,12 +53,15 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
   await page.locator("#create-card").click();
   await checkGuide("#public-actions");
   assert.equal(await page.evaluate(() => window.events.filter(e => e.event === "project link clicked").length), 2);
+  await page.click("#extras summary");
   await page.locator("#public-duet").click();
   await page.locator("#public-duet-status").getByText(/Couldn’t verify/).waitFor();
   await page.locator("#share").click();
   await page.locator("#share-public").click();
   const recapURL = base + "?u=test-author&y=2026";
   assert.equal(await page.locator("#post-preview").getAttribute("href"), recapURL);
+  assert.ok(await page.locator("#composer").isHidden());
+  await page.click("#post-toggle");
   const draft = page.locator("#post-text");
   assert.match(await draft.inputValue(), /2026 GitHub story/);
   const caption = "test-draft & 100% + new #ideas ✨";
@@ -175,6 +178,9 @@ test("phone visitors can recover from invalid links and share without clipboard 
     return field.value.slice(field.selectionStart,field.selectionEnd);
   });
   assert.equal(await selected(),base+"?u=solo&y=2026");
+  await page.click("#share");
+  assert.match(await page.locator("#stage svg").textContent(), /No public PR openings/);
+  await page.click("#post-toggle");
   await page.fill("#post-text","My edited caption");
   await page.click("#copy-caption");
   await page.getByText(/Copy the selected caption/).waitFor();
