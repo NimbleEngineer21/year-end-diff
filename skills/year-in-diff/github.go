@@ -139,9 +139,16 @@ func fourWorkers[T any, R any](jobs []T, work func(T) (R, error)) ([]R, error) {
 	return results, errors.Join(problems...)
 }
 
+// Cached rows contain only derived credit flags. Re-fetch them when the
+// shared detector changes so historical matches are not frozen in the cache.
+const creditCacheVersion = "credit-v2:"
+
 func ghSearchAll(a *api, jobs []ghJob, fragment string, cache responseCache) ([]object, error) {
 	out, err := fourWorkers(jobs, func(job ghJob) ([]object, error) {
 		key := "search-v2:" + job.query + ":" + job.field + ":" + iso(job.start) + ":" + iso(job.end) + ":" + fragment
+		if strings.Contains(fragment, "body") || strings.Contains(fragment, "mergeCommit") {
+			key = creditCacheVersion + key
+		}
 		if rows, ok := cache.get(key, time.Now(), job.end); ok {
 			return rows, nil
 		}
@@ -195,7 +202,7 @@ func ghCommitRepos(a *api, w window) ([]object, error) {
 	return objects(field(r, "viewer", "contributionsCollection", "commitContributionsByRepository")), err
 }
 func ghRepoCommits(a *api, job commitJob, viewerID, login string, cache responseCache) ([]row, error) {
-	key := "commits-v3:" + job.name + ":" + iso(job.start) + ":" + iso(job.end)
+	key := creditCacheVersion + "commits-v3:" + job.name + ":" + iso(job.start) + ":" + iso(job.end)
 	nodes, cached := cache.get(key, time.Now(), job.end)
 	if !cached {
 		org, repo, ok := strings.Cut(job.name, "/")

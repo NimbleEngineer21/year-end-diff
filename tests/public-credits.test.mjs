@@ -70,3 +70,43 @@ test("public credits count distinct, explicitly credited sample records only", a
   assert.doesNotMatch(contents[2], /AI in the credits/);
   assert.deepEqual(errors, []);
 });
+
+test("older disclosures count once and the annual total survives a missing or overlapping page", async t => {
+  const page = await testPage(t,await chromium.launch(),{reducedMotion:"reduce"});
+  page.setDefaultTimeout(5000);
+  let mode;
+  const calls = [];
+  await page.route("**/*", async route=>{
+    const u = new URL(route.request().url());
+    if (u.origin==="https://recap.test") return route.fulfill({path:fixture, contentType:"text/html"});
+    if (u.hostname!=="api.github.com") return route.abort();
+    const send = json=>route.fulfill({json});
+    const author = {login:"fox"};
+    if (u.pathname==="/users/fox") return send({...author,type:"User"});
+    if (u.pathname==="/search/commits" || u.searchParams.get("q").includes("is:merged"))
+      return send({total_count:0,items:[]});
+    const second = u.searchParams.get("page")==="2";
+    calls.push([u.searchParams.get("per_page"),second]);
+    if (second && mode==="blocked") return route.fulfill({status:429,json:{}});
+    const pr = (id,body)=>({id,body,user:author,created_at:"2026-01-01T12:00:00Z"});
+    const items = second ? [pr(mode==="overlap"?100:101,"AI-assisted implementation and self-review. Tests passed."),
+      pr(102,"No AI assistance was used.")] :
+      Array.from({length:100},(_,i)=>pr(i+1,i===50 ? "Written with AI assistance under the owner's direction." :
+        i===99 ? "Checks passed. Prepared with AI assistance under owner direction and self-reviewed; done." :
+        "Adds support for Claude Code and Codex."));
+    return send({total_count:102,items});
+  });
+  for(mode of ["ok","blocked","overlap"]){
+    calls.length=0;
+    await page.goto("https://recap.test/?u=fox&y=2026");
+    await page.locator("#public-actions").waitFor();
+    const cards = await page.evaluate(()=>publicRecap.cards);
+    assert.deepEqual(calls,[["100",false],["100",true]]);
+    assert.equal(cards.find(c=>c.id==="opened").value,102);
+    const credit = cards.find(c=>c.id==="ai-credits");
+    assert.ok(credit.unit.startsWith({ok:"3 of 102",blocked:"2 of 100",overlap:"2 of 101"}[mode]),credit.unit);
+    assert.equal(credit.quip.includes("PR search incomplete"), mode!=="ok");
+    assert.equal((await page.locator("#commit-coverage").textContent()).includes("incomplete"),mode!=="ok");
+    assert.doesNotMatch(JSON.stringify(cards),/owner direction|Claude Code|Codex/);
+  }
+});

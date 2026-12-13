@@ -8,7 +8,7 @@ function hasCredit(value) {
       if (line.startsWith(fence)) fence = "";
     } else if (/^(```|~~~)/.test(line)) {
       fence = line.slice(0, 3);
-    } else if (creditLine.test(line)) return true;
+    } else if (!line.startsWith(">") && creditLine.test(line)) return true;
   }
   return false;
 }

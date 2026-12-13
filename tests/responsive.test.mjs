@@ -71,7 +71,7 @@ async function checkDeck(page, name) {
   assert.deepEqual(issues,[],name);
 }
 
-for (const [width,height] of [[320,640],[390,844],[768,1024],[1280,900]]) {
+for (const [width,height] of [[320,640],[390,844],[724,896],[768,1024],[1280,900]]) {
   test("public, signed and offline cards fit "+width+" × "+height, async t => {
     const page = await testPage(t,await engine.launch(),{viewport:{width,height},
       hasTouch:width<1000,isMobile:width<760,reducedMotion:"reduce"});
@@ -92,6 +92,21 @@ for (const [width,height] of [[320,640],[390,844],[768,1024],[1280,900]]) {
     await page.locator("#public-actions").waitFor();
     assert.ok(await page.locator("#composer").isHidden());
     await checkDeck(page,"public");
+    for (const selector of ["#source a", "#stage a[aria-label^='Public GitHub']"]) {
+      const link = page.locator(selector);
+      assert.equal(await link.textContent(),"Public GitHub");
+      assert.equal(await link.getAttribute("href"),"https://github.com/fox");
+      assert.equal(await link.getAttribute("rel"),"noopener noreferrer");
+      await link.evaluate(el=>el.addEventListener("click",e=>e.preventDefault(),{once:true}));
+      await activate(selector);
+      assert.ok(await page.locator("#replay-public").isVisible(),"profile link moved the deck");
+    }
+    const gaps = await page.evaluate(()=>{
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      return [box("#stage").top-box("#progress").bottom,
+        box(".controls").top-box("#stage").bottom, box("#public-actions").top-box(".controls").bottom];
+    });
+    assert.ok(gaps[0]>=13 && gaps[1]>=17 && (width>=760 || gaps[2]>=19), "card gaps "+gaps);
     const summary = page.locator("#stage svg");
     assert.match(await summary.getAttribute("aria-label"),/246 days between observed PRs.*Jan 1 to Sep 4/);
     assert.equal(await summary.locator("text[font-size='324']").textContent(),"246");
@@ -99,7 +114,10 @@ for (const [width,height] of [[320,640],[390,844],[768,1024],[1280,900]]) {
     assert.equal(await page.locator("#social-links a:visible").count(),6);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     await activate("#post-toggle");
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
     await activate("#replay-public");
+    const replayCard = await page.locator("#stage").boundingBox();
+    assert.ok(replayCard.y>=0 && replayCard.y+replayCard.height<=height,"replay clipped the card");
     assert.match(await page.locator("#counter").textContent(),/^1 \/ /);
     await activate("#stage");
     assert.match(await page.locator("#counter").textContent(),/^2 \/ /);
@@ -111,6 +129,7 @@ for (const [width,height] of [[320,640],[390,844],[768,1024],[1280,900]]) {
     assert.equal(await page.isChecked("#insights"),false);
     await page.goto(privateSite+"callback?code=fixture&state=fixture");
     await page.locator("#private-result").waitFor();
+    assert.equal(await page.locator("#source a,#stage a").count(),0);
     assert.ok(await page.locator("#coverage-info summary").isVisible());
     assert.ok(await page.locator("#coverage").isHidden());
     const next = await page.locator("#next").boundingBox();

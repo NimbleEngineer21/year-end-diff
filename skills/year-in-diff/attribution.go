@@ -50,7 +50,7 @@ func hasCredit(message string) bool {
 			fence = line[:3]
 			continue
 		}
-		if creditLine.MatchString(line) {
+		if !strings.HasPrefix(line, ">") && creditLine.MatchString(line) {
 			return true
 		}
 	}

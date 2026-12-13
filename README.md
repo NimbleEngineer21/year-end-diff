@@ -36,11 +36,14 @@ Your activity shapes the opening card, captions and finale. A long gap between
 PRs in the same repo might earn you **The Comeback Kid**. Depending on the
 evidence, you may see a weekday quiz, a streak, a burst of PRs, a quick merge,
 weekend or hourly activity, or the date of a recent PR. Times are UTC. The
-sample covers up to 50 recent public PR openings in the selected year.
+sample covers up to 200 recent public PR openings in the selected year.
+If GitHub cannot return the second page, the recap uses the first page
+and flags the gap in the AI assistance disclosure.
 
 **AI in the credits** counts explicit attribution lines in sampled PR
-descriptions and up to 50 recent public commit messages attributed to the
-account, separating merge commits from other commits. A missed or omitted
+descriptions and up to 100 recent public commit messages attributed to the
+account, separating merge commits from other commits. Explicit statements
+such as “Written with AI assistance” also count. Merely naming a tool does not. A missed or omitted
 credit is possible, as is a false match. The counts say nothing about how
 much code an assistant wrote. Commit search is best effort and the card
 only appears when there's a match. The raw text stays out of the draft,
