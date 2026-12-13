@@ -345,6 +345,8 @@ try {
   assert.equal(await creator.locator("#counter").textContent(), "6 / 6");
   assert.equal(await profile.getAttribute("href"), "https://github.com/NimbleEngineer21");
   assert.ok(await coffee.isVisible());
+  assert.equal(await coffee.locator('svg[aria-hidden="true"]').count(), 1);
+  assert.equal(await coffee.getAttribute("rel"), "noopener noreferrer");
   assert.equal(await coffee.getAttribute("href"), "https://ko-fi.com/fixture-support");
   const creatorShareEvent = creator.waitForResponse(response => response.url() === analyticsURL &&
     response.request().postDataJSON()?.event === "share link clicked");
@@ -363,7 +365,10 @@ try {
   const recipient = await openPublicSite(sharedLink, {track: true});
   await recipient.locator("#stage").getByRole("img", {name: "The Comeback Kid"}).waitFor();
   assert.equal(await recipient.locator("#public-result-copy a").getAttribute("href"), "https://github.com/NimbleEngineer21");
+  const recipientCoffee = recipient.locator("#coffee-support a");
+  assert.equal(await recipientCoffee.isVisible(), false, "A shared finale is an introduction");
   await recipient.setViewportSize({width: 390, height: 844});
+  assert.equal(await recipientCoffee.isVisible(), false);
   await recipient.locator("#social-links").waitFor();
   assert.equal(await recipient.locator("#social-links a:visible").count(), 6);
   assert.equal(await recipient.evaluate(() => document.documentElement.scrollWidth), 390);
@@ -386,6 +391,7 @@ try {
   assert.equal(await recipient.locator("#stage").getByText("Public PRs opened", {exact: true}).count(), 0);
   assert.ok(await recipient.locator("#stage").getByText("Public PRs merged", {exact: true}).isVisible());
   await recipientSummaryEvent;
+  assert.ok(await recipientCoffee.isVisible(), "The new recap has reached its finale");
   await recipient.close();
 
   function assertAnalytics(page, expected) {

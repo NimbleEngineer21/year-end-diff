@@ -66,7 +66,8 @@ matching links after generation. The root page keeps its generic image.
 No usernames or personal data go into the generated pages. Readers are
 redirected to the player with their share query intact.
 
-`--ko-fi` adds a plain link below the final public recap card. For a fork,
+`--ko-fi` shows a small link below the finale after the viewer has seen the
+opening card. Shared previews start at the finale with the link hidden. For a fork,
 replace the username with the one in your public Ko-fi URL or omit the flag.
 
 ### Anonymous PostHog analytics

@@ -97,8 +97,11 @@
   #sharing p, .control-footer p { margin: 0; font-size: .8rem; color: var(--muted); }
   #sharing a { color: var(--ink); font-size: .85rem; padding: 4px; text-underline-offset: .18em; }
   .control-footer #status { min-height: 1.3rem; margin-inline-start: auto; text-align: end; }
-  #coffee-support { margin: 10px 0 0; color: var(--muted); font-size: .8rem; text-align: center; }
-  #coffee-support a { color: inherit; text-underline-offset: .18em; }
+  #coffee-support { margin: 6px 0 0; text-align: center; font-size: .8rem; }
+  #coffee-support a { display: inline-flex; align-items: center; gap: .45em; min-height: 40px;
+    color: var(--muted); text-decoration: none; }
+  #coffee-support a:is(:hover, :focus-visible) { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+  #coffee-support svg { color: var(--card-accent); }
   .web-intro { display: none; }
   .web-demo { width: min(calc(100% - 48px), 1110px); }
   .web-demo > header { border-bottom: 1px solid #e8ddff29; padding-bottom: 16px; margin-bottom: 28px; }
@@ -359,6 +362,7 @@ const progress = $("progress");
 const answers = new Map();
 const highlightShare = highlights.findIndex(card => card.layout === "share");
 let publicRecap = null;
+let openingSeenFor = null;
 let onPublicCard;
 let cards = highlights;
 let sharesAt = highlightShare;
@@ -805,7 +809,9 @@ function show(to) {
   $("encore").hidden = Boolean(publicRecap) || !atEnd || cards.length < 2;
   $("replay-public").hidden = !publicRecap || !atEnd || cards.length < 2;
   const coffee = $("coffee-support");
-  if (coffee) coffee.hidden = !publicRecap || !atEnd;
+  // Shared links open on the finale. Wait for playback of this recap first.
+  if (index === 0) openingSeenFor = publicRecap;
+  if (coffee) coffee.hidden = !publicRecap || openingSeenFor !== publicRecap || !atEnd || index === 0;
   $("more").hidden = cards !== highlights || extraCards.length === 0;
   if (atEnd && autoplay) setAutoplay(false);
   [...progress.children].forEach((step, i) => {

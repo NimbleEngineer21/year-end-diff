@@ -388,8 +388,13 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 				`" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Sign in with GitHub</a><p>Include private PRs from repositories you select. Read-only access. No tracking in private recaps.</p></div>`
 		}
 		if web.coffee != "" {
-			coffeeSupport = `<p id="coffee-support" hidden>Enjoyed your recap? <a href="https://ko-fi.com/` +
-				html.EscapeString(web.coffee) + `" rel="noreferrer">Buy me a coffee</a>.</p>`
+			coffeeSupport = `<p id="coffee-support" hidden><a href="https://ko-fi.com/` +
+				html.EscapeString(web.coffee) + `" target="_blank" rel="noopener noreferrer">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M8 8c2-2-2-3 0-5m5 5c2-2-2-3 0-6m5 6c2-2-2-3 0-5"/>
+  <path d="M5 11h16v2a8 8 0 0 1-16 0zM21 12h1.5a3 3 0 0 1 0 6h-3"/>
+  <path d="M2 22c3 4 21 4 24 0H2Z"/>
+</svg>Buy me a coffee</a></p>`
 		}
 	} else {
 		fallback = staticDeck(s, cards)
