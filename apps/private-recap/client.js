@@ -77,10 +77,11 @@
   if (path === "/callback") finish();
   if (path === "/installed") {
     if (params.get("setup_action")==="request") return failed("install");
-    $("gate-heading").textContent = "Ready to recap?";
-    $("gate-copy").textContent = "Sign in to count your pull requests in the repositories you approved on GitHub.";
+    $("gate-heading").textContent = "One step left.";
+    $("gate-copy").textContent = "Step 2 of 2 · Sign in with GitHub so we can find your pull requests in the repositories you chose. You don’t need to select them again.";
     $("install").hidden = true;
     const login = $("sign-in");
+    login.textContent = "Sign in with GitHub to build my recap";
     login.className = "cta";
     $("returning").replaceChildren(login);
   }

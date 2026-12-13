@@ -119,7 +119,7 @@ func addRepositorySignals(list *cardList, stats map[string]any, current, previou
 			stats["licensed_public_repositories"] = len(licensed)
 			items = append(items, pair{"Licensed public repositories", len(licensed)})
 		}
-		list.bars("outside_repos", "Beyond your personal repos", items, "")
+		list.add(card{ID: "outside_repos", Title: "Beyond your personal repos", Layout: "list", Items: items})
 	}
 	if len(newOrgs) > 0 {
 		stats["new_orgs_in_activity"] = len(newOrgs)

@@ -40,6 +40,13 @@ func TestBrowserFixtures(t *testing.T) {
 		{ID: "empty", Title: "Empty series", Layout: "hist"},
 		{ID: "zero_bars", Title: "Nothing to count", Layout: "bars", Items: []pair{{"Zero", 0}, {"Invalid", math.NaN()}}}}
 	build("edge", base, false)
+	base.Cards = []card{
+		{ID: "repo_lifecycle", Title: "The life of your repos", Layout: "bars", Items: []pair{{"Created", 1}, {"Quiet", 1366}, {"Archived", 0}}},
+		{ID: "monthly", Title: "A year in motion", Layout: "hist", Bins: []float64{0, 4, 18, 1169, 10, 100, 80, 400, 90, 204, 12, 30}, Unit: "Activity by month"},
+		{ID: "outside_repos", Title: "Beyond your personal repos", Layout: "bars", Items: []pair{{"Repositories", 16}, {"PRs, reviews, and commits", 1366}, {"Licensed public repositories", 8}}},
+		{ID: "share", Title: "Your year", Layout: "share", Items: []pair{{"Reviews given", 4}, {"Commits", 1366}}},
+	}
+	build("charts", base, false)
 	long := "very-wide-repository-name-" + strings.Repeat("W", 400)
 	rows := make([]pair, 7)
 	for i := range rows {
@@ -59,6 +66,22 @@ func TestBrowserFixtures(t *testing.T) {
 	}
 	if strings.Contains(string(html), mark) || !strings.Contains(string(html), "static-deck") {
 		t.Fatal("unsafe or missing static fallback")
+	}
+}
+
+func TestSmallCountsInTerminal(t *testing.T) {
+	for _, c := range []card{
+		{ID: "hist", Layout: "hist", Bins: []float64{0, 4, 18, 1169}},
+		{ID: "bars", Layout: "bars", Items: []pair{{"zero", 0}, {"tiny", 4}, {"small", 18}, {"max", 1169}}},
+	} {
+		rows := strings.Split(strings.TrimSpace(asciiCard(c, false)), "\n")
+		if len(rows) != 4 || strings.Contains(rows[0], "#") || !strings.HasSuffix(rows[1], "4  #") || !strings.HasSuffix(rows[2], "18  #") {
+			t.Errorf("unexpected %s bars: %q", c.ID, rows)
+		}
+	}
+	legacy, err := cleanCard(card{ID: "outside_repos", Layout: "bars", Items: []pair{{"Repositories", 16}, {"Events", 1366}}}, 0)
+	if err != nil || legacy.Layout != "list" || !strings.Contains(asciiCard(legacy, false), "Events: 1366") {
+		t.Fatal("mixed units in legacy summary")
 	}
 }
 

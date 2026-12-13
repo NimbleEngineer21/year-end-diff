@@ -99,6 +99,13 @@ func names(value string) []string {
 	return strings.FieldsFunc(value, func(r rune) bool { return r == ',' || r == ' ' })
 }
 
+func issueNotes(selected []string) []string {
+	if !slices.Contains(selected, "github") || slices.Contains(selected, "github-issues") {
+		return nil
+	}
+	return []string{"GitHub Issues are off. Use --sources github,github-issues to include issues alongside PRs and commits. Keep any other sources in the list."}
+}
+
 func preflight(args []string, w io.Writer) error {
 	f := flag.NewFlagSet("preflight", flag.ContinueOnError)
 	only := f.String("sources", "", "Comma-separated source names")
@@ -116,7 +123,11 @@ func preflight(args []string, w io.Writer) error {
 	selected := sourceNames(sources)
 	encoder := json.NewEncoder(w)
 	encoder.SetIndent("", "  ")
-	return encoder.Encode(object{"mode": modeFor(selected), "sources": selected, "unavailable": missing})
+	report := object{"mode": modeFor(selected), "sources": selected, "unavailable": missing}
+	if notes := issueNotes(selected); len(notes) > 0 {
+		report["notes"] = notes
+	}
+	return encoder.Encode(report)
 }
 
 func fetchSource(ctx context.Context, item source, year int, loc *time.Location, cacheDir string) (result, *api, error) {
@@ -255,11 +266,21 @@ func live(args []string, w io.Writer) error {
 	}
 	s := analyze(rows, *year, who, analysisOptions{Zone: loc, Chronotype: *chronotype, Labels: *labels, Mode: mode, Percentile: score, ArchiveInventoryReady: archivesReady})
 	s.Unavailable = failed
+	if github != nil {
+		// A failed Issues fetch is already reported as unavailable.
+		s.Notes = issueNotes(sourceNames(sources))
+		if !*labels {
+			s.Notes = append(s.Notes, "Repository names are hidden. Rerun live with --labels to include names in the summary and deck.")
+		}
+	}
 	location := filepath.Join(yearDir, "summary.json")
 	if err = writeJSON(location, s); err != nil {
 		return err
 	}
 	fmt.Fprintf(w, "Mode %s\nSummary %s\n", s.Mode, absolute(location))
+	for _, note := range s.Notes {
+		fmt.Fprintln(w, note)
+	}
 	if cacheDir != "" {
 		fmt.Fprintln(w, "Raw-response cache", absolute(cacheDir))
 	}

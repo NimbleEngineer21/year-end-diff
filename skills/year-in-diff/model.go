@@ -55,6 +55,7 @@ type summary struct {
 	Stats       map[string]any `json:"stats"`
 	Cards       []card         `json:"cards"`
 	Unavailable []string       `json:"unavailable_sources,omitempty"`
+	Notes       []string       `json:"notes,omitempty"`
 }
 
 type analysisOptions struct {
@@ -108,7 +109,7 @@ func isSelf(r row, viewer string) bool {
 		return r.Actor == viewer
 	}
 	return r.Actor != "" && r.Target != "" && r.Actor != r.Target &&
-		(r.Actor == viewer || r.Target == viewer) && !botPattern.MatchString(r.Actor) && !botPattern.MatchString(r.Target)
+		(r.Actor == viewer || r.Target == viewer) && !botPattern.MatchString(r.Actor)
 }
 
 func counts(rows []row) map[string]int {
@@ -353,12 +354,33 @@ func analyze(rows []row, year int, identities map[string]string, opt analysisOpt
 func addRepositoryCards(list *cardList, code, earlier []row, repos map[string]int, year int, opt analysisOptions) {
 	label := groups(repos, "Repository", opt.Labels)
 	addComebackCard(list, code, earlier, label, opt.Zone)
-	list.bars("top_repos", "Most visited repositories", rankedPairs(repos, label, 5), "")
+	unit := ""
+	if !opt.Labels {
+		unit = "Repository names hidden"
+	}
+	list.bars("top_repos", "Most visited repositories", rankedPairs(repos, label, 5), unit)
 	list.metric("repo_range", "Across the codebase", len(repos), "Repositories you worked in")
+	if opt.Labels {
+		addNamedRepoCards(list, code, earlier, repos, label, opt.Zone)
+	}
+	if len(earlier) > 0 {
+		list.bars("year_over_year", "Then and now", []pair{{strconv.Itoa(year - 1), len(earlier)}, {strconv.Itoa(year), len(code)}}, "Your PRs, reviews given, and commits")
+	}
+	if opt.Labels && len(repos) > 1 {
+		for _, name := range slices.Sorted(maps.Keys(repos)) {
+			if repos[name] == 1 {
+				list.add(card{ID: "rare_repo", Title: "A quick detour", Layout: "metric", Value: label[name], Unit: "One recorded contribution in this repository"})
+				break
+			}
+		}
+	}
+}
+
+func addNamedRepoCards(list *cardList, code, earlier []row, repos map[string]int, label map[string]string, zone *time.Location) {
 	quarterCounts := [4]map[string]int{{}, {}, {}, {}}
 	for _, r := range code {
 		if r.Group != "" {
-			quarterCounts[(int(r.At.In(opt.Zone).Month())-1)/3][r.Group]++
+			quarterCounts[(int(r.At.In(zone).Month())-1)/3][r.Group]++
 		}
 	}
 	var leaders []pair
@@ -389,15 +411,6 @@ func addRepositoryCards(list *cardList, code, earlier []row, repos map[string]in
 		if deepCut != "" && len(repos) > 1 {
 			list.add(card{ID: "deep_cut", Title: "The deep cut", Layout: "metric", Value: label[deepCut], Unit: "One visible return visit this year"})
 		}
-		list.bars("year_over_year", "Then and now", []pair{{strconv.Itoa(year - 1), len(earlier)}, {strconv.Itoa(year), len(code)}}, "Your PRs, reviews given, and commits")
-	}
-	if len(repos) > 1 {
-		for _, name := range slices.Sorted(maps.Keys(repos)) {
-			if repos[name] == 1 {
-				list.add(card{ID: "rare_repo", Title: "A quick detour", Layout: "metric", Value: label[name], Unit: "One recorded contribution in this repository"})
-				break
-			}
-		}
 	}
 }
 
@@ -414,6 +427,10 @@ func addReviewCards(list *cardList, stats map[string]any, give, receive []row, r
 		collab[who][repo] = true
 	}
 	for _, r := range give {
+		// Human reviews of bot PRs count as work, but bots aren't partners.
+		if botPattern.MatchString(r.Target) {
+			continue
+		}
 		given[r.Target]++
 		record(r.Target, r.Group)
 	}

@@ -11,8 +11,8 @@ one short sentence. Describe a change in activity without assigning a cause.
 | `percentile` | With opt-in, the viewer's PR percentile among org members who opened a PR |
 | `prs` | The viewer's pull requests opened in the year |
 | `merges` | The viewer's pull requests merged in the year |
-| `reviews_given` | Submitted reviews by the viewer on someone else's PR |
-| `reviews_received` | Submitted reviews from others on the viewer's PRs |
+| `reviews_given` | Reviews the viewer submitted on other authors’ PRs, including PRs opened by bots |
+| `reviews_received` | Human reviews of the viewer’s PRs, excluding self-reviews |
 | `workflow` | PRs opened by the viewer, grouped by the observed review path through the recap period. Each PR counts once. A review from another human takes precedence, then an unavailable reviewer, automation, self-review, and no recorded review. |
 | `direct_pushes` | Recorded ordinary pushes by the viewer to the current default branch of repositories checked. PR merges, force pushes, and deployments are separate events. |
 | `ai_credits` | Explicit AI credit lines in the viewer’s PR descriptions, merge or squash messages attached to their merged PRs, and authored commit messages. Each document counts at most once. Repeated commit SHAs count once. A maintainer may have written a merge message. |
@@ -49,8 +49,9 @@ one short sentence. Describe a change in activity without assigning a cause.
 | `share` | Aggregate highlight stats formatted for a portrait PNG |
 | `empty` | A compact state when the connected sources return no eligible activity |
 
+Changing lanes, first repo, rare repo and deep cut require `live --labels`.
 First repo, deep cut, and year-over-year cards require visible prior-year work.
-The review duet and code twin display shared activity without partner names.
+Review duet and code twin count human partners and hide their names.
 Comeback cards use the reporting and preceding calendar years and honor repo
 label masking. Default HTML exports can extend the replay with unused cards
 that are eligible for export. Explicit selections define their own replay.
