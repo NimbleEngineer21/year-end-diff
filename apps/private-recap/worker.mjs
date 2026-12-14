@@ -67,7 +67,7 @@ export async function handle(req, env, request = fetch) {
     // Explicit response allowlist. Never serialize collector records.
     const {year,installations,repositories,privateRepositories,opened,merged,sample,credits,revocationPending} = result;
     const coverage = credits && {descriptions:credits.scanned[0], commits:credits.scanned[1]+credits.scanned[2],
-      partial:credits.partial, prFallback:credits.prFallback};
+      partial:credits.partial || sample.length < opened, prFallback:credits.prFallback};
     return send(JSON.stringify({year,installations,repositories,privateRepositories,opened,merged,
       sampled:sample.length,coverage,revocationPending,cards:story(result)}));
   } catch (e) {

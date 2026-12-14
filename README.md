@@ -47,9 +47,16 @@ Your activity shapes the opening card, captions and finale. A long gap between
 PRs in the same repo might earn you **The Comeback Kid**. Depending on the
 evidence, you may see a weekday quiz, a streak, a burst of PRs, a quick merge,
 weekend or hourly activity, or the date of a recent PR. Times are UTC. The
-sample covers up to 200 recent public PR openings in the selected year.
-If GitHub cannot return the second page, the recap uses the first page
-and flags the gap in the AI assistance disclosure.
+recap reads the selected year's PR openings and commits in pages of 100,
+alternating older pages while the search budget allows. The history summary
+shows how many PRs informed the cards. Expand it to see how many descriptions
+and commit results were checked. Annual PR totals come from GitHub's counts
+even when only part of the history is available.
+
+For a work account, choose **Include private repos** to install the GitHub
+App or sign in. Your organization may require SSO or administrator approval.
+You can also [run locally](#run-locally) with your own authorized GitHub CLI.
+The hosted recap covers your contributions across selected repositories.
 
 **AI in the credits** counts explicit attribution lines in sampled PR
 descriptions and public commit messages attributed to the account on
@@ -68,7 +75,7 @@ shows how many results we checked. A commit found in multiple repositories
 counts once toward AI credits, even though GitHub returns it in each repo.
 
 If a page fails, the recap still uses earlier pages and available PR descriptions.
-**How do you spot AI assistance?** explains a timeout, a visible GitHub
+The **History** disclosure explains a timeout, a visible GitHub
 denial or rate limit, partial results, or an unreadable response. A browser
 can hide the HTTP status when it blocks a cross-origin response. The app
 doesn't count an unavailable search as zero credits or retry it automatically.
@@ -279,7 +286,7 @@ Only aggregate cards and counts reach your tab.
 
 Standard sign-in skips PR text and commits. Select **Check PR descriptions and commit messages for AI credits**
 for one sign-in to count blank descriptions and explicit AI credits in your
-recent PRs and commit messages. The Worker searches indexed default branches
+PRs and commit messages for the year. The Worker searches indexed default branches
 across selected repositories and samples commits on recent PRs. Direct
 pushes can appear. Search, permissions and sampling can limit coverage.
 The private player hides names in the text view, Markdown and PNG exports.

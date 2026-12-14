@@ -304,7 +304,7 @@ try {
   assert.equal(publicCalls.length, 0);
   await creatorName.fill("employee_acme");
   await submit.click();
-  await creator.getByText(/Work account.*local skill/).waitFor();
+  assert.match(await creator.locator("#public-status").innerText(),/Work account.*Include private repos.*GitHub App.*run locally/);
   assert.equal(publicCalls.length, 0, "Managed login should stay out of public search");
   await creatorName.fill("missing-user");
   await submit.click();

@@ -54,15 +54,15 @@
       <g stroke="#baf4dc"><path d="M68 33V22a13 13 0 0 1 26 0v11"/><rect x="60" y="33" width="42" height="33" rx="8"/><path d="M81 46v8"/></g>
     </svg>
     <h1 id="gate-heading">Your year behind <br>the scenes.</h1>
-    <p id="gate-copy">Step 1 of 2 · Choose the repos you want to include. GitHub will bring you back here to sign in.</p>
-    <p role="status" class="note" id="gate-status"></p>
+    <p id="gate-copy">Step 1 of 2 · Install the GitHub App on your account or organization and choose repositories. Your organization may require SSO or admin approval.</p>
+    <p role="status" class="note" id="gate-status" aria-atomic="true"></p>
     <div id="gate-actions">
       <a class="cta" id="install" rel="noreferrer" href="https://github.com/apps/__APP__/installations/new">Choose repositories on GitHub ↗</a>
       <button id="returning" class="return" type="button" aria-controls="signin-panel" aria-expanded="false">Already installed? Sign in</button>
       <div id="signin-panel" hidden>
       <label class="insights"><input id="insights" type="checkbox" autocomplete="off">
         <span><strong>Check PR descriptions and commit messages for AI credits</strong>
-          <small>Optional for this sign-in only. Includes indexed default branches and a sample of your PRs. Credits may be missing.</small>
+          <small>Optional for this sign-in only. Checks this year’s PR descriptions and indexed commits in selected repos. GitHub limits may leave gaps.</small>
         </span>
       </label>
       <a class="cta" id="sign-in" href="/start">Sign in with GitHub to build my recap</a>

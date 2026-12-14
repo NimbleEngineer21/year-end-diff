@@ -17,20 +17,27 @@ Clearing a deck or revoking the user token does not uninstall the app.
 The Worker counts PRs opened and merged during 2026 UTC using two independent
 searches for the signed-in author. It restricts searches to accessible repositories
 from this GitHub App's active installations, including public ones. A merge can
-belong to an older PR. Timelines and quizzes use up to the latest 100 openings.
+belong to an older PR. For timing and quizzes, GitHub returns openings in
+pages of 100. After fetching each group's annual totals, the Worker follows
+cursors across groups in turn, up to 1,000 openings per group and 24 extra
+pages overall. It starts additional pages for up to 12 seconds. A repeated
+PR ID counts once. The timing summary shows the number of openings used
+against the annual total, including when search stops early.
 The beta supports up to 100 repositories, ten active installations and 24
 search groups. An oversized selection or permission error stops collection.
 GitHub search indexing and organization policy can limit coverage.
 
 ### Optional commit history
 
-Standard sign-in requests PR counts, timestamps and repository IDs. Installation
-APIs return repository metadata including names. **Include commit history** is
+Standard sign-in requests PR counts, timestamps, PR IDs and repository IDs.
+Installation APIs return repository metadata including names.
+**Check PR descriptions and commit messages for AI credits** is
 unchecked for every sign-in. The Worker binds the choice to the current
 authorization flow. A link or callback parameter cannot enable it.
 
-With consent the Worker also checks the latest 100 PR descriptions for blank
-descriptions and explicit AI credits. It searches GitHub’s indexed default
+With consent the Worker checks the returned PR descriptions for blank text
+and explicit AI credits. It starts batches of 20 descriptions for up to
+nine seconds to leave time for commit search. It searches GitHub’s indexed default
 branches across selected repositories, including commits without a PR, and
 checks up to 100 commits on each of five recent PRs. A signed-in GitHub
 author ID and an in-year author timestamp are required for each commit.

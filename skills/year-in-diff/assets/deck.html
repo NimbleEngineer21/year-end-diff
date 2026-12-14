@@ -170,6 +170,24 @@
   .local-guide a:hover { color: #baf4dc; }
   #public-actions .local-guide { margin-top: 18px; }
   #public-status:empty { display: none; }
+  .web-intro #public-status.collecting, .private #gate-status.collecting {
+    display:flex; align-items:center; gap:10px; color:var(--mint);
+    font-size:.95rem; font-weight:600; line-height:1.4; padding-block:6px;
+  }
+  .collecting::before {
+    content:""; flex:none; width:34px; height:10px;
+    background:radial-gradient(circle, currentColor 3px, transparent 3.5px) left center / 12px 10px repeat-x,
+      linear-gradient(currentColor,currentColor) center / 24px 1px no-repeat;
+  }
+  .collecting .elapsed { color:var(--muted); font: .84rem ui-monospace, monospace; white-space:nowrap }
+  @media (prefers-reduced-motion:no-preference) {
+    .collecting::before { animation:commit-trail 1.3s ease-in-out infinite }
+    @keyframes commit-trail {
+      0% { clip-path:inset(0 68% 0 0) }
+      65%,100% { clip-path:inset(0); }
+    }
+  }
+  #create-card:disabled, .private #sign-in[aria-disabled=true] { cursor:progress; opacity:.85 }
   #public-actions { margin-block: 22px 14px; max-width: 440px; }
   #public-actions > .row:first-child { column-gap: clamp(9px, 2vw, 16px); }
   #public-actions #public-details { margin-top: 14px; }
@@ -340,7 +358,7 @@
                  required autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="public-status">
           <button class="primary" id="create-card" type="submit">Make my recap</button>
         </div>
-        <p id="public-status" role="status"></p>
+        <p id="public-status" role="status" aria-atomic="true"></p>
         <p class="privacy-note"><strong>Public activity only. No sign-in needed.</strong>@@PRIVACY_NOTICE@@</p>
       </form>
 @@PRIVATE_LINK@@
@@ -398,10 +416,10 @@
       <p id="remix-status" role="status"></p>
       <p id="ai-review-status" role="status"></p>
       <details class="ai-evidence">
-        <summary>How do you spot AI assistance?</summary>
-        <p>We check up to 200 recent public PR descriptions and search the year’s public commits on default branches for explicit credits like “Co-authored-by: Claude.” Missing credits and false matches are possible. The percentage measures messages with credits, never the amount of code AI wrote.</p>
-        <p>Blank descriptions count toward the sample. Missing fields are unknown.</p>
+        <summary>History coverage and AI credits</summary>
         <p id="commit-coverage"></p>
+        <p>We check public PR descriptions and search the year’s public commits on default branches for explicit credits like “Co-authored-by: Claude.” Missing credits and false matches are possible. The percentage measures messages with credits, never the amount of code AI wrote.</p>
+        <p>Blank descriptions count toward the sample. Missing fields are unknown.</p>
         <p>The optional review check looks at up to five PRs with explicit credits or a recognized coding app as author. A review doesn’t tell us who ran the app. We never infer AI use from speed or volume.</p>
       </details>
       <p id="public-duet-status" role="status"></p>
@@ -469,6 +487,36 @@ const themes = [
   ["#171524","#baf4dc"], ["#1e213f","#cbc1ff"], ["#302125","#ffe0ad"]
 ];
 const $ = id => document.getElementById(id);
+// Only announce real stage changes. The clock is visual, not an ETA.
+function activityStatus(status) {
+  const label = document.createElement("span");
+  const clock = document.createElement("span");
+  clock.className = "elapsed";
+  clock.setAttribute("aria-hidden", "true");
+  let timer;
+  function stop() {
+    if (timer === undefined) return;
+    clearInterval(timer);
+    timer = undefined;
+    status.classList.remove("collecting");
+    status.replaceChildren();
+  }
+  return {
+    start(message) {
+      stop();
+      const start = performance.now();
+      label.textContent = message;
+      clock.textContent = "";
+      status.classList.add("collecting");
+      status.replaceChildren(label, clock);
+      timer = setInterval(() => {
+        clock.textContent = Math.floor((performance.now() - start) / 1000) + "s";
+      }, 1000);
+    },
+    update(message) { label.textContent = message; },
+    stop
+  };
+}
 const stage = $("stage");
 const quiz = $("quiz");
 const progress = $("progress");

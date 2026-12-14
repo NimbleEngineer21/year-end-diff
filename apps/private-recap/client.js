@@ -3,18 +3,21 @@
   const shell = document.querySelector(".private");
   const player = $("deck-player");
   const entry = $("private-entry");
+  const activity = activityStatus($("gate-status"));
+  const signIn = $("sign-in");
+  const signInText = signIn.textContent;
   const path = location.pathname;
   const params = new URLSearchParams(location.search);
   history.replaceState(null, "", "/");
   $("source").textContent = "Private recap";
   $("start-demo").hidden = true;
   const messages = {
-    install:"No accessible repositories yet. If approval is pending, ask your organization admin to approve the installation.",
-    access:"GitHub couldn’t confirm access. Check the app permissions and your organization’s SSO session.",
-    large:"This beta supports up to 100 repositories across ten installations. Narrow the selection on GitHub or use the local skill.",
+    install:"No accessible repositories yet. Choose repositories on GitHub or run locally. If approval is pending, ask your organization admin to approve the installation.",
+    access:"GitHub couldn’t confirm access. Check your organization’s SSO session and try again, change repositories or run locally.",
+    large:"This beta supports up to 100 repositories across ten installations. Choose fewer repositories on GitHub or run locally.",
     busy:"GitHub is limiting requests. Please try again later.",
     expired:"That sign-in expired or was cancelled. Sign in again to start a fresh recap.",
-    noData:"No PRs or matching commits were returned. GitHub may limit search coverage. Try the local skill for broader access.",
+    noData:"No PRs or matching commits were returned. Change repositories below or run locally with your own GitHub access.",
     empty:"No PRs opened or merged in the selected repositories in 2026. Check your selection or try your public recap.",
     connection:"The recap service couldn’t reach GitHub for sign-in. Please try again later.",
     redirect:"GitHub redirected the sign-in request. Please try again later.",
@@ -32,6 +35,7 @@
   const headingText = $("gate-heading").textContent;
   const introText = $("gate-copy").textContent;
   function selectStep(signingIn) {
+    $("gate-status").textContent = "";
     $("install").hidden = $("returning").hidden = signingIn;
     $("returning").setAttribute("aria-expanded",String(signingIn));
     $("signin-panel").hidden = !signingIn;
@@ -47,12 +51,21 @@
     $("install").focus();
   };
   let starting = false;
-  $("sign-in").addEventListener("click", async event => {
+  function endActivity() {
+    activity.stop();
+    starting = insights.disabled = $("change-repos").disabled = false;
+    signIn.removeAttribute("aria-disabled");
+    signIn.textContent = signInText;
+  }
+  signIn.addEventListener("click", async event => {
+    if (starting) return event.preventDefault();
+    if (!insights.checked && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+    starting = insights.disabled = $("change-repos").disabled = true;
+    signIn.setAttribute("aria-disabled", "true");
+    signIn.textContent = "Opening GitHub…";
+    activity.start("Connecting to GitHub…");
     if (!insights.checked) return;
     event.preventDefault();
-    if (starting) return;
-    starting = insights.disabled = true;
-    $("gate-status").textContent = "Opening GitHub…";
     try {
       const response = await fetch("/start", {method:"POST", cache:"no-store", redirect:"error",
         headers:{"Content-Type":"application/json"}, body:JSON.stringify({insights:true})});
@@ -61,17 +74,18 @@
       if (target.origin !== "https://github.com" || target.pathname !== "/login/oauth/authorize") throw new Error();
       location.assign(target);
     } catch {
-      starting = insights.disabled = false;
       failed("signin");
     }
   });
   function failed(reason) {
+    endActivity();
     selectStep(!["install","large","repositories"].includes(reason));
     $("gate-status").textContent = messages[reason] || messages.unavailable;
     insights.checked = false;
     $("gate-actions").hidden = false;
   }
   function clear() {
+    endActivity();
     setAutoplay(false);
     cards = [];
     publicRecap = null;
@@ -95,7 +109,9 @@
     params.delete("state");
     if (!code || !state) return failed("expired");
     $("gate-actions").hidden = true;
-    $("gate-status").textContent = "Building your recap from selected repositories…";
+    $("gate-heading").textContent = "Building your recap.";
+    $("gate-copy").textContent = "Keep this tab open. Your cards will appear here automatically.";
+    activity.start("Collecting history from your selected repositories…");
     try {
       const response = await fetch("/api/recap", {method:"POST",cache:"no-store",redirect:"error",
         headers:{"Content-Type":"application/json"},body:JSON.stringify({code,state})});
@@ -118,9 +134,11 @@
       $("scope").textContent = result.repositories + (result.repositories === 1 ? " selected repo" : " selected repos") +
         " · " + result.privateRepositories + " private" +
         (result.installations > 1 ? " across " + result.installations + " installations" : "") + ".";
-      $("coverage-info").querySelector("summary").textContent = result.coverage?.partial ? "Partial results · See coverage" : "What’s included?";
-      $("timing").textContent = (result.sampled ? "Timing covers " + (result.sampled < result.opened ? "the latest " : "") +
-          result.sampled + (result.sampled === 1 ? " PR." : " PRs.") : "");
+      const limited = result.sampled < result.opened || result.coverage?.partial;
+      $("coverage-info").querySelector("summary").textContent = (limited ? "Partial results · " : "") +
+        (result.opened ? `Timing covers ${result.sampled} of ${result.opened} PRs` : "What’s included?");
+      $("timing").textContent = "PR totals cover the year. Timing uses the openings GitHub returned from the selected repositories.";
+      endActivity();
       entry.hidden = true;
       $("private-result").hidden = player.hidden = false;
       shell.classList.add("ready");
