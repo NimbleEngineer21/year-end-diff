@@ -17,7 +17,7 @@ export function story({year,opened,merged,sample,credits}) {
   if (merged) cards.push({id:"merged",layout:"metric",title:"Across the finish line",value:merged,
     unit:"Your pull requests merged this year",theme:5,motif:7});
   if (months.filter(Boolean).length>1) cards.push({id:"months",layout:"hist",bins:months,
-    title:"The rhythm of your year",unit:"Openings by month in the latest "+sample.length+" PRs (UTC)",theme:4,motif:2});
+    title:"The rhythm of your year",unit:"Monthly openings from "+sample.length+" of "+opened+" PRs (UTC)",theme:4,motif:2});
   if (commits) cards.push({id:"commits",layout:"metric",title:"In the history",value:commits,
     unit:"Distinct commits attributed to you in the sample",theme:2,motif:4,
     quip:"One SHA, one count. Even across repositories."});

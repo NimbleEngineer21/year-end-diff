@@ -49,15 +49,16 @@ function groups(repos) {
   return batches;
 }
 
-const query = `query Recap($opened:String!, $merged:String!){
-  opened:search(query:$opened,type:ISSUE,first:100){
-    issueCount nodes{... on PullRequest {createdAt mergedAt repository {id}}}
-  }
-  merged:search(query:$merged,type:ISSUE,first:1){issueCount}
-}`;
-
-const enhancedQuery = query.replace("opened:search","viewer{id login} opened:search")
-  .replace("createdAt mergedAt","id number createdAt mergedAt");
+function historyQuery(enhanced, more) {
+  return `query Recap($opened:String!, ${more ? "$after:String!" : "$merged:String!"}){
+    ${enhanced ? "viewer{id login}" : ""}
+    opened:search(query:$opened,type:ISSUE,first:100${more ? ",after:$after" : ""}){
+      issueCount pageInfo{hasNextPage endCursor}
+      nodes{... on PullRequest {id ${enhanced ? "number" : ""} createdAt mergedAt repository {id}}}
+    }
+    ${more ? "" : "merged:search(query:$merged,type:ISSUE,first:1){issueCount}"}
+  }`;
+}
 
 async function collect(request, token, enhanced) {
   const headers = {...accept, authorization:"Bearer " + token};
@@ -94,35 +95,77 @@ async function collect(request, token, enhanced) {
   const graphql = (query,variables,stage) => json(request, api+"/graphql", {
     method:"POST", headers:{...headers,"content-type":"application/json"},body:JSON.stringify({query,variables})
   },stage);
-  for (let i=0; i<batches.length; i+=3) {
-    const pages = await Promise.allSettled(batches.slice(i,i+3).map(names => {
-      const scope = "is:pr author:@me" + names;
-      const variables = {opened:scope+" created:"+period+" sort:created-desc", merged:scope+" is:merged merged:"+period};
-      return graphql(enhanced ? enhancedQuery : query,variables,"search");
-    }));
-    for (const page of pages) {
-      if (page.status === "rejected") throw page.reason;
+  const seen = new Set();
+  const queue = batches.map(names => {
+    const scope = "is:pr author:@me" + names;
+    return {names:new Set(names.trim().split(" ")),page:1,
+      opened:scope+" created:"+period+" sort:created-desc",merged:scope+" is:merged merged:"+period};
+  });
+  // Every group's annual totals come first. Then round-robin the remaining
+  // pages. A missed continuation leaves the totals and earlier pages intact.
+  let extra = 24, deadline;
+  while (queue.length) {
+    const more = queue[0].page > 1;
+    if (more) {
+      deadline ??= Date.now()+12000;
+      if (!extra || Date.now() >= deadline) break;
+    }
+    const jobs = [];
+    while (jobs.length < 3 && queue.length && (queue[0].page > 1) === more) {
+      if (more && !extra) break;
+      if (more) extra--;
+      jobs.push(queue.shift());
+    }
+    const pages = await Promise.allSettled(jobs.map(({opened,merged,after}) =>
+      graphql(historyQuery(enhanced,more), more ? {opened,after} : {opened,merged}, more ? "insights" : "search")));
+    for (const [i,page] of pages.entries()) {
+      const job = jobs[i];
+      if (page.status === "rejected") {
+        if (!more || ["access","expired"].includes(page.reason.message)) throw page.reason;
+        if (page.reason.message === "busy") extra = 0;
+        continue;
+      }
       const {data,errors} = page.value;
-      if (errors?.some(e => e.type === "RATE_LIMITED")) throw new Unavailable("busy");
-      if (errors?.length || !Number.isSafeInteger(data?.opened?.issueCount) || !Number.isSafeInteger(data?.merged?.issueCount) ||
-          !Array.isArray(data.opened.nodes) || data.opened.nodes.length !== Math.min(100, data.opened.issueCount)) throw new Unavailable("access");
+      if (errors?.some(e => e.type === "RATE_LIMITED")) {
+        if (!more) throw new Unavailable("busy");
+        extra = 0;
+        continue;
+      }
+      if (errors?.length || !Number.isSafeInteger(data?.opened?.issueCount) || data.opened.issueCount < 0 ||
+          !Array.isArray(data.opened.nodes)) throw new Unavailable("access");
       if (enhanced) {
         if (viewer && viewer.id !== data.viewer?.id) throw new Unavailable("access");
         viewer = data.viewer;
       }
-      result.opened += data.opened.issueCount;
-      result.merged += data.merged.issueCount;
-      for (const pr of data.opened.nodes) {
+      const {issueCount,nodes,pageInfo} = data.opened;
+      if (!more) {
+        if (!Number.isSafeInteger(data.merged?.issueCount) || data.merged.issueCount < 0 ||
+            nodes.length !== Math.min(100,issueCount)) throw new Unavailable("access");
+        job.total = issueCount;
+        result.opened += issueCount;
+        result.merged += data.merged.issueCount;
+      } else if (issueCount !== job.total || nodes.length !== Math.min(100,issueCount-(job.page-1)*100)) {
+        continue;
+      }
+      for (const pr of nodes) {
         const at = Date.parse(pr?.createdAt);
         const merged = Date.parse(pr?.mergedAt);
-        if (!repos.has(pr?.repository?.id) || new Date(at).getUTCFullYear() !== year) throw new Unavailable("access");
-        result.sample.push({...(enhanced && {id:pr.id,number:pr.number,repo:pr.repository.id}),at, seconds:merged >= at ? Math.round((merged-at)/1000) : null});
+        const repo = repos.get(pr?.repository?.id);
+        if (!repo || !job.names.has("repo:"+repo.full_name) ||
+            new Date(at).getUTCFullYear() !== year) throw new Unavailable("access");
+        if (seen.has(pr.id)) continue;
+        if (pr.id) seen.add(pr.id);
+        result.sample.push({...(enhanced && {id:pr.id,number:pr.number,repo:pr.repository.id}),
+          at,seconds:merged >= at ? Math.round((merged-at)/1000) : null});
+      }
+      const cursor = pageInfo?.endCursor;
+      if (job.page < 10 && job.page*100 < issueCount && pageInfo?.hasNextPage &&
+          typeof cursor === "string" && cursor && cursor !== job.after) {
+        queue.push({...job,page:job.page+1,after:cursor});
       }
     }
   }
-  // Return only aggregate metrics and a bounded anonymous timing sample.
   result.sample.sort((a,b)=>b.at-a.at);
-  result.sample = result.sample.slice(0,100);
   if (enhanced) {
     result.credits = await insights({viewer,sample:result.sample,groups:batches,repos,year,
       get:path=>get(path,"insights"),graphql:(q,v)=>graphql(q,v,"insights")});

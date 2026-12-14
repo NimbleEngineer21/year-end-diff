@@ -27,8 +27,7 @@ export async function insights({viewer, sample, groups, repos, year, get, graphq
   const checked = new Set();
   const deadline = Date.now()+18000;
   const available = () => Date.now() < deadline;
-  for (let i=0; i<ids.length && available(); i+=20) {
-    const batch = ids.slice(i,i+20);
+  async function checkDescriptions(batch) {
     try {
       const {data,errors} = await graphql(bodies,{ids:batch});
       if (errors?.length) credits.partial = true;
@@ -41,6 +40,14 @@ export async function insights({viewer, sample, groups, repos, year, get, graphq
         if (hasCredit(node.body)) credits.counts[0]++;
       }
     } catch { credits.partial = true; }
+  }
+  // Keep memory bounded with small batches. Leave time for commit search
+  // even when GitHub returns thousands of PRs across several installations.
+  const descriptionDeadline = Date.now()+9000;
+  for (let i=0; i<ids.length && Date.now()<descriptionDeadline; i+=60) {
+    const jobs = [];
+    for (let j=i; j<Math.min(ids.length,i+60); j+=20) jobs.push(checkDescriptions(ids.slice(j,j+20)));
+    await Promise.all(jobs);
   }
   if (checked.size !== sample.length) credits.partial = true;
 
