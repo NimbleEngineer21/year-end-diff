@@ -2,7 +2,7 @@ const main = "https://yearenddiff.dev";
 const short = "https://mydiff.dev";
 const username = /^(?!.*--)[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i;
 const path = /^\/([^/]+)(?:\/(\d{4})(?:\/([a-z-]{1,24}))?)?\/?$/;
-const redirect = (to) => Response.redirect(to,302);
+const redirect = (to) => Response.redirect(to,308);
 const missing = () => new Response("Recap link not found. Visit yearenddiff.dev to make yours.",{status:404});
 
 // Keep the sitemap independent of usernames, query strings and previews.
@@ -10,6 +10,7 @@ const missing = () => new Response("Recap link not found. Visit yearenddiff.dev 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${main}/</loc></url>
+  <url><loc>${main}/github-statistics/</loc></url>
 </urlset>`;
 
 // Never look up a visitor on the server. A crawler gets the same preview as
@@ -74,7 +75,7 @@ a:focus-visible{outline:3px solid #ffe0ad;outline-offset:5px}
 <p>See what <a rel="noreferrer" href="https://github.com/${login}">@${login}</a> opened and merged in ${year} using public GitHub activity.</p>
 <a id="open" href="${target.href.replaceAll("&","&amp;")}">View public recap →</a>
 <p>This lookup is available to anyone. It doesn’t mean the account owner used Year-End Diff.</p>
-<a href="/">Make yours</a></main>
+<a href="${main}/">Make yours</a></main>
 ${prompt ? "" : '<script>location.replace(document.getElementById("open").href)</script>'}</body></html>`;
   return new Response(doc,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store, no-transform",
     "referrer-policy":"no-referrer","x-content-type-options":"nosniff","x-robots-tag":"noindex",
@@ -88,9 +89,18 @@ export default {
     const host = url.hostname.replace(/^www\./,"");
     const origin = "https://"+host;
     if (![main,short].includes(origin)) return missing();
+    // Collapse aliases in one hop. A short handle is a lookup, not a homepage.
+    if (url.pathname==="/index.html" || (origin===short && url.pathname==="/")) {
+      return redirect(main+"/"+url.search);
+    }
+    if (origin===main) {
+      if (["/github-statistics","/github-statistics/index.html"].includes(url.pathname)) {
+        return redirect(main+"/github-statistics/"+url.search);
+      }
+      if (url.pathname==="/favicon.ico") return redirect(main+"/favicon.svg");
+    }
     if (url.origin!==origin) return redirect(origin+url.pathname+url.search);
     if (origin===short) {
-      if (url.pathname==="/") return redirect(main+"/"+url.search);
       const response = await recap(url,ASSETS);
       return request.method==="HEAD" ? new Response(null,response) : response;
     }
@@ -104,14 +114,14 @@ export default {
     }
     // Only serve the public release bundle, even if a local build directory
     // also contains unrelated files. No query, cookie or headers go upstream.
-    if (!/^\/(?:index\.html|social-preview\.png|share\/[a-z-]+\/(?:index\.html|preview\.png)?)?$/.test(url.pathname)) return missing();
+    if (!/^\/(?:github-statistics\/(?:preview\.png)?|favicon\.svg|social-preview\.png|share\/[a-z-]+\/(?:index\.html|preview\.png)?)?$/.test(url.pathname)) return missing();
     const response = await ASSETS.fetch(new Request(main+url.pathname));
     const output = new Response(request.method==="HEAD"?null:response.body,response);
     output.headers.set("referrer-policy","no-referrer");
     output.headers.set("x-content-type-options","nosniff");
-    if (!url.pathname.endsWith(".png")) {
+    if (!/\.(?:png|svg)$/.test(url.pathname)) {
       output.headers.set("cache-control","no-cache, no-transform");
-      if (url.pathname.startsWith("/share/") || url.searchParams.has("u") || url.searchParams.has("duet")) {
+      if (url.pathname.startsWith("/share/") || url.searchParams.has("u") || url.searchParams.has("duet") || url.searchParams.has("cut")) {
         output.headers.set("x-robots-tag","noindex");
       }
     }

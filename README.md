@@ -17,7 +17,7 @@ have no analytics. Live collection uses your chosen providers and permissions.
 
 ## Play your public recap
 
-[Open Year-End Diff](https://yearenddiff.dev/).
+[Open Year-End Diff](https://yearenddiff.dev/) or see [how the GitHub statistics are counted](https://yearenddiff.dev/github-statistics/).
 Enter a GitHub username and choose **Make my recap**. Step through the cards
 with the arrows or tap the deck. **Share link** opens on the final recap when a
 recipient visits, with **Replay recap** for the whole story and **Make yours**
