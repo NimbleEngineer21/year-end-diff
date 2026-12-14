@@ -10,6 +10,15 @@ const favicon = pageHTML.match(/<link rel="icon" [^>]+>/)?.[0] ?? "";
 const marker = '<meta name="yid-story-previews" content="1">';
 const image = pageHTML.match(/<meta property="og:image" content="(https:[^"]+)">/)?.[1];
 if (!image || !pageHTML.includes("const storyPreviews =")) throw Error("Build the public site first");
+// Only hosted builds have a canonical directory. Keep demos self-contained.
+const hosted = pageHTML.includes('<link rel="canonical"');
+const guideSlot = "<!-- hosted statistics guide -->";
+const iconPath = path.join(root,"favicon.svg");
+if (hosted && !pageHTML.includes(marker)) {
+  const svg = favicon.match(/href="data:image\/svg\+xml,([^"]+)"/)?.[1];
+  if (!svg || !pageHTML.includes(guideSlot)) throw Error("Missing hosted icon or guide slot");
+  await writeFile(iconPath,decodeURIComponent(svg));
+}
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({viewport:{width:1200, height:630}});
@@ -81,6 +90,17 @@ try {
   });
   await page.evaluate(()=>window.draw("Your GitHub year in cards.", "Explore the changes you made this year.", "home"));
   await page.screenshot({path:path.join(root,"social-preview.png")});
+  if (hosted) {
+    const dir = path.join(root,"github-statistics");
+    await mkdir(dir,{recursive:true});
+    const template = await readFile(new URL("./statistics-guide.html",import.meta.url),"utf8");
+    const home = new URL(".",image);
+    await writeFile(path.join(dir,"index.html"),template
+      .replaceAll("@@HOME@@",()=>home.href)
+      .replaceAll("@@URL@@",()=>new URL("github-statistics/",home).href));
+    await page.evaluate(()=>window.draw("GitHub statistics explained", "What counts in your year in review?", "burst"));
+    await page.screenshot({path:path.join(dir,"preview.png")});
+  }
   let n = 0;
   for (const [title, [slug, caption]] of Object.entries(await page.evaluate(() => storyPreviews))) {
     const dir = path.join(root, "share", slug);
@@ -93,13 +113,14 @@ try {
     await writeFile(path.join(dir, "index.html"), `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-${favicon}
+${hosted ? '<link rel="icon" type="image/svg+xml" href="../../favicon.svg">' : favicon}
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>${title} · Year-End Diff</title>
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Year-End Diff">
 <meta property="og:title" content="${title} · Year-End Diff">
-<meta property="og:description" content="${caption} Open the recap and make yours.">
+<meta property="og:description" content="${caption} Open this GitHub year in review, then turn your public activity into shareable cards for free.">
 <meta property="og:image" content="${url.href}">
 <meta property="og:image:alt" content="${title} · Year-End Diff">
 <meta property="og:image:width" content="1200">
@@ -113,7 +134,12 @@ location.replace(target.href);
 </script></body></html>
 `);
   }
-  if (!pageHTML.includes(marker)) await writeFile(main, pageHTML.replace("</head>",marker + "\n</head>"));
+  if (!pageHTML.includes(marker)) {
+    const html = hosted ? pageHTML
+      .replace(favicon,'<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">')
+      .replace(guideSlot,'<div class="local-guide"><a href="github-statistics/">How we count your GitHub statistics</a></div>') : pageHTML;
+    await writeFile(main, html.replace("</head>",marker + "\n</head>"));
+  }
   console.log("Built",n,"static story previews");
 } finally {
   await browser.close();

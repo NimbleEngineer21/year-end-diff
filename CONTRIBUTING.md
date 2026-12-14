@@ -83,7 +83,8 @@ node scripts/build-share-previews.mjs dist
 ```
 
 GitHub Pages serves the root of the `gh-pages` branch. Update that branch with
-the generated `index.html`, `share/` and `social-preview.png`. Keep `.nojekyll` and preserve
+the generated `index.html`, `share/` and `social-preview.png`. For a build
+with `--public-url`, include `github-statistics/` and `favicon.svg` too. Keep `.nojekyll` and preserve
 the `CNAME` file GitHub creates when a custom domain is configured. Use the
 synthetic build for this branch and keep personal deck exports local.
 
@@ -134,8 +135,8 @@ applies throughout the page visit and is removed from generated share links.
 ### Publish both .dev domains
 
 The public Worker deploys the same release directory as GitHub Pages. Keep
-`dist/` limited to the built index, social preview and generated `share/`
-tree. Never put personal exports there. Build from the repository root with
+`dist/` limited to the built index, SVG icon, social preview and generated
+`github-statistics/` and `share/` trees. Never put personal exports there. Build from the repository root with
 a public PostHog project token or omit both analytics flags.
 
 ```sh
@@ -149,10 +150,13 @@ node scripts/build-share-previews.mjs dist
 
 - `yearenddiff.dev` serves the public player. The GitHub Pages mirror lives at
   [the renamed project URL](https://nimbleengineer21.github.io/year-end-diff/).
-  The Worker lists only the homepage in `/sitemap.xml` and advertises the
-  sitemap in `/robots.txt`. Recap links with a username request `noindex`
+  The Worker lists the homepage and statistics guide in `/sitemap.xml`
+  and advertises the sitemap in `/robots.txt`. Recap links with a username request `noindex`
   via HTTP on the Worker and via JavaScript on static mirrors. This asks
   search engines to exclude the link. Anyone can still open a public recap.
+- The `mydiff.dev` root and `www` homepages permanently redirect to
+  `https://yearenddiff.dev/`. Preserve the query on homepage redirects.
+  See the [search visibility audit](docs/search-visibility.md).
 - `mydiff.dev/LOGIN` shows a lookup prompt. Adding `/YEAR` opens the player
   immediately. Optional story artwork, duet and highlight IDs travel with
   the shared link. These are unsigned public lookups. They do not establish

@@ -683,7 +683,7 @@ What’s your ${rec.year} GitHub story?`;
   recapRobots.content = "noindex";
   function syncRecapIndexing() {
     const params = new URLSearchParams(location.search);
-    if (params.has("u") || params.has("duet")) document.head.append(recapRobots);
+    if (params.has("u") || params.has("duet") || params.has("cut")) document.head.append(recapRobots);
     else recapRobots.remove();
   }
 

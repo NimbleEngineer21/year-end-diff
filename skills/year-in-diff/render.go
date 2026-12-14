@@ -52,10 +52,12 @@ const defaultMeta = `<meta name="description" content="Year-End Diff turns pull 
 
 // Hosts opt in to a canonical URL so a fork never claims another site's identity.
 func hostedMeta(home string) (string, error) {
-	const description = "Turn your public GitHub activity into shareable cards about pull requests, repo comebacks and AI credits. Free and open source. No sign-in required."
+	const description = "Make a free GitHub Wrapped-style recap from your username. See your pull requests, commits and repo comebacks in shareable cards. No sign-in required."
 	app, err := json.Marshal(map[string]any{
-		"@context": "https://schema.org", "@type": "WebApplication",
-		"name": "Year-End Diff", "url": home, "description": description,
+		"@context": "https://schema.org", "@type": "WebApplication", "@id": home + "#app",
+		"image": home + socialPreviewFilename, "inLanguage": "en",
+		"isPartOf": map[string]string{"@type": "WebSite", "@id": home + "#site", "name": "Year-End Diff", "url": home},
+		"name":     "Year-End Diff", "url": home, "description": description,
 		"applicationCategory": "DeveloperApplication", "operatingSystem": "Any",
 		"browserRequirements": "Requires JavaScript", "isAccessibleForFree": true,
 		"offers": map[string]string{"@type": "Offer", "price": "0", "priceCurrency": "USD"},
@@ -63,7 +65,7 @@ func hostedMeta(home string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return `<title>Year-End Diff — Your GitHub Year in Review</title>
+	return `<title>GitHub Year in Review — Year-End Diff</title>
 <meta name="description" content="` + description + `">
 <link rel="canonical" href="` + html.EscapeString(home) + `">
 <script type="application/ld+json">` + string(app) + `</script>`, nil
@@ -77,10 +79,10 @@ func socialPreviewTags(home string) string {
 	}
 	return `<meta property="og:type" content="website">
 <meta property="og:site_name" content="Year-End Diff">
-<meta property="og:title" content="Year-End Diff">
+<meta property="og:title" content="Your GitHub year in cards · Year-End Diff">
 <meta property="og:description" content="Which repo did you bring back to life? Turn your public GitHub activity into a free, shareable year in review. No sign-in required.">
 <meta property="og:image" content="` + html.EscapeString(home) + socialPreviewFilename + `">
-<meta property="og:image:alt" content="Year-End Diff and a sample recap card">
+<meta property="og:image:alt" content="Year-End Diff · Your GitHub year in cards.">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
