@@ -9,7 +9,7 @@ compatibility: A Year in Diff executable for macOS, Linux, or Windows. A browser
 
 For local collection and rendering, use the `year-in-diff` executable from the skill's `bin/` directory or your
 PATH. On Windows, the file is `year-in-diff.exe`. The official per-platform
-bundles ship on [GitHub Releases](https://github.com/NimbleEngineer21/year-end-diff/releases).
+bundles are available from the [latest stable release](https://github.com/NimbleEngineer21/year-end-diff/releases/latest).
 If a skill installer copies the official binary without execute permission,
 restore it with `chmod u+x` on macOS or Linux.
 Run the executable from the user's working directory so they can find the output.
