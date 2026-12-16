@@ -90,17 +90,33 @@ func (w window) bisect() (window, window, error) {
 
 func ghSearch(a *api, job ghJob, fragment string) ([]object, error) {
 	q := "query($q:String!,$n:Int!,$c:String){search(query:$q,type:ISSUE,first:$n,after:$c){issueCount nodes{" + fragment + "} " + pageInfo + "}}"
+	seen := 0
 	nodes, err := ghPages(100, nil, func(n int, c any) (object, error) {
 		filter := fmt.Sprintf("%s %s:%s..%s", job.query, job.field, iso(job.start), iso(job.end.Add(-time.Second)))
-		data, err := a.graphql(ghURL, q, object{"q": filter, "n": n, "c": c}, 1)
-		if err != nil {
-			return nil, err
+		for attempt := 0; ; attempt++ {
+			data, err := a.graphql(ghURL, q, object{"q": filter, "n": n, "c": c}, 1)
+			if err != nil {
+				return nil, err
+			}
+			page := asObject(data["search"])
+			count := int(number(page["issueCount"]))
+			if count >= 1000 {
+				return nil, saturated
+			}
+			size := len(objects(page["nodes"]))
+			if !asBool(page["incomplete_results"]) && (page["issueCount"] == nil ||
+				(size == min(n, count-seen) && (seen+size >= count || asBool(field(page, "pageInfo", "hasNextPage"))))) {
+				seen += size
+				return page, nil
+			}
+			// Refuse to cache an incomplete search as a successful week.
+			if attempt > 0 || a.oneShot {
+				return nil, errors.New("GitHub returned partial search results twice. Try again later")
+			}
+			if err := waitUntil(a.ctx, time.Now().Add(350*time.Millisecond)); err != nil {
+				return nil, err
+			}
 		}
-		page := asObject(data["search"])
-		if number(page["issueCount"]) >= 1000 {
-			return nil, saturated
-		}
-		return page, nil
 	})
 	if !errors.Is(err, saturated) {
 		return nodes, err
@@ -145,7 +161,7 @@ const creditCacheVersion = "credit-v2:"
 
 func ghSearchAll(a *api, jobs []ghJob, fragment string, cache responseCache) ([]object, error) {
 	out, err := fourWorkers(jobs, func(job ghJob) ([]object, error) {
-		key := "search-v2:" + job.query + ":" + job.field + ":" + iso(job.start) + ":" + iso(job.end) + ":" + fragment
+		key := "search-v3:" + job.query + ":" + job.field + ":" + iso(job.start) + ":" + iso(job.end) + ":" + fragment
 		if strings.Contains(fragment, "body") || strings.Contains(fragment, "mergeCommit") {
 			key = creditCacheVersion + key
 		}

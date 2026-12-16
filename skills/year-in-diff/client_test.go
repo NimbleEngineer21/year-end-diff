@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -185,5 +186,71 @@ func TestRepeatedCursor(t *testing.T) {
 	seen := map[string]bool{}
 	if forward("next", seen) != nil || forward("next", seen) == nil || forward("", seen) == nil {
 		t.Fatal("accepted invalid or repeated cursor")
+	}
+}
+
+func TestGitHubReadRecovery(t *testing.T) {
+	for _, mode := range []string{"short", "timeout", "upstream", "forbidden", "persistent"} {
+		t.Run(mode, func(t *testing.T) {
+			var calls atomic.Int32
+			a := fixtureAPI(func(r *http.Request) (int, string) {
+				if calls.Add(1) == 1 || mode == "persistent" {
+					switch mode {
+					case "upstream":
+						return 502, "{}"
+					case "timeout":
+						return 200, `{"errors":[{"type":"TIMEOUT"}]}`
+					case "forbidden":
+						return 403, "{}"
+					default:
+						return 200, `{"data":{"search":{"issueCount":2,"nodes":[{"id":"a"}]}}}`
+					}
+				}
+				return 200, `{"data":{"search":{"issueCount":2,"nodes":[{"id":"a"},{"id":"b"}]}}}`
+			})
+			start := at("2026-01-01T00:00:00Z")
+			job := ghJob{"is:pr author:self", "created", window{start, start.Add(time.Hour)}}
+			cache := responseCache{dir: t.TempDir(), scope: "test"}
+			rows, err := ghSearchAll(a, []ghJob{job}, "id", cache)
+			entries, readErr := os.ReadDir(cache.dir)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			if mode == "persistent" || mode == "forbidden" {
+				if err == nil || len(entries) > 0 {
+					t.Fatal("incomplete week cached")
+				}
+			} else if err != nil || len(rows) != 2 || len(entries) != 1 {
+				t.Fatal(rows, err)
+			}
+			want := int32(2)
+			if mode == "forbidden" {
+				want = 1
+			}
+			if calls.Load() != want {
+				t.Fatal(calls.Load())
+			}
+		})
+	}
+}
+
+func TestLastQuotaUnitBlocksGraphQLReplay(t *testing.T) {
+	for _, status := range []int{200, 502} {
+		var calls atomic.Int32
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		a := newAPI(ctx, nil)
+		a.http.Transport = roundTripper(func(r *http.Request) (*http.Response, error) {
+			calls.Add(1)
+			headers := make(http.Header)
+			headers.Set("X-RateLimit-Remaining", "0")
+			headers.Set("X-RateLimit-Reset", strconv.FormatInt(time.Now().Add(time.Hour).Unix(), 10))
+			return &http.Response{StatusCode: status, Header: headers, Body: io.NopCloser(strings.NewReader(`{"errors":[{"type":"TIMEOUT"}]}`)), Request: r}, nil
+		})
+		_, err := a.graphql(ghURL, ghViewer, nil, 1)
+		cancel()
+		var limit *rateLimitError
+		if !errors.As(err, &limit) || calls.Load() != 1 {
+			t.Fatal(status, err, calls.Load())
+		}
 	}
 }

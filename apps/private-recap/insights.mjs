@@ -29,7 +29,7 @@ export async function insights({viewer, sample, groups, repos, year, get, graphq
   const available = () => Date.now() < deadline;
   async function checkDescriptions(batch) {
     try {
-      const {data,errors} = await graphql(bodies,{ids:batch});
+      const {data,errors} = await graphql(bodies,{ids:batch},()=>Date.now()<descriptionDeadline);
       if (errors?.length) credits.partial = true;
       for (const node of data.nodes) {
         if (!batch.includes(node?.id) || checked.has(node.id) || node.repository?.id !== pulls.get(node.id).repo ||
@@ -76,7 +76,12 @@ export async function insights({viewer, sample, groups, repos, year, get, graphq
       const q = "author:"+login+" author-date:"+year+"-01-01.."+year+"-12-31"+names;
       const params = new URLSearchParams({q,sort:"author-date",order:"desc",per_page:"100",page:String(page)});
       try {
-        const data = await get("/search/commits?"+params);
+        const data = await get("/search/commits?"+params,()=>{
+          // Reserve room for the other installations before retrying.
+          if (remaining <= queue.length || !available()) return false;
+          remaining--;
+          return true;
+        });
         if (!Array.isArray(data?.items) || !Number.isSafeInteger(data.total_count) || data.total_count < 0) {
           credits.partial = true;
           return;
@@ -104,7 +109,7 @@ export async function insights({viewer, sample, groups, repos, year, get, graphq
     await Promise.all(recent.map(async pr=>{
       const repo = repos.get(pr.repo);
       try {
-        const items = await get("/repos/"+repo.full_name+"/pulls/"+pr.number+"/commits?per_page=100");
+        const items = await get("/repos/"+repo.full_name+"/pulls/"+pr.number+"/commits?per_page=100",available);
         if (!Array.isArray(items) || items.length >= 100) credits.partial = true;
         for (const item of items) {
           const before = seen.size;

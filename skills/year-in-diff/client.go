@@ -274,6 +274,10 @@ func (a *api) request(endpoint string, params url.Values, body any, tries int, g
 				rateRetries++
 				continue
 			}
+			// Even a successful read or a 5xx can consume the shared quota.
+			if host == "api.github.com" && (resp.Header.Get("X-RateLimit-Remaining") == "0" || resp.Header.Get("Retry-After") != "") {
+				a.rememberRate(rateDeadline(host, resp.Header, rateRetries, time.Now()))
+			}
 			if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 				if decodeErr != nil || value == nil {
 					return nil, fmt.Errorf("%s returned unreadable JSON", host)
@@ -307,9 +311,22 @@ func (a *api) graphql(endpoint, query string, vars object, tries int) (object, e
 	if vars == nil {
 		vars = object{}
 	}
-	resp, err := a.requestObject(endpoint, nil, object{"query": query, "variables": vars}, tries, true)
+	if endpoint == ghURL && !a.oneShot {
+		tries = max(tries, 2)
+	}
+	body := object{"query": query, "variables": vars}
+	resp, err := a.requestObject(endpoint, nil, body, tries, true)
 	if err != nil {
 		return nil, err
+	}
+	if endpoint == ghURL && !a.oneShot && transientGraphQL(resp) {
+		if err := waitUntil(a.ctx, time.Now().Add(350*time.Millisecond)); err != nil {
+			return nil, err
+		}
+		resp, err = a.requestObject(endpoint, nil, body, 1, true)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if list, _ := resp["errors"].([]any); len(list) > 0 {
 		return nil, errors.New("GraphQL rejected the query. Check token permissions and source settings")
@@ -319,6 +336,25 @@ func (a *api) graphql(endpoint, query string, vars object, tries int) (object, e
 		return nil, errors.New("GraphQL response did not include data")
 	}
 	return data, nil
+}
+
+// Only a known transient error is safe to replay. Do not retry permission
+// errors or arbitrary text returned by a provider.
+func transientGraphQL(resp object) bool {
+	list, _ := resp["errors"].([]any)
+	for _, item := range list {
+		e := asObject(item)
+		code := str(e, "type")
+		if code == "" {
+			code = str(e, "extensions", "code")
+		}
+		switch code {
+		case "TIMEOUT", "SERVICE_UNAVAILABLE", "INTERNAL":
+		default:
+			return false
+		}
+	}
+	return len(list) > 0
 }
 
 type window struct{ start, end time.Time }
