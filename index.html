@@ -432,6 +432,8 @@
       <details class="ai-evidence">
         <summary>History coverage and AI credits</summary>
         <p id="commit-coverage"></p>
+        <button type="button" id="retry-history" hidden>Try for better coverage</button>
+        <p id="retry-status" role="status"></p>
         <p>We check public PR descriptions and search the year’s public commits on default branches for explicit credits like “Co-authored-by: Claude.” Missing credits and false matches are possible. The percentage measures messages with credits, never the amount of code AI wrote.</p>
         <p>Blank descriptions count toward the sample. Missing fields are unknown.</p>
         <p>The optional review check looks at up to five PRs with explicit credits or a recognized coding app as author. A review doesn’t tell us who ran the app. We never infer AI use from speed or volume.</p>
@@ -2089,7 +2091,7 @@ What’s your ${rec.year} GitHub story?`;
   }
 
   function failureReason(error, signal) {
-    if (signal.aborted) return "timeout";
+    if (signal.aborted || error.name === "TimeoutError") return "timeout";
     if (error instanceof LookupError) return error.reason;
     if (error instanceof TypeError) return "network";
     if (error instanceof SyntaxError) return "invalid_response";
@@ -2099,7 +2101,7 @@ What’s your ${rec.year} GitHub story?`;
   async function github(path, signal, budget) {
     if (budget) budget.remaining--;
     const response = await fetch(apiRoot + path, {
-      signal, credentials: "omit", referrerPolicy: "no-referrer",
+      signal, cache: budget ? "no-store" : "default", credentials: "omit", referrerPolicy: "no-referrer",
       headers: { Accept: "application/vnd.github+json" }
     });
     if (budget) {
@@ -2109,7 +2111,13 @@ What’s your ${rec.year} GitHub story?`;
       if (remaining !== null && /^\d+$/.test(remaining)) {
         budget.remaining = Math.min(budget.remaining, Number(remaining));
       }
-      if (response.status === 403 || response.status === 429) budget.remaining = 0;
+      if (response.status === 403 || response.status === 429 || response.headers.has("retry-after")) budget.remaining = 0;
+      if (!budget.remaining) {
+        const wait = response.headers.get("retry-after");
+        const retryAt = /^\d+$/.test(wait) ? Date.now()+Number(wait)*1000 : Date.parse(wait);
+        const reset = Number(response.headers.get("x-ratelimit-reset"))*1000;
+        budget.retryAt = Math.max(budget.retryAt, Date.now()+60000, retryAt || 0, reset || 0);
+      }
     }
     if (response.status === 404 && path.startsWith("/users/")) {
       throw new LookupError("not_found", "GitHub couldn’t find that profile. Check the spelling or try another username.");
@@ -2121,14 +2129,50 @@ What’s your ${rec.year} GitHub story?`;
     if (response.status === 403 || response.status === 429) {
       throw new LookupError("rate_limit", "GitHub is limiting public requests. Wait a little and try again.");
     }
-    if (!response.ok) throw new LookupError("github", "GitHub didn’t return public activity. Try again in a moment.");
+    if (!response.ok) {
+      const error = new LookupError("github", "GitHub didn’t return public activity. Try again in a moment.");
+      error.transient = [500,502,503,504].includes(response.status);
+      throw error;
+    }
     return response.json();
+  }
+
+  // One retry per page, at most two per recap. Never append both attempts.
+  async function historyPage(path, signal, budget) {
+    const attempt = () => github(path, AbortSignal.any([signal, budget.deadline, AbortSignal.timeout(3000)]), budget);
+    let first, failure;
+    try {
+      first = await attempt();
+      if (!first?.incomplete_results || !Array.isArray(first.items)) return first;
+    } catch (error) {
+      if (!error.transient && !(error instanceof TypeError) && error.name !== "TimeoutError") throw error;
+      failure = error;
+    }
+    const available = () => !signal.aborted && !budget.deadline.aborted &&
+      budget.remaining > 2 && budget.retries > 0;
+    if (available()) {
+      budget.report("GitHub didn’t finish this search. Trying again…");
+      await new Promise(resolve => setTimeout(resolve, 350));
+      // Another concurrent read may have exhausted the budget while we waited.
+      if (available()) {
+        budget.retries--;
+        try {
+          const next = await attempt();
+          if (searchTotal(next) !== null && (!first || !next.incomplete_results || next.items.length > first.items.length)) return next;
+        } catch (error) {
+          if (!first) throw error;
+        }
+      }
+    }
+    if (failure) throw failure;
+    return first;
   }
 
   function searchPulls(query, perPage, signal, page = 1, budget) {
     const params = new URLSearchParams({q: query, per_page: String(perPage), sort: "created", order: "desc"});
     if (page > 1) params.set("page", String(page));
-    return github(`/search/issues?${params}`, signal, budget);
+    const path = "/search/issues?" + params;
+    return budget ? historyPage(path, signal, budget) : github(path, signal);
   }
 
   function searchTotal(result) {
@@ -2288,17 +2332,16 @@ What’s your ${rec.year} GitHub story?`;
   // a large PR history cannot starve commits or vice versa. Keep two
   // searches for a Review Duet. Annual totals always come from page one.
   async function publicHistory(login, period, signal, report) {
-    const budget = {remaining: 10};
+    const budget = {remaining: 10, retries: 2, report, deadline: AbortSignal.timeout(8500), retryAt: 0};
     const query = `is:pr author:${login} created:${period}`;
     const params = new URLSearchParams({q: `author:${login} author-date:${period}`,
       sort: "author-date", order: "desc", per_page: String(searchPageSize)});
-    const deadline = AbortSignal.timeout(8500);
+    const deadline = budget.deadline;
     const commits = {items: [], total: null, notice: ""};
     async function readCommits(page) {
       if (page > 1) params.set("page", String(page));
-      const timeout = AbortSignal.any([deadline, AbortSignal.timeout(3000)]);
       try {
-        const data = await github("/search/commits?" + params, AbortSignal.any([signal, timeout]), budget);
+        const data = await historyPage("/search/commits?" + params, signal, budget);
         if (!Array.isArray(data?.items)) throw new LookupError("invalid_response", "Missing commits");
         if (data.incomplete_results) {
           commits.items.push(...data.items);
@@ -2319,7 +2362,7 @@ What’s your ${rec.year} GitHub story?`;
         }
         return true;
       } catch (error) {
-        commits.notice = commitWarning(error, timeout);
+        commits.notice = commitWarning(error, deadline);
         return false;
       }
     }
@@ -2341,10 +2384,17 @@ What’s your ${rec.year} GitHub story?`;
         report(`Reading PRs… ${decimal.format(first.items.length)} of ${decimal.format(total)} results`);
         try {
           const next = await searchPulls(query, searchPageSize,
-            AbortSignal.any([signal, deadline, AbortSignal.timeout(3000)]), ++prPage, budget);
-          if (searchTotal(next) !== total || next.items.length !== Math.min(searchPageSize, total - first.items.length)) {
+            signal, ++prPage, budget);
+          const expected = Math.min(searchPageSize, total - first.items.length);
+          const partialPage = next?.incomplete_results && next.total_count === total &&
+            Array.isArray(next.items) && next.items.length <= expected;
+          if (!partialPage && (searchTotal(next) !== total || next.items.length !== expected)) {
             morePRs = false;
           } else {
+            if (partialPage) {
+              first.samplePartial = true;
+              morePRs = false;
+            }
             for (const pr of next.items) {
               if (pr?.id == null || seen.has(pr.id)) { morePRs = false; continue; }
               first.items.push(pr);
@@ -2362,7 +2412,7 @@ What’s your ${rec.year} GitHub story?`;
     if (Number.isInteger(total) && !complete()) first.samplePartial = true;
     if (moreCommits) commits.notice = deadline.aborted || signal.aborted ?
       "Commit search timed out." : "Stopped early to stay within GitHub’s search limit.";
-    return {opened, merged, commits};
+    return {opened, merged, commits, retryAt: budget.retryAt};
   }
 
   // A failed CORS check and an offline connection both reject fetch with
@@ -2441,7 +2491,9 @@ What’s your ${rec.year} GitHub story?`;
 
   async function loadPublicRecap(login, year, signal) {
     const report = message => {
-      if (pending?.signal === signal && !signal.aborted) activity.update(message);
+      if (pending?.signal !== signal || signal.aborted) return;
+      if (publicRecap) $("retry-status").textContent = message;
+      else activity.update(message);
     };
     const profile = await github(`/users/${encodeURIComponent(login)}`, signal);
     const canonical = typeof profile?.login === "string" ? githubLogin(profile.login) : "";
@@ -2451,12 +2503,14 @@ What’s your ${rec.year} GitHub story?`;
     }
     report("Reading pull requests and commits…");
     const period = `${year}-01-01..${year}-12-31`;
-    const {opened, merged, commits} = await publicHistory(canonical, period, signal, report);
+    const {opened, merged, commits, retryAt} = await publicHistory(canonical, period, signal, report);
     const pullCount = searchTotal(opened.value);
     const mergedCount = searchTotal(merged.value);
     if (pullCount === null && mergedCount === null) {
       const rejection = [opened, merged].find(result => result.status === "rejected");
-      throw rejection?.reason ?? new LookupError("invalid_response", "GitHub didn’t return enough public activity. Try again in a moment.");
+      const error = rejection?.reason ?? new LookupError("invalid_response", "GitHub didn’t return enough public activity. Try again in a moment.");
+      error.retryAt = retryAt;
+      throw error;
     }
     const partial = pullCount === null || mergedCount === null ||
       Boolean(opened.value?.incomplete_results || merged.value?.incomplete_results);
@@ -2477,6 +2531,7 @@ What’s your ${rec.year} GitHub story?`;
     }
     return {
       login: canonical, year, partial, openingsPartial, commitNotice, commitCoverage, cards,
+      retryAt: Math.max(retryAt, Date.now()+60000), checked, sampled,
       historyLabel: Number.isInteger(pullCount) ? `${sampled} of ${pullCount} PRs` : `${sampled} PRs sampled`,
       prCoverage: Number.isInteger(pullCount)
         ? `Checked ${descriptions} of ${pullCount} PR descriptions.`
@@ -2492,7 +2547,7 @@ What’s your ${rec.year} GitHub story?`;
     shell.classList.toggle("loading-shared", busy && shared);
     $("create-card").disabled = busy;
     $("create-card").textContent = busy ? "Building…" : "Make my recap";
-    if (busy) activity.start("Checking GitHub profile…");
+    if (busy && !publicRecap) activity.start("Checking GitHub profile…");
     else activity.stop();
   }
 
@@ -2585,7 +2640,7 @@ What’s your ${rec.year} GitHub story?`;
         ` · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`);
     }
     actions.querySelector(".ai-evidence summary").textContent =
-      (rec.openingsPartial || rec.commitNotice ? "Partial history" : "History") + " · " + rec.historyLabel + " · AI credits";
+      (rec.partial || rec.openingsPartial || rec.commitNotice ? "Partial history" : "History") + " · " + rec.historyLabel + " · AI credits";
     $("commit-coverage").textContent = [
       rec.openingsPartial && "PR sampling was incomplete.",
       rec.commitNotice,
@@ -2593,6 +2648,10 @@ What’s your ${rec.year} GitHub story?`;
       rec.prCoverage,
       (rec.openingsPartial || rec.commitNotice) && "Some credits may be missing."
     ].filter(Boolean).join(" ");
+    $("retry-history").hidden = !(rec.partial || rec.openingsPartial || rec.commitNotice);
+    $("retry-history").disabled = false;
+    $("retry-status").textContent = $("retry-history").hidden ? "" :
+      "To stay within GitHub’s limits, wait at least a minute before refreshing.";
     capture("recap ready", {...playback(), partial: rec.partial});
     presentRecap(rec, shared);
     duetButton.hidden = !rec.duetPulls.length && !partner;
@@ -2935,7 +2994,25 @@ What’s your ${rec.year} GitHub story?`;
     }
   }
 
-  async function openPublic(login, year, shared, partner, picks) {
+  $("retry-history").onclick = async () => {
+    const previous = publicRecap;
+    if (!previous || pending) return;
+    if (pendingDuet || pendingAIReviews || pendingRemix) {
+      $("retry-status").textContent = "Wait for the current check to finish first.";
+      return;
+    }
+    const status = $("retry-status");
+    if (Date.now() < previous.retryAt) {
+      status.textContent = "To respect GitHub’s limits, try again in " + Math.ceil((previous.retryAt-Date.now())/1000) + " seconds.";
+      return;
+    }
+    $("retry-history").disabled = true;
+    status.textContent = "Checking GitHub for more history…";
+    await openPublic(previous.login, previous.year, entry === "shared", requestedDuet, previous.cut, previous);
+    $("retry-history").disabled = false;
+  };
+
+  async function openPublic(login, year, shared, partner, picks, previous) {
     pending?.abort();
     capture("recap requested", {entry: shared ? "shared" : "created"});
     const controller = new AbortController();
@@ -2943,11 +3020,18 @@ What’s your ${rec.year} GitHub story?`;
     const key = `${login.toLowerCase()}:${year}`;
     const timeout = setTimeout(() => controller.abort(), 12000);
     input.removeAttribute("aria-invalid");
-    setBusy(true, shared);
+    setBusy(true, shared && !previous);
     try {
       const cached = sessionCards.get(key);
       const rec = cached && cached.until > Date.now() ? cached.rec : await loadPublicRecap(login, year, controller.signal);
       if (pending !== controller) return;
+      if (previous && (rec.checked < previous.checked || rec.sampled < previous.sampled ||
+          (!previous.partial && rec.partial) || (!previous.commitNotice && rec.commitNotice) ||
+          (!previous.openingsPartial && rec.openingsPartial))) {
+        previous.retryAt = rec.retryAt;
+        $("retry-status").textContent = "GitHub returned less history. Your existing recap is unchanged.";
+        return;
+      }
       if (!rec.partial && !rec.openingsPartial && !rec.commitNotice && (!cached || cached.until <= Date.now())) {
         if (sessionCards.size >= 10) sessionCards.delete(sessionCards.keys().next().value);
         sessionCards.set(key, {rec, until: Date.now() + 5 * 60 * 1000});
@@ -2959,11 +3043,26 @@ What’s your ${rec.year} GitHub story?`;
         if (shared) history.replaceState(null, "", url);
         else history.pushState(null, "", url);
       }
+      if (previous) {
+        pendingDuet?.abort();
+        pendingAIReviews?.abort();
+        pendingRemix?.abort();
+        activeDuet = null;
+        aiReviews = [];
+        aiReviewStatus.textContent = "";
+        showDuetStatus("");
+      }
       showPublic(current, shared, partner);
+      if (previous && $("retry-history").hidden) $("retry-status").textContent = "History refreshed.";
     } catch (error) {
       if (pending !== controller) return;
       capture("recap failed", {entry: shared ? "shared" : "created", reason: failureReason(error, controller.signal)});
       activity.stop();
+      if (previous) {
+        previous.retryAt = Math.max(error.retryAt || 0, Date.now()+60000);
+        $("retry-status").textContent = "Couldn’t refresh GitHub history. Your existing recap is unchanged.";
+        return;
+      }
       if (error.reason === "organization") {
         return accountHelp("That’s an organization. Enter a personal GitHub username for a public recap.");
       }
