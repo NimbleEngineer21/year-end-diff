@@ -40,6 +40,7 @@
     $("install").hidden = $("returning").hidden = signingIn;
     $("returning").setAttribute("aria-expanded",String(signingIn));
     $("signin-panel").hidden = !signingIn;
+    $("contents-note").hidden = false;
     $("gate-heading").textContent = signingIn ? "Build your recap." : headingText;
     $("gate-copy").textContent = signingIn ?
       "Step 2 of 2 · Sign in to read PRs from your selected repositories." : introText;
@@ -153,6 +154,7 @@
     params.delete("state");
     if (!code || !state) return failed("expired");
     $("gate-actions").hidden = true;
+    $("contents-note").hidden = true;
     $("gate-heading").textContent = "Building your recap.";
     $("gate-copy").textContent = "Keep this tab open.";
     activity.start("Collecting history from GitHub…");

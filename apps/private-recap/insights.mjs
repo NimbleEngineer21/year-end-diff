@@ -3,7 +3,7 @@
 import {githubTime,hasCredit} from "./page.generated.mjs";
 
 const fields = "oid authoredDate message author{user{id}} parents(first:1){totalCount}";
-const descriptions = withCommits => `query Descriptions($ids:[ID!]!){
+export const descriptions = withCommits => `query Descriptions($ids:[ID!]!){
   nodes(ids:$ids){... on PullRequest {id repository{id} author{login} body
     ${withCommits ? `commits(first:20){totalCount nodes{commit{${fields}}}}
       mergeCommit{${fields}}` : ""}

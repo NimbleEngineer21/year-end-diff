@@ -1,6 +1,9 @@
 import {testPage} from "./browser-coverage.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
+import {requested,readOnly} from "../apps/private-recap/permissions.mjs";
+import {allowedRead} from "../apps/private-recap/github.mjs";
+import {descriptions} from "../apps/private-recap/insights.mjs";
 import {handle} from "../apps/private-recap/worker.mjs";
 import {createHash} from "node:crypto";
 
@@ -56,6 +59,8 @@ test("private pages prevent transformations and pin the shipped scripts on both 
       for (const directive of ["private","no-store","no-transform"]) assert.ok(cache.includes(directive));
       const html = await response.text();
       assert.doesNotMatch(html,/<script\b[^>]*(?:src|nonce)=|cloudflareinsights|posthog/i);
+      assert.match(html,/read-only Contents permission allows file access/);
+      assert.match(html,/never request files or diffs/);
       const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
         .map(([,code]) => "'sha256-"+createHash("sha256").update(code).digest("base64")+"'");
       assert.equal(hashes.length,2);
@@ -434,7 +439,7 @@ test("private Worker keeps observability, persistent bindings and app logging of
   for(const key of ["d1_databases","kv_namespaces","r2_buckets","durable_objects","tail_consumers","analytics_engine_datasets"]) {
     assert.equal(config[key],undefined);
   }
-  for(const file of ["worker.mjs","github.mjs","insights.mjs","client.js","story.js"]) {
+  for(const file of ["worker.mjs","github.mjs","insights.mjs","permissions.mjs","client.js","story.js","page.generated.mjs"]) {
     assert.doesNotMatch(await read(file),/console\.|caches\.|indexedDB|localStorage|sessionStorage|sendBeacon/);
   }
 });
@@ -600,4 +605,65 @@ test("only scoped private reads retry, preserving consent, coverage and one-time
     assert.equal(data.coverage.commits,mode==="limit"?2:4);
     assert.doesNotMatch(JSON.stringify(data),/PRIVATE_ID|private-project|SENSITIVE_TEXT_FIXTURE|ghu_fixture/);
   }
+});
+
+test("Contents is read-only and installation approval never opts a user in",async()=>{
+  assert.deepEqual(requested,{pull_requests:"read",contents:"read"});
+  assert.ok(readOnly({...requested,metadata:"read"},true));
+  assert.ok(!readOnly({pull_requests:"read"},true));
+  for (const extra of [{},{contents:"read"},{contents:"write"},{issues:"read"}]) {
+    for (const optedIn of [false,true]) {
+      const calls=[], fixture=optedIn?enhancedGithub("ok",calls):github("ok",calls);
+      const res=await finish(optedIn?await startEnhanced():await start(),async (target,init)=>{
+        if (new URL(target).pathname==="/user/installations") {
+          return Response.json({total_count:1,installations:[{id:7,
+            permissions:{metadata:"read",pull_requests:"read",...extra}}]});
+        }
+        return fixture(target,init);
+      });
+      assert.equal(calls.at(-1).init.method,"DELETE");
+      const data=await res.json();
+      if (extra.contents==="write" || extra.issues) {
+        assert.deepEqual(data,{error:"access"});
+        assert.equal(calls.length,2);
+        continue;
+      }
+      assert.equal(res.status,200);
+      assert.equal(Boolean(data.coverage),optedIn);
+      const reads=calls.slice(1,-1);
+      assert.equal(reads.some(c=>c.path==="/search/commits"),optedIn);
+      for (const {path,init} of reads) {
+        assert.equal(init.cache,"no-store");
+        assert.equal(init.redirect,"manual");
+        assert.equal(init.headers.accept,"application/vnd.github+json");
+        if (path==="/graphql") {
+          const {query}=JSON.parse(init.body);
+          assert.doesNotMatch(query,/\b(mutation|object|tree|blob|files?|diff|patch|archive|content|text|email|entries|source)\b/i);
+          if (!optedIn) assert.doesNotMatch(query,/\b(body|message|commits|mergeCommit)\b/);
+        } else {
+          assert.ok(!init.method || init.method==="GET");
+          assert.ok(path==="/user/installations/7/repositories" ||
+            (optedIn && (path==="/search/commits" || /^\/repos\/an-owner\/private-project\/pulls\/\d+\/commits$/.test(path))));
+        }
+      }
+    }
+  }
+});
+
+test("even with Contents approved, only fixed history operations are permitted",()=>{
+  for (const path of ["contents/README.md","git/blobs/abc","git/trees/abc","commits/abc",
+    "compare/a...b","pulls/1/files","pulls/1.diff","pulls/1.patch","zipball","tarball"]) {
+    assert.equal(allowedRead("/repos/team/repo/"+path,"insights",true),false);
+  }
+  const list="/repos/team/repo/pulls/1/commits?per_page=100";
+  assert.ok(allowedRead(list,"insights",true));
+  assert.ok(!allowedRead(list,"insights",false));
+  assert.ok(!allowedRead(list,"insights",true,{method:"PUT"}));
+  assert.ok(!allowedRead(list,"unknown",true));
+  const queryFor = query=>({method:"POST",body:JSON.stringify({query})});
+  const query = descriptions(true);
+  assert.ok(allowedRead("/graphql","insights",true,queryFor(query)));
+  assert.ok(!allowedRead("/graphql","insights",false,queryFor(query)));
+  assert.ok(!allowedRead("/graphql","insights",true,queryFor(query.replace("oid","oid tree { id }"))));
+  assert.ok(!allowedRead("/graphql","insights",true,{method:"GET"}));
 });

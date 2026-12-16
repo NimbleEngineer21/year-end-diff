@@ -290,6 +290,10 @@ doesn’t save or log your credentials, activity or results. The Worker uses
 request memory and asks GitHub to revoke the visitor token after collection.
 Only aggregate cards and counts reach your tab.
 
+GitHub’s read-only **Contents** permission also allows file access. Year-End
+Diff uses it only for commit history and never requests files or diffs.
+Existing installations need owner approval for the new permission.
+
 Standard sign-in skips PR text and commits. Select **Check for AI credits**
 for one sign-in to count blank descriptions and explicit AI credits in your
 PRs and commit messages for the year. The Worker searches indexed default branches

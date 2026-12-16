@@ -1,5 +1,6 @@
 // Maintainer-only, single-use loopback setup. GitHub generates the app
 // credentials. Only the OAuth client secret and public IDs go to Wrangler.
+import {requested,readOnly} from "./permissions.mjs";
 import {createServer} from "node:http";
 import {randomBytes} from "node:crypto";
 import {spawn} from "node:child_process";
@@ -36,9 +37,9 @@ const server = createServer(async (req,res)=>{
     const manifest = {name:"Year-End Diff",url:"https://yearenddiff.dev/",
       public:true,callback_urls:[ORIGIN+"/callback"],redirect_url:here+"/registered",setup_url:ORIGIN+"/installed",
       hook_attributes:{active:false,url:ORIGIN+"/disabled"},
-      default_permissions:{pull_requests:"read"},default_events:[],
-      description:"Build a personal recap of pull requests in your selected repositories. Read-only, no stored activity. Private decks have no tracking or public links."};
-    return res.end('<h1>Register Year-End Diff</h1><p>GitHub App for read-only pull requests. Registration does not install the app.</p><form method="post" action="https://github.com/settings/apps/new?state='+state+'"><input type="hidden" name="manifest" value="'+JSON.stringify(manifest).replaceAll('"',"&quot;")+'"><button>Register on GitHub</button></form>');
+      default_permissions:requested,default_events:[],
+      description:"Build a private PR recap. With your opt-in, we check PR descriptions and use read-only Contents access for commit history. No file downloads, tracking or saved results."};
+    return res.end('<h1>Register Year-End Diff</h1><p>GitHub App with read-only Pull requests and Contents permissions. Registration does not install the app.</p><form method="post" action="https://github.com/settings/apps/new?state='+state+'"><input type="hidden" name="manifest" value="'+JSON.stringify(manifest).replaceAll('"',"&quot;")+'"><button>Register on GitHub</button></form>');
   }
   if(url.pathname==="/done") return res.end("<h1>"+status+"</h1>");
   if(url.pathname!=="/registered" || busy || url.searchParams.get("state")!==state) return res.writeHead(404).end();
@@ -53,8 +54,7 @@ const server = createServer(async (req,res)=>{
     if (!result.ok) throw Error();
     const {client_id,client_secret,slug,permissions,owner} = await result.json();
     if (!client_id || !client_secret || !slug || owner.login!=="NimbleEngineer21" ||
-        permissions.pull_requests!=="read" ||
-        Object.entries(permissions).some(([key,v])=>!["pull_requests","metadata"].includes(key)||v!=="read")) throw Error();
+        !readOnly(permissions,true)) throw Error();
     config={CLIENT_ID:client_id,CLIENT_SECRET:client_secret,APP_SLUG:slug};
     for(let i=0;i<2;i++){
       try {await upload(); break;} catch {if(i) throw Error();}

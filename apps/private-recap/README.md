@@ -61,10 +61,19 @@ of request order. Squashed and rebased commits can have separate SHAs.
 These counts measure distinct messages checked by commit ID, not changes
 shipped, total contributions or the amount of code written with AI.
 
-The [commit search API](https://docs.github.com/en/rest/search/search#search-commits)
-and [PR commit list](https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request)
-work with the existing read-only PR and mandatory metadata permissions. There
-is no Contents permission request. GitHub can omit inaccessible private
+GitHub groups commit history and file access under **Contents**. We request
+read-only Contents to read private commit records with the visitor’s opt-in.
+The permission technically allows file access. The Worker requests no files,
+patches, diffs, blobs, trees or archives. Commit queries use
+[commit search](https://docs.github.com/en/rest/search/search#search-commits),
+[PR commit lists](https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request)
+and fixed GraphQL selections for commit ID, author identity, author date,
+parent count and message. GitHub REST responses can include other metadata.
+Only the fields needed for the recap are used. Existing installations can keep
+using PR-only access while approval is pending. Granting the installation
+permission does not turn on optional reads for any sign-in.
+
+GitHub can omit inaccessible private
 activity. We cap search at 24 pages of 100 results across all groups and ten
 pages per group. Optional reads run concurrently for up to 24 seconds
 before the Worker stops scheduling new requests. Coverage reports search,
@@ -122,7 +131,7 @@ public IDs to Wrangler over stdin. It discards the unused signing key and
 webhook secret. Registration is separate from installation.
 
 For a manual registration, configure a public GitHub App with read-only
-Pull requests, expiring user tokens, callback URL ORIGIN/callback, setup
+Pull requests and Contents, expiring user tokens, callback URL ORIGIN/callback, setup
 URL ORIGIN/installed, no webhook or events, and no OAuth during installation.
 Set each binding via `npx wrangler secret put NAME`. Never place the secret in
 the public build. Pass `--private-url https://YOUR-WORKER/` to the Go
