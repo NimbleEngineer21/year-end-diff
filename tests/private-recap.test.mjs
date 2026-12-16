@@ -370,7 +370,7 @@ test("private UI opts in once and clears the anonymous deck on exit", async t=>{
   const page=await testPage(t, browser, {viewport:{width:375,height:812},reducedMotion:"reduce"});
   page.setDefaultTimeout(6000);
   const calls=[],external=[],errors=[];
-  const fixture=enhancedGithub("ok",calls);
+  const fixture=enhancedGithub("outside",calls);
   page.on("pageerror",err=>errors.push(err.message));
   page.on("console",msg=>{if(msg.text().includes(privateMarker)) errors.push("text leaked");});
   await page.route("**/*",async route=>{
@@ -398,11 +398,20 @@ test("private UI opts in once and clears the anonymous deck on exit", async t=>{
   assert.doesNotMatch(await page.content(),/SENSITIVE_TEXT_FIXTURE|FULL_PR_|private-project|ACTOR_ID|private-person/i);
   assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
   assert.equal((await page.context().cookies()).length,0);
+  await page.locator("#coverage-info summary").click();
+  const retry = page.locator("#retry-private a");
+  assert.equal(await retry.getAttribute("target"),"_blank");
+  assert.equal(await retry.getAttribute("href"),"/#retry");
+  assert.equal(await retry.isVisible(),true);
   await page.locator("#clear").click();
   await page.locator("#returning").waitFor();
   assert.ok(await page.locator("#insights").isHidden());
   assert.equal(await page.locator("#insights").isChecked(),false);
   assert.equal(await page.locator("#coverage").textContent(),"");
+  await page.goto(url+"/#retry");
+  await page.reload();
+  await page.locator("#signin-panel").waitFor();
+  assert.equal(await page.locator("#insights").isChecked(),false);
   assert.deepEqual(external,[]);
   assert.deepEqual(errors,[]);
 });
@@ -536,17 +545,52 @@ test("private history follows scoped cursors, preserves totals and reads older d
     if (mode==="outside") { assert.equal(data.error,"access"); continue; }
     const expected = ({limited:100,timeout:100,changed:100,overlap:236,ceiling:1000})[mode] ?? total;
     assert.deepEqual([data.opened,data.merged,data.sampled],[total,181,expected],mode);
-    assert.equal(pages.length, mode==="ceiling"?10:expected===100?2:3);
+    assert.equal(pages.length, mode==="ceiling"?10:mode==="timeout"?3:expected===100?2:3);
     for (const [i,{query,variables}] of pages.entries()) {
       assert.match(variables.opened,/author:@me repo:an-owner\/private-project created:2026-/);
-      assert.equal(variables.after,i ? "cursor_"+(i*100) : undefined);
+      assert.equal(variables.after,i ? "cursor_"+(mode==="timeout"?100:i*100) : undefined);
       assert.equal(query.includes("after:$after"),i>0);
       assert.doesNotMatch(query,/body|title|contents|message/);
     }
-    assert.equal(ids.length,enhanced?expected:0);
+    assert.equal(ids.length,enhanced && mode!=="limited"?expected:0);
     if (!enhanced) { assert.equal(data.coverage,undefined); continue; }
     assert.equal(data.coverage.partial,expected<total);
-    assert.equal(data.coverage.descriptions,expected);
+    assert.equal(data.coverage.descriptions,mode==="limited"?0:expected);
     assert.equal(data.cards.some(c=>c.id==="ai-credits"),expected>=221);
+  }
+});
+
+test("only scoped private reads retry, preserving consent, coverage and one-time credentials",async()=>{
+  for (const mode of ["recover","timeout","stop","limit","failed","graphql"]) {
+    const calls=[], pages=[];
+    const base=enhancedGithub("ok",calls);
+    let graphql=0;
+    const request=async (target,init)=>{
+      const u=new URL(target);
+      if (u.pathname==="/graphql" && ++graphql===1 && mode==="graphql") {
+        return Response.json({errors:[{type:"TIMEOUT"}]});
+      }
+      if (u.pathname==="/search/commits") {
+        pages.push(target);
+        if (mode==="timeout" && pages.length===1) throw new DOMException("timeout","TimeoutError");
+        if (mode==="failed" && pages.length===2) return Response.json({},{status:502});
+        if(mode==="limit") return Response.json({},{status:429});
+        if (pages.length===1 && mode!=="graphql") {
+          const data=await (await base(target,init)).json();
+          return Response.json({...data,incomplete_results:true},{headers:mode==="stop"?{"x-ratelimit-remaining":"0"}:{}});
+        }
+      }
+      return base(target,init);
+    };
+    const res=await finish(await startEnhanced(),request);
+    const data=await res.json();
+    assert.equal(res.status,200);
+    assert.equal(pages.length,["recover","timeout","failed"].includes(mode)?2:1,mode);
+    assert.equal(new Set(pages).size,1);
+    assert.equal(calls.filter(c=>c.path==="/login/oauth/access_token").length,1);
+    assert.equal(calls.filter(c=>c.init.method==="DELETE").length,1);
+    assert.equal(data.coverage.partial,["limit","stop","failed"].includes(mode),mode);
+    assert.equal(data.coverage.commits,mode==="limit"?2:4);
+    assert.doesNotMatch(JSON.stringify(data),/PRIVATE_ID|private-project|SENSITIVE_TEXT_FIXTURE|ghu_fixture/);
   }
 });

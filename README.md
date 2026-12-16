@@ -125,8 +125,14 @@ go -C skills/year-in-diff run . web-demo --output ../../dist/index.html
 
 The browser reads public pull request activity directly from GitHub. The public
 page is ad-free and works without GitHub sign-in, an API key, or a model.
-Public searches use GitHub's anonymous API limits. If GitHub returns partial
-results, the deck labels them and omits unavailable metrics.
+Public history retries an interrupted search page once, with up to two extra
+attempts inside the existing request and time limits. It keeps two searches
+available for Review Duet. If gaps remain, open **Partial history** and choose
+**Try for better coverage** after the cooldown. A refresh that fails or
+finds fewer records leaves your current recap in place.
+
+A private retry requires a fresh sign-in and a new choice about reading
+descriptions and commit messages. Your existing deck stays in its tab.
 
 You can also open the generated file offline and choose **Start demo** to play
 the synthetic deck. At the end, choose **Show me more** to open cards skipped
@@ -134,9 +140,9 @@ in the highlights, or **Replay highlights** to start over.
 
 ## Run locally
 
-[beta-downloads]: https://github.com/NimbleEngineer21/year-end-diff/releases/tag/v0.2.0-beta.6
+[beta-downloads]: https://github.com/NimbleEngineer21/year-end-diff/releases/tag/v0.2.0-beta.7
 
-1. Download the platform ZIP from [v0.2.0-beta.6][beta-downloads] for the
+1. Download the platform ZIP from [v0.2.0-beta.7][beta-downloads] for the
    current recap features or from the [latest stable release](https://github.com/NimbleEngineer21/year-end-diff/releases/latest).
    Choose `darwin` for macOS, `linux` or `windows`, then `arm64` for Apple
    Silicon or ARM64, or `amd64` for Intel and AMD x64. The **Source code**
@@ -368,6 +374,10 @@ are opt-in. Your share card contains aggregate counts.
 
 The executable prints where the summary and raw response cache are stored, along
 with a deletion command. Use `--no-cache` to skip raw response storage.
+The CLI retries temporary GitHub read failures and checks that search pages
+match their reported counts. A persistently incomplete week is never cached.
+If the requested GitHub source fails, rerun the same command later. Completed
+weeks can be reused with caching enabled.
 [Storage and privacy details](skills/year-in-diff/references/setup.md#modes-and-local-files).
 
 ## Feedback

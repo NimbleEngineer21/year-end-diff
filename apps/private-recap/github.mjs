@@ -7,10 +7,14 @@ export const year = 2026;
 
 export class Unavailable extends Error {}
 
-async function json(request, url, init, stage) {
+async function json(request, url, init, stage, quota) {
   try {
     const response = await request(url, {...init, redirect:"manual", cache:"no-store",
       signal:AbortSignal.timeout(stage === "insights" ? 5000 : 12000)});
+    const left = response.headers.get("x-ratelimit-remaining");
+    if (quota && left !== null && /^\d+$/.test(left)) quota.left = Math.min(quota.left, Number(left));
+    if (quota && (response.status === 429 || response.headers.has("retry-after") ||
+        response.headers.get("x-ratelimit-remaining") === "0")) quota.stopped = true;
     // Never follow a redirect with credentials. GitHub can return an OAuth
     // error document even when the HTTP status is not 200.
     if (stage === "signin" && response.status >= 300 && response.status < 400) throw new Unavailable("redirect");
@@ -24,7 +28,9 @@ async function json(request, url, init, stage) {
           (status === 403 && response.headers.has("retry-after"))) throw new Unavailable("busy");
       if (status === 401) throw new Unavailable("expired");
       if (status === 403 || status === 404) throw new Unavailable("access");
-      throw new Unavailable(stage);
+      const error = new Unavailable(stage);
+      error.transient = [500,502,503,504].includes(status);
+      throw error;
     }
     const value = await response.json();
     if (stage === "signin" && value?.error && value.error !== "bad_verification_code") throw new Unavailable("signin");
@@ -33,7 +39,9 @@ async function json(request, url, init, stage) {
     if (e instanceof Unavailable) throw e;
     if (e?.name === "TimeoutError") throw new Unavailable("timeout");
     if (stage === "signin") throw new Unavailable(e?.name === "SyntaxError" ? "format" : "connection");
-    throw new Unavailable(stage);
+    const error = new Unavailable(stage);
+    error.transient = e instanceof TypeError;
+    throw error;
   }
 }
 
@@ -60,9 +68,68 @@ function historyQuery(enhanced, more) {
   }`;
 }
 
+// These quotas live only for one collection. The OAuth exchange and token
+// revocation deliberately stay outside this read-only recovery path.
+function reader(request) {
+  const quotas = {core:{left:Infinity}, graphql:{left:Infinity}, search:{left:24}};
+  let retries = 2;
+  const transient = errors => errors?.length && errors.every(e =>
+    ["TIMEOUT","SERVICE_UNAVAILABLE","INTERNAL"].includes(e.type || e.extensions?.code));
+  return async (path, init, stage, reserve = () => true, shortPage = () => false) => {
+    const quota = path === "/graphql" ? quotas.graphql : path.startsWith("/search/") ? quotas.search : quotas.core;
+    async function read() {
+      if (quota.stopped || quota.left <= 0) throw new Unavailable("busy");
+      quota.left--;
+      const result = await json(request,api+path,init,stage,quota);
+      if (result?.errors?.some(e => e.type === "RATE_LIMITED" || e.extensions?.code === "RATE_LIMITED")) {
+        quota.stopped = true;
+        throw new Unavailable("busy");
+      }
+      return result;
+    }
+    let first, failure;
+    try {
+      first = await read();
+      const errors = first?.errors;
+      const interrupted = transient(errors);
+      if (errors?.length && !interrupted) return first;
+      if (!interrupted && !first?.incomplete_results && !shortPage(first)) return first;
+    } catch (error) {
+      if (!error.transient && error.message !== "timeout") throw error;
+      failure = error;
+    }
+    if (!quota.stopped && retries) {
+      await new Promise(resolve=>setTimeout(resolve,350));
+      if (!quota.stopped && quota.left > 0 && retries && reserve()) {
+        retries--;
+        try {
+          const next = await read();
+          if (!first || first.errors?.length) {
+            if (transient(next?.errors)) {
+              throw new Unavailable("timeout");
+            }
+            return next;
+          }
+          if (first.items && Array.isArray(next?.items) && Number.isSafeInteger(next.total_count) &&
+              next.total_count >= next.items.length &&
+              (!next.incomplete_results || next.items.length > first.items.length)) return next;
+          if (first.data?.opened && !next?.errors?.length &&
+              next?.data?.opened?.nodes?.length >= first.data.opened.nodes.length) return next;
+        } catch (error) {
+          if (!first || ["access","expired"].includes(error.message)) throw error;
+        }
+      }
+    }
+    if (failure) throw failure;
+    if (first?.errors?.length) throw new Unavailable("timeout");
+    return first;
+  };
+}
+
 async function collect(request, token, enhanced) {
   const headers = {...accept, authorization:"Bearer " + token};
-  const get = (path,stage) => json(request, api + path, {headers},stage);
+  const read = reader(request);
+  const get = (path,stage,reserve) => read(path,{headers},stage,reserve);
   const installs = await get("/user/installations?per_page=100","installations");
   const active = installs.installations.filter(i => !i.suspended_at);
   if (!active.length) throw new Unavailable("install");
@@ -92,9 +159,9 @@ async function collect(request, token, enhanced) {
   // Bind every search to the actual installation repository list.
   const batches = groups(repos.values());
   let viewer;
-  const graphql = (query,variables,stage) => json(request, api+"/graphql", {
+  const graphql = (query,variables,stage,reserve,shortPage) => read("/graphql", {
     method:"POST", headers:{...headers,"content-type":"application/json"},body:JSON.stringify({query,variables})
-  },stage);
+  },stage,reserve,shortPage);
   const seen = new Set();
   const queue = batches.map(names => {
     const scope = "is:pr author:@me" + names;
@@ -104,6 +171,11 @@ async function collect(request, token, enhanced) {
   // Every group's annual totals come first. Then round-robin the remaining
   // pages. A missed continuation leaves the totals and earlier pages intact.
   let extra = 24, deadline;
+  function reserveHistoryRetry() {
+    if (extra <= 0 || (deadline !== undefined && Date.now() >= deadline)) return false;
+    extra--;
+    return true;
+  }
   while (queue.length) {
     const more = queue[0].page > 1;
     if (more) {
@@ -116,8 +188,12 @@ async function collect(request, token, enhanced) {
       if (more) extra--;
       jobs.push(queue.shift());
     }
-    const pages = await Promise.allSettled(jobs.map(({opened,merged,after}) =>
-      graphql(historyQuery(enhanced,more), more ? {opened,after} : {opened,merged}, more ? "insights" : "search")));
+    const pages = await Promise.allSettled(jobs.map(({opened,merged,after,page}) =>
+      graphql(historyQuery(enhanced,more), more ? {opened,after} : {opened,merged}, more ? "insights" : "search",
+        reserveHistoryRetry, result => {
+          const connection = result?.data?.opened;
+          return connection?.nodes?.length < Math.min(100,connection?.issueCount-(page-1)*100);
+        })));
     for (const [i,page] of pages.entries()) {
       const job = jobs[i];
       if (page.status === "rejected") {
@@ -126,11 +202,6 @@ async function collect(request, token, enhanced) {
         continue;
       }
       const {data,errors} = page.value;
-      if (errors?.some(e => e.type === "RATE_LIMITED")) {
-        if (!more) throw new Unavailable("busy");
-        extra = 0;
-        continue;
-      }
       if (errors?.length || !Number.isSafeInteger(data?.opened?.issueCount) || data.opened.issueCount < 0 ||
           !Array.isArray(data.opened.nodes)) throw new Unavailable("access");
       if (enhanced) {
@@ -140,11 +211,11 @@ async function collect(request, token, enhanced) {
       const {issueCount,nodes,pageInfo} = data.opened;
       if (!more) {
         if (!Number.isSafeInteger(data.merged?.issueCount) || data.merged.issueCount < 0 ||
-            nodes.length !== Math.min(100,issueCount)) throw new Unavailable("access");
+            nodes.length > Math.min(100,issueCount)) throw new Unavailable("access");
         job.total = issueCount;
         result.opened += issueCount;
         result.merged += data.merged.issueCount;
-      } else if (issueCount !== job.total || nodes.length !== Math.min(100,issueCount-(job.page-1)*100)) {
+      } else if (issueCount !== job.total || nodes.length > Math.min(100,issueCount-(job.page-1)*100)) {
         continue;
       }
       for (const pr of nodes) {
@@ -159,7 +230,7 @@ async function collect(request, token, enhanced) {
           at,seconds:merged >= at ? Math.round((merged-at)/1000) : null});
       }
       const cursor = pageInfo?.endCursor;
-      if (job.page < 10 && job.page*100 < issueCount && pageInfo?.hasNextPage &&
+      if (nodes.length === 100 && job.page < 10 && job.page*100 < issueCount && pageInfo?.hasNextPage &&
           typeof cursor === "string" && cursor && cursor !== job.after) {
         queue.push({...job,page:job.page+1,after:cursor});
       }
@@ -168,7 +239,7 @@ async function collect(request, token, enhanced) {
   result.sample.sort((a,b)=>b.at-a.at);
   if (enhanced) {
     result.credits = await insights({viewer,sample:result.sample,groups:batches,repos,year,
-      get:path=>get(path,"insights"),graphql:(q,v)=>graphql(q,v,"insights")});
+      get:(path,reserve)=>get(path,"insights",reserve),graphql:(q,v,reserve)=>graphql(q,v,"insights",reserve)});
     result.sample = result.sample.map(({at,seconds})=>({at,seconds}));
   }
   return result;

@@ -7,6 +7,7 @@
   const signIn = $("sign-in");
   const signInText = signIn.textContent;
   const path = location.pathname;
+  const retry = path === "/" && location.hash === "#retry";
   const params = new URLSearchParams(location.search);
   history.replaceState(null, "", "/");
   $("source").textContent = "Private recap";
@@ -135,6 +136,7 @@
         " · " + result.privateRepositories + " private" +
         (result.installations > 1 ? " across " + result.installations + " installations" : "") + ".";
       const limited = result.sampled < result.opened || result.coverage?.partial;
+      $("retry-private").hidden = !limited;
       $("coverage-info").querySelector("summary").textContent = (limited ? "Partial results · " : "") +
         (result.opened ? `Timing covers ${result.sampled} of ${result.opened} PRs` : "What’s included?");
       $("timing").textContent = "PR totals cover the year. Timing uses the openings GitHub returned from the selected repositories.";
@@ -150,6 +152,7 @@
       failed("unavailable");
     }
   }
+  if (retry) selectStep(true);
   if (path === "/callback") finish();
   if (path === "/installed") {
     if (params.get("setup_action")==="request") return failed("install");

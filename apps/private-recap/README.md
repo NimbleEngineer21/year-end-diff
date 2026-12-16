@@ -27,6 +27,15 @@ The beta supports up to 100 repositories, ten active installations and 24
 search groups. An oversized selection or permission error stops collection.
 GitHub search indexing and organization policy can limit coverage.
 
+### Recovery
+
+Each collection permits up to two read retries. A partial commit page, short
+PR page or transient failure can trigger one repeat of the same scoped read.
+Retries count against the relevant paging limits. The Worker stops using a
+quota when GitHub signals throttling or exhaustion. It never retries the code
+exchange or stores credentials for a later refresh. When coverage is partial,
+the sign-in link opens a new tab with optional reads unchecked.
+
 ### Optional commit history
 
 Standard sign-in requests PR counts, timestamps, PR IDs and repository IDs.

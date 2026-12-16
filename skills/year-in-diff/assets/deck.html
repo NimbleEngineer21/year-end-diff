@@ -419,6 +419,8 @@
       <details class="ai-evidence">
         <summary>History coverage and AI credits</summary>
         <p id="commit-coverage"></p>
+        <button type="button" id="retry-history" hidden>Try for better coverage</button>
+        <p id="retry-status" role="status"></p>
         <p>We check public PR descriptions and search the year’s public commits on default branches for explicit credits like “Co-authored-by: Claude.” Missing credits and false matches are possible. The percentage measures messages with credits, never the amount of code AI wrote.</p>
         <p>Blank descriptions count toward the sample. Missing fields are unknown.</p>
         <p>The optional review check looks at up to five PRs with explicit credits or a recognized coding app as author. A review doesn’t tell us who ran the app. We never infer AI use from speed or volume.</p>
