@@ -156,7 +156,7 @@ async function collect(request, token, enhanced) {
     opened:0, merged:0, sample:[]};
   const period = year + "-01-01.." + year + "-12-31";
   // App user tokens can also see public activity outside the installation.
-  // Bind every search to the actual installation repository list.
+  // PR history always stays within the actual installation repository list.
   const batches = groups(repos.values());
   let viewer;
   const graphql = (query,variables,stage,reserve,shortPage) => read("/graphql", {
@@ -238,7 +238,8 @@ async function collect(request, token, enhanced) {
   }
   result.sample.sort((a,b)=>b.at-a.at);
   if (enhanced) {
-    result.credits = await insights({viewer,sample:result.sample,groups:batches,repos,year,
+    const nonPublic = [...repos.values()].filter(repo=>repo.private || repo.visibility==="internal");
+    result.credits = await insights({viewer,sample:result.sample,groups:groups(nonPublic),repos,year,
       get:(path,reserve)=>get(path,"insights",reserve),graphql:(q,v,reserve)=>graphql(q,v,"insights",reserve)});
     result.sample = result.sample.map(({at,seconds})=>({at,seconds}));
   }

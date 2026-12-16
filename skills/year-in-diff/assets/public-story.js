@@ -1,7 +1,7 @@
 "use strict";
 
-// Give the opener and the share card the same story. A sample can establish
-// that something happened, but not that it happened exclusively or most often.
+// The opener earns the persona in the final summary. Sampled activity
+// can establish a milestone, but can’t establish an exclusive favorite.
 function personalizePublicStory(cards, facts) {
   const {ranked, outside, months, allOpenings} = facts;
   const story = cards.map(card => ({...card}));
@@ -48,12 +48,12 @@ function personalizePublicStory(cards, facts) {
   }
   if (calendar) {
     const peaks = months.filter(n => n === peak).length;
-    calendar.quip = activeMonths === 12 ? "A public PR in every month. All twelve of them." :
-      peaks === 1 ? `${peakMonth} takes the lead with ${peak} openings on this chart.` :
+    calendar.quip = activeMonths === 12 ? "A public PR in all twelve months." :
+      peaks === 1 ? `PRs appeared in ${activeMonths} months of the year.` :
       `${peaks} months tied for first. We’ll need a bigger podium.`;
   }
   if (comeback) {
-    comeback.quip = comeback.value >= 180 ? "Welcome back. The dependencies have missed you." :
+    comeback.quip = comeback.value >= 180 ? "The dependencies missed you." :
       "The rare “I’ll circle back” that actually happened.";
   }
   if (profile) {

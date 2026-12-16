@@ -27,6 +27,7 @@ test("Markdown review works offline by keyboard and escapes untrusted card text"
   await page.goto(pathToFileURL(fixture("catalog")).href);
   const preview = page.getByRole("textbox", {name:"Recap Markdown"});
   const button = page.getByRole("button", {name:"Copy as Markdown"});
+  await page.locator("#file-options summary").press("Enter");
   await button.focus();
   await page.keyboard.press("Enter");
   const text = await preview.inputValue();
@@ -49,6 +50,7 @@ test("Markdown review works offline by keyboard and escapes untrusted card text"
     cards[0].quip = "![x](https://example.invalid)\n# extra @mention\u202e";
     cards[0].body = "raw message";
   });
+  await page.click("#file-options summary");
   await button.click();
   const escaped = await preview.inputValue();
   assert.match(escaped, /&lt;script&gt;/);
@@ -67,6 +69,7 @@ test("a mobile recap previews only the active mix, with manual copy if clipboard
     setStory([{id:"public",layout:"share",title:"The Comeback Kid",focus:fact,
       items:[["PRs opened",42]],theme:3,motif:5}],0);
   });
+  await page.tap("#file-options summary");
   await page.tap("#copy-markdown");
   const dialog = page.locator("#markdown-review");
   assert.ok(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().right <= innerWidth));
@@ -93,6 +96,7 @@ test("signed-in Markdown requires confirmation and excludes account, repository 
     return route.fulfill({body:render("fixture"),contentType:"text/html"});
   });
   await page.goto("https://private.test/callback?code=private-code&state=private-state");
+  await page.click("#file-options summary");
   await page.click("#copy-markdown");
   assert.match(await page.locator("#markdown-help").innerText(), /Names are hidden/);
   const value = await page.locator("#markdown-preview").inputValue();

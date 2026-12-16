@@ -19,19 +19,24 @@ export function story({year,opened,merged,sample,credits}) {
   if (months.filter(Boolean).length>1) cards.push({id:"months",layout:"hist",bins:months,
     title:"The rhythm of your year",unit:"Monthly openings from "+sample.length+" of "+opened+" PRs (UTC)",theme:4,motif:2});
   if (commits) cards.push({id:"commits",layout:"metric",title:"In the history",value:commits,
-    unit:"Distinct commits attributed to you in the sample",theme:2,motif:4,
-    quip:"One SHA, one count. Even across repositories."});
+    unit:"Distinct sampled commits from selected repos and public activity",theme:2,motif:4,
+    quip:"Each commit counts once across repositories."});
   if (credits) cards.push(...creditStories(credits));
   cards.push(...variety.cards, {id:"public",layout:"share",title:year+" in diff",theme:3,motif:5,
-    items:[["PRs opened",opened],["PRs merged",merged],...(commits ? [["Sampled commits",commits]] : [])],unit:"Across your selected GitHub repositories"});
+    items:[["PRs opened",opened],["PRs merged",merged],...(commits ? [["Sampled commits",commits]] : [])],
+    unit:commits ? "PRs from selected repos. Commits also include public activity." : "Across your selected GitHub repositories"});
   const ordered = personalizePublicStory(cards,{months,allOpenings:sample.length===opened,ranked:[],outside:0});
   if (commits && !opened && !merged) {
     const finale = ordered.at(-1);
     finale.items.unshift(finale.items.pop());
   }
   for (const card of ordered) {
-    // The shared narrative templates describe the public sample by default.
-    for (const field of ["quip","unit"]) if (card[field]) card[field]=card[field].replace(/\bpublic /gi,"");
+    // Remove "public" only from shared PR templates. Commit and summary
+    // units explicitly describe both sources for enhanced runs.
+    if (card.quip) card.quip = card.quip.replace(/\bpublic /gi,"");
+    if (card.unit && card.id!=="commits" && card.id!=="public") {
+      card.unit = card.unit.replace(/\bpublic /gi,"");
+    }
   }
   return ordered;
 }

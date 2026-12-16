@@ -40,26 +40,37 @@ the sign-in link opens a new tab with optional reads unchecked.
 
 Standard sign-in requests PR counts, timestamps, PR IDs and repository IDs.
 Installation APIs return repository metadata including names.
-**Check PR descriptions and commit messages for AI credits** is
+**Check for AI credits** is
 unchecked for every sign-in. The Worker binds the choice to the current
 authorization flow. A link or callback parameter cannot enable it.
 
 With consent the Worker checks the returned PR descriptions for blank text
-and explicit AI credits. It starts batches of 20 descriptions for up to
-nine seconds to leave time for commit search. It searches GitHub’s indexed default
-branches across selected repositories, including commits without a PR, and
-checks up to 100 commits on each of five recent PRs. A signed-in GitHub
-author ID and an in-year author timestamp are required for each commit.
-Each SHA counts once, including across forks. Coverage can vary with indexing,
-identity mapping, access and rate limits. A credit measures attribution only.
+and explicit AI credits. PRs always stay within the selected repositories.
+The separate commit check combines three sources in this order:
+
+- Indexed public default branches, including work outside the installation.
+- Indexed nonpublic default branches in the installation, grouped by repository.
+- Additional commits and merges on the selected PRs. Each batch checks up
+  to 50 PRs and the first 20 commits per PR alongside the description.
+  For up to 20 incomplete lists the Worker also requests the first 100
+  commits using the PR endpoint. A full page is conservatively flagged.
+
+Each commit needs a matching GitHub author ID, in-year author timestamp
+and valid SHA. The first source in the list wins duplicate SHAs, independent
+of request order. Squashed and rebased commits can have separate SHAs.
+These counts measure distinct messages checked by commit ID, not changes
+shipped, total contributions or the amount of code written with AI.
 
 The [commit search API](https://docs.github.com/en/rest/search/search#search-commits)
 and [PR commit list](https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request)
 work with the existing read-only PR and mandatory metadata permissions. There
 is no Contents permission request. GitHub can omit inaccessible private
 activity. We cap search at 24 pages of 100 results across all groups and ten
-pages per group. Optional queries stop starting after 18 seconds. If a page
-is missing or a limit cuts off a search, the recap flags partial coverage.
+pages per group. Optional reads run concurrently for up to 24 seconds
+before the Worker stops scheduling new requests. Coverage reports search,
+PR lists and descriptions separately. If private PRs have commits and no
+selected search matches, the recap marks the private index unverified.
+An empty result alone cannot distinguish indexing from permissions.
 The default branch sample cannot represent a complete all-branch history.
 
 ## Data handling

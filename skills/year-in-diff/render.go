@@ -470,7 +470,7 @@ func writeDeck(s summary, out string, cards, more []card, web *webDeckOptions) e
 		if web.privateURL != "" {
 			usernameLabel = "Public GitHub username"
 			privateLink = `<div class="private-option"><a href="` + html.EscapeString(web.privateURL) +
-				`" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Include private repos</a><p>Sign in with GitHub for read-only access to selected repos. No tracking or saved results in private recaps.</p></div>`
+				`" rel="noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg> Include private repos</a></div>`
 		}
 		if web.coffee != "" {
 			coffeeSupport = `<p id="coffee-support" hidden><a href="https://ko-fi.com/` +

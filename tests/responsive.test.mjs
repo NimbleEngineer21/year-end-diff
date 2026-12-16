@@ -54,6 +54,9 @@ async function checkDeck(page, name) {
         const r = node.getBoundingClientRect();
         if (r.left<box.left-1 || r.right>box.right+1 || r.bottom>box.bottom+1 || r.top<box.top-1)
           failures.push([card.id,"outside card",node.textContent]);
+        if (card.layout==="hist" && r.width && node.getAttribute("text-anchor")==="middle" &&
+            Number(node.getAttribute("font-size"))*box.width/1080 < 12)
+          failures.push([card.id,"tiny chart label",node.textContent]);
         if (card.layout==="share" && node.textContent.endsWith("…"))
           failures.push([card.id,"clipped total",node.textContent]);
       }
@@ -87,6 +90,10 @@ for (const [width,height] of [[320,640],[390,844],[724,896],[768,1024],[1280,900
     await page.goto(site);
     const make = await page.locator("#create-card").boundingBox();
     assert.ok(make.y+make.height < height && make.y < (await page.locator(".private-option a").boundingBox()).y);
+    assert.equal(await page.locator(".privacy-note[open]").count(),0);
+    await activate(".privacy-note summary");
+    assert.match(await page.locator(".privacy-note").innerText(),/anonymous analytics/);
+    await activate(".privacy-note summary");
     await page.fill("#github-username","fox");
     await activate("#create-card");
     await page.locator("#public-actions").waitFor();
@@ -109,11 +116,18 @@ for (const [width,height] of [[320,640],[390,844],[724,896],[768,1024],[1280,900
     assert.ok(gaps[0]>=13 && gaps[1]>=17 && (width>=760 || gaps[2]>=19), "card gaps "+gaps);
     const summary = page.locator("#stage svg");
     assert.match(await summary.getAttribute("aria-label"),/246 days between observed PRs.*Jan 1 to Sep 4/);
-    assert.equal(await summary.locator("text[font-size='324']").textContent(),"246");
-    await activate("#post-toggle");
+    assert.deepEqual(await summary.locator("[data-summary] text").allTextContents(),
+      ["PRs opened","7","PRs merged","6","Outside repos","1"]);
+    assert.equal(await summary.locator("[data-evidence]").count(),0);
+    await activate("#share-public");
+    assert.equal(await page.locator("#social-links a:visible").count(),1);
+    await activate("#networks summary");
     assert.equal(await page.locator("#social-links a:visible").count(),6);
+    await activate("#file-options summary");
+    assert.ok(await page.locator("#download").isVisible());
+    assert.ok(await page.locator("#composer").evaluate(d=>d.clientWidth>=d.scrollWidth));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-    await activate("#post-toggle");
+    await activate("#composer .sheet-title button");
     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
     await activate("#replay-public");
     const replayCard = await page.locator("#stage").boundingBox();
@@ -127,6 +141,7 @@ for (const [width,height] of [[320,640],[390,844],[724,896],[768,1024],[1280,900
     assert.ok(await page.locator("#insights").isHidden());
     await activate("#returning");
     assert.equal(await page.isChecked("#insights"),false);
+    assert.match(await page.locator(".insights").innerText(),/Check for AI credits[\s\S]*selected repos[\s\S]*public activity/);
     await page.goto(privateSite+"callback?code=fixture&state=fixture");
     await page.locator("#private-result").waitFor();
     assert.equal(await page.locator("#source a,#stage a").count(),0);
@@ -138,11 +153,10 @@ for (const [width,height] of [[320,640],[390,844],[724,896],[768,1024],[1280,900
     assert.match(await page.locator("#counter").textContent(),/^2 \/ /);
     await checkDeck(page,"signed");
     assert.match(await summary.getAttribute("aria-label"),/32 seconds from opening to merge/);
-    assert.doesNotMatch(await summary.textContent(),/fox|rocket|public/i);
-    const columns = await summary.locator('text[y="1152"]').evaluateAll(nodes =>
-      nodes.map(node => [node.textContent, Number(node.dataset.maxWidth)]));
-    assert.deepEqual(columns.map(([label])=>label),["PRs opened","PRs merged","Sampled commits"]);
-    assert.ok(columns[2][1] > columns[0][1]);
+    assert.doesNotMatch(await summary.textContent(),/fox|rocket|Public GitHub/i);
+    assert.match(await summary.getAttribute("aria-label"),/PRs from selected repos.*include public activity/);
+    assert.deepEqual(await summary.locator("[data-summary] text").allTextContents(),
+      ["PRs opened","7","PRs merged","6","Sampled commits","12"]);
     await activate("#coverage-info summary");
     await page.locator("#coverage").waitFor();
     await activate("#clear");

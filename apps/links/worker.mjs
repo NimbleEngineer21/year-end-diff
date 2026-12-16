@@ -64,17 +64,18 @@ async function recap(url, assets) {
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-body{margin:0;background:#100f19;color:#fffaf1;font:1rem/1.5 system-ui;display:grid;min-height:100svh;place-items:center}
+body{margin:0;background:#100f19;color:#fffaf1;font:1rem/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;display:grid;min-height:100svh;place-items:center}
 main{width:min(88vw,34rem);padding-block:3rem}strong{font-weight:750}b{color:#baf4dc}
-h1{font:clamp(3.4rem,8vw,5.2rem)/.98 Georgia,serif;letter-spacing:-.05em;margin:.7em 0 .35em}
+h1{font:clamp(2.75rem,7vw,4.75rem)/.98 Georgia,serif;letter-spacing:-.05em;margin:.7em 0 .35em}
 a{color:inherit;text-underline-offset:4px;overflow-wrap:anywhere}p{max-width:42ch;color:#d4cbe2}
 #open{display:inline-block;padding:.85rem 1.35rem;background:#baf4dc;color:#10241d;border-radius:10px;text-decoration:none;font-weight:700;margin:1rem 0}
+h1 a{text-decoration:none}h1 a:hover{text-decoration:underline;text-decoration-thickness:.04em}
 a:focus-visible{outline:3px solid #ffe0ad;outline-offset:5px}
 </style></head><body><main><strong><b>+ / −</b> &nbsp; Year-End Diff</strong>
-<h1>A GitHub year<br>in cards.</h1>
-<p>See what <a rel="noreferrer" href="https://github.com/${login}">@${login}</a> opened and merged in ${year} using public GitHub activity.</p>
+<h1><a rel="noreferrer" href="https://github.com/${login}">@${login}</a>’s public year.</h1>
+<p>Explore their ${year} GitHub pull requests and commits.</p>
 <a id="open" href="${target.href.replaceAll("&","&amp;")}">View public recap →</a>
-<p>This lookup is available to anyone. It doesn’t mean the account owner used Year-End Diff.</p>
+<p>Anyone can look up this profile. The owner may never have used Year-End Diff.</p>
 <a href="${main}/">Make yours</a></main>
 ${prompt ? "" : '<script>location.replace(document.getElementById("open").href)</script>'}</body></html>`;
   return new Response(doc,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store, no-transform",

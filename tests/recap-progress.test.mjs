@@ -38,6 +38,7 @@ test("work and organization lookups offer the available routes without sharing a
   assert.match(await status.innerText(),/Include private repos.*GitHub App.*run locally/);
   assert.equal(await page.locator(".private-option a").getAttribute("href"),"https://private.example.test/");
   assert.match(await page.locator("#public-entry .project-link").getAttribute("href"),/#run-locally$/);
+  assert.match(await status.getByRole("link",{name:"run locally"}).getAttribute("href"),/#run-locally$/);
   assert.deepEqual(requests,[]);
   await page.fill("#github-username","team");
   assert.equal(await status.innerText(),"");

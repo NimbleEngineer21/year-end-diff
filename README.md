@@ -19,17 +19,17 @@ have no analytics. Live collection uses your chosen providers and permissions.
 
 [Open Year-End Diff](https://yearenddiff.dev/) or see [how the GitHub statistics are counted](https://yearenddiff.dev/github-statistics/).
 Enter a GitHub username and choose **Make my recap**. Step through the cards
-with the arrows or tap the deck. **Share link** opens on the final recap when a
+with the arrows or tap the deck. Choose **Share** and **Copy link**. The link opens on the final recap when a
 recipient visits, with **Replay recap** for the whole story and **Make yours**
 to start their own. A bare `mydiff.dev/USERNAME` link asks before looking up
 public data. A dated link opens the recap immediately. Anyone can generate
 these public links, including for another profile. Slack and Discord can show a branded preview of the link.
 
-Select **Create post**, then edit the suggested caption and review the attached
+Select **Share**, then edit the suggested caption and review the attached
 link. X, Threads, Bluesky and Mastodon receive the caption and link. LinkedIn
 and Facebook receive the link and the app tries to copy your caption for you
 to paste. You review and publish on the destination site. Link previews use
-artwork for the story on your final card when available. Choose **Download PNG** to
+artwork for the story on your final card when available. Choose **Export → Download PNG** to
 attach your personal card instead. Each `@handle` opens that GitHub profile.
 
 ### Read or reuse a recap
@@ -115,7 +115,7 @@ by default. See [analytics details](CONTRIBUTING.md#anonymous-posthog-analytics)
 Choose **Find a review duet** to look for a teammate you exchanged public PR
 reviews with. The lookup uses a bounded sample of public reviews from the
 recap year. When it finds a two-way exchange, the deck adds a card and
-**Share link** includes the duet.
+**Copy link** includes the duet.
 
 Build the standalone site from a checkout to run it locally.
 
@@ -290,11 +290,13 @@ doesn’t save or log your credentials, activity or results. The Worker uses
 request memory and asks GitHub to revoke the visitor token after collection.
 Only aggregate cards and counts reach your tab.
 
-Standard sign-in skips PR text and commits. Select **Check PR descriptions and commit messages for AI credits**
+Standard sign-in skips PR text and commits. Select **Check for AI credits**
 for one sign-in to count blank descriptions and explicit AI credits in your
 PRs and commit messages for the year. The Worker searches indexed default branches
-across selected repositories and samples commits on recent PRs. Direct
-pushes can appear. Search, permissions and sampling can limit coverage.
+across public activity and selected private repositories, then checks commits
+on your selected PRs. Direct pushes can appear. The coverage panel breaks
+down each source. Each commit ID counts once, even across forks. GitHub
+access, indexing and request limits can leave gaps.
 The private player hides names in the text view, Markdown and PNG exports.
 Counts and timing can still identify work. Review them before sharing.
 See [permissions, coverage and
