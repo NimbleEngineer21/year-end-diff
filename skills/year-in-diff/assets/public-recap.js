@@ -36,7 +36,7 @@
   const dialog = $("handoff");
   // Reparenting an open dialog removes it from the top layer. Keep it
   // outside the controls that move when the viewport crosses 760px.
-  document.body.append(dialog);
+  document.body.append(dialog, composer);
   const promptField = $("handoff-prompt");
   const reply = $("handoff-reply");
   const remixStatus = $("remix-status");
@@ -175,6 +175,7 @@
   }
 
   async function copyCaption() {
+    linkStatus.textContent = "";
     const value = draft.value.trim();
     if (!value) return;
     try {
@@ -199,16 +200,31 @@
     });
   }
 
-  function setComposer(open) {
-    composer.hidden = !open;
-    $("post-toggle").setAttribute("aria-expanded", String(open));
-    if (open) setAutoplay(false);
+  // Keep a single set of exports. Private decks never load this script.
+  const tools = document.querySelector(".exports");
+  const files = $("file-options");
+  function placeExports(hosted) {
+    tools.hidden = hosted;
+    files.open = false;
+    if (hosted) {
+      $("make-yours").after($("view-text"));
+      composer.append(files);
+    } else {
+      tools.append($("view-text"), files);
+    }
   }
-  $("post-toggle").onclick = () => {
-    setComposer(composer.hidden);
-    if (!composer.hidden) composer.scrollIntoView({block:"nearest"});
+  $("share-public").onclick = () => {
+    setAutoplay(false);
+    capture("share sheet opened", playback());
+    $("networks").open = false;
+    $("native-link").hidden = !(navigator.share && navigator.canShare?.({url:shareInput.value}));
+    files.open = false;
+    shareInput.hidden = true;
+    postStatus.textContent = linkStatus.textContent = $("export-status").textContent = "";
+    composer.showModal();
+    composer.scrollTop = 0;
   };
-  $("extras").before(composer);
+  window.addEventListener("pagehide", () => composer.close());
 
   function updateShareLinks(rec) {
     const canonical = cardURL(rec.login, rec.year, rec.partner, rec.cut);
@@ -229,9 +245,10 @@
     shareInput.hidden = true;
     linkStatus.textContent = "";
     shareInput.value = link.href;
-    $("post-toggle").hidden = !["https:", "http:"].includes(link.protocol);
-    setComposer(false);
-    if ($("post-toggle").hidden) return;
+    const hosted = ["https:", "http:"].includes(link.protocol);
+    $("share-public").hidden = !hosted;
+    placeExports(hosted);
+    if (!hosted) return;
     preview.href = link.href;
     preview.querySelector("small").textContent = link.host;
     preview.querySelector("strong").textContent = slug ? title + " · Year-End Diff" : "Year-End Diff";
@@ -721,9 +738,11 @@ What’s your ${rec.year} GitHub story?`;
     const hosted = document.querySelector("#public-entry .private-option a");
     formStatus.textContent = lead;
     if (hosted) {
-      const action = document.createElement("strong");
-      action.textContent = hosted.textContent.trim();
-      formStatus.append(" Select ", action, " below to install the GitHub App or sign in, or run locally with the GitHub CLI.");
+      const local = document.querySelector("#public-entry .project-link").cloneNode(false);
+      local.removeAttribute("class");
+      local.removeAttribute("aria-label");
+      local.textContent = "run locally";
+      formStatus.append(" Select Include private repos for the GitHub App or ", local, ".");
     } else {
       formStatus.append(" Run locally with the GitHub CLI signed in to your work account.");
     }
@@ -769,6 +788,8 @@ What’s your ${rec.year} GitHub story?`;
     shell.classList.remove("showing-public");
     $("public-entry").hidden = false;
     $("public-result-intro").hidden = true;
+    composer.close();
+    placeExports(false);
     $("public-actions").hidden = true;
     shareInput.hidden = true;
     document.title = defaultTitle;
@@ -803,7 +824,7 @@ What’s your ${rec.year} GitHub story?`;
       $("public-details").textContent = "GitHub returned partial public results. Some activity may be missing.";
     } else {
       $("public-details").replaceChildren(mention(rec.login),
-        ` · ${rec.year} public GitHub activity. This link refreshes from GitHub when opened.`);
+        ` · ${rec.year} · Refreshes from public GitHub data.`);
     }
     actions.querySelector(".ai-evidence summary").textContent =
       (rec.partial || rec.openingsPartial || rec.commitNotice ? "Partial history" : "History") + " · " + rec.historyLabel + " · AI credits";
@@ -836,11 +857,11 @@ What’s your ${rec.year} GitHub story?`;
     $("public-result-heading").textContent = `${rec.year} in diff.`;
     if (shared) {
       $("public-result-copy").replaceChildren("Replay ", mention(rec.login),
-        `’s ${rec.cut ? "highlights" : "year"} based on public GitHub activity, or make your own.`);
+        `’s public ${rec.cut ? "highlights" : "recap"} or make your own.`);
     } else {
       $("public-result-copy").textContent = rec.cut
         ? "Here are your three highlights. Share this mix or return to the full recap."
-        : "Explore your cards or skip to the summary.";
+        : "Your public GitHub recap.";
     }
     const story = playbackCards(rec);
     setStory(story, shared ? story.length - 1 : 0);
@@ -1230,10 +1251,10 @@ What’s your ${rec.year} GitHub story?`;
         return;
       }
       if (error.reason === "organization") {
-        return accountHelp("That’s an organization. Enter a personal GitHub username for a public recap.");
+        return accountHelp("That’s an organization. Enter a personal GitHub username.");
       }
       if (error.reason === "not_found") {
-        return accountHelp("GitHub couldn’t find that profile. Check the spelling. Using a work account?");
+        return accountHelp("GitHub couldn’t find that profile. Check the spelling.");
       }
       formStatus.textContent = controller.signal.aborted ? "GitHub took too long to reply. Try again." :
         error instanceof TypeError || error instanceof SyntaxError
@@ -1260,7 +1281,7 @@ What’s your ${rec.year} GitHub story?`;
     if (pending) return;
     const login = githubLogin(input.value);
     if (!login) {
-      if (input.value.includes("_")) accountHelp("Work account? Public lookup can’t read this username.");
+      if (input.value.includes("_")) accountHelp("Work account?");
       else formStatus.textContent = "Enter a GitHub username, such as octocat.";
       input.setAttribute("aria-invalid", "true");
       input.focus();
@@ -1280,17 +1301,16 @@ What’s your ${rec.year} GitHub story?`;
 
   duetButton.addEventListener("click", () => openDuet(requestedDuet));
 
-  $("share-public").addEventListener("click", async () => {
-    linkStatus.textContent = "";
-    if (location.protocol === "file:") {
-      linkStatus.textContent = "Open the hosted page to share a link, or download the PNG here.";
-      return;
-    }
+  $("copy-link").onclick = () => sendLink(false);
+  $("native-link").onclick = () => sendLink(true);
+  async function sendLink(native) {
+    linkStatus.textContent = postStatus.textContent = "";
+    shareInput.hidden = true;
     const share = playback();
     capture("share link clicked", share);
     const url = shareInput.value;
     try {
-      if (navigator.share && navigator.canShare?.({url})) {
+      if (native) {
         await navigator.share({url, title: document.title});
         capture("share link result", {...share, outcome: "native"});
       } else {
@@ -1306,7 +1326,7 @@ What’s your ${rec.year} GitHub story?`;
       shareInput.select();
       linkStatus.textContent = "Copy the selected link to share the card.";
     }
-  });
+  }
 
   function openFromURL() {
     showLookup();

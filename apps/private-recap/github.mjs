@@ -1,5 +1,6 @@
 // One transaction. The only durable credential is the GitHub App's own secret.
-import {insights} from "./insights.mjs";
+import {readOnly} from "./permissions.mjs";
+import {descriptions,insights} from "./insights.mjs";
 const accept = {"user-agent":"Year-End-Diff", accept:"application/vnd.github+json"};
 const api = "https://api.github.com";
 const maxRepos = 100;
@@ -68,14 +69,41 @@ function historyQuery(enhanced, more) {
   }`;
 }
 
+// The GraphQL endpoint can read arbitrary repository data. Match the exact
+// prebuilt operations, with all user and repository values kept in variables.
+const regularQueries = new Set([historyQuery(false,false),historyQuery(false,true)]);
+const optedInQueries = new Set([historyQuery(true,false),historyQuery(true,true),
+  descriptions(false),descriptions(true)]);
+
+export function allowedRead(path,stage,enhanced,init={}) {
+  if (path === "/graphql") {
+    if (init.method !== "POST" || !["search","insights"].includes(stage)) return false;
+    const {query} = JSON.parse(init.body);
+    return (enhanced ? optedInQueries : regularQueries).has(query);
+  }
+  if (init.method && init.method !== "GET") return false;
+  switch (stage) {
+    case "installations": return path === "/user/installations?per_page=100";
+    case "repositories": return /^\/user\/installations\/\d+\/repositories\?per_page=100$/.test(path);
+    case "insights":
+      if (!enhanced) return false;
+      return path.startsWith("/search/commits?") ||
+        /^\/repos\/[a-z\d_-]+\/(?!\.\.?\/)[a-z\d_.-]+\/pulls\/[1-9]\d*\/commits\?per_page=100$/i.test(path);
+    default: return false;
+  }
+}
+
 // These quotas live only for one collection. The OAuth exchange and token
 // revocation deliberately stay outside this read-only recovery path.
-function reader(request) {
+function reader(request,enhanced) {
   const quotas = {core:{left:Infinity}, graphql:{left:Infinity}, search:{left:24}};
   let retries = 2;
   const transient = errors => errors?.length && errors.every(e =>
     ["TIMEOUT","SERVICE_UNAVAILABLE","INTERNAL"].includes(e.type || e.extensions?.code));
   return async (path, init, stage, reserve = () => true, shortPage = () => false) => {
+    // There is no generic repository fetch. Contents allows source access
+    // at GitHub, so limit REST to installation metadata and commit lists.
+    if (!allowedRead(path,stage,enhanced,init)) throw new Unavailable("access");
     const quota = path === "/graphql" ? quotas.graphql : path.startsWith("/search/") ? quotas.search : quotas.core;
     async function read() {
       if (quota.stopped || quota.left <= 0) throw new Unavailable("busy");
@@ -128,7 +156,7 @@ function reader(request) {
 
 async function collect(request, token, enhanced) {
   const headers = {...accept, authorization:"Bearer " + token};
-  const read = reader(request);
+  const read = reader(request,enhanced);
   const get = (path,stage,reserve) => read(path,{headers},stage,reserve);
   const installs = await get("/user/installations?per_page=100","installations");
   const active = installs.installations.filter(i => !i.suspended_at);
@@ -137,7 +165,7 @@ async function collect(request, token, enhanced) {
   const repos = new Map();
   let installations = 0;
   for (const installation of active) {
-    if (!Number.isSafeInteger(installation.id) || installation.permissions?.pull_requests !== "read") {
+    if (!Number.isSafeInteger(installation.id) || !readOnly(installation.permissions)) {
       throw new Unavailable("access");
     }
     const page = await get("/user/installations/" + installation.id + "/repositories?per_page=100","repositories");
@@ -147,7 +175,8 @@ async function collect(request, token, enhanced) {
     if (page.repositories.length) installations++;
     for (const repo of page.repositories) {
       if (!repo.node_id || !/^[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(repo.full_name)) throw new Unavailable("access");
-      repos.set(repo.node_id, repo);
+      const {node_id,full_name,private:isPrivate,visibility} = repo;
+      repos.set(node_id,{full_name,private:isPrivate,visibility});
       if (repos.size > maxRepos) throw new Unavailable("large");
     }
   }
@@ -156,7 +185,7 @@ async function collect(request, token, enhanced) {
     opened:0, merged:0, sample:[]};
   const period = year + "-01-01.." + year + "-12-31";
   // App user tokens can also see public activity outside the installation.
-  // Bind every search to the actual installation repository list.
+  // PR history always stays within the actual installation repository list.
   const batches = groups(repos.values());
   let viewer;
   const graphql = (query,variables,stage,reserve,shortPage) => read("/graphql", {
@@ -238,7 +267,8 @@ async function collect(request, token, enhanced) {
   }
   result.sample.sort((a,b)=>b.at-a.at);
   if (enhanced) {
-    result.credits = await insights({viewer,sample:result.sample,groups:batches,repos,year,
+    const nonPublic = [...repos.values()].filter(repo=>repo.private || repo.visibility==="internal");
+    result.credits = await insights({viewer,sample:result.sample,groups:groups(nonPublic),repos,year,
       get:(path,reserve)=>get(path,"insights",reserve),graphql:(q,v,reserve)=>graphql(q,v,"insights",reserve)});
     result.sample = result.sample.map(({at,seconds})=>({at,seconds}));
   }

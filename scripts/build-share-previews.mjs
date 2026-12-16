@@ -34,7 +34,7 @@ try {
       c.fillStyle = "#171524";
       c.fillRect(0,0,1200,630);
       c.fillStyle = mint;
-      c.font = "bold 36px monospace";
+      c.font = 'bold 42px "Avenir Next","Segoe UI",system-ui,sans-serif';
       c.fillText("+ / −",72,88);
       c.fillStyle = paper;
       c.fillText("Year-End Diff",220,88);
@@ -43,7 +43,7 @@ try {
         c.font = "italic "+size--+"px Georgia, serif";
       } while (c.measureText(title).width>1056 && size>66);
       c.fillText(title,68,264);
-      c.font = "36px system-ui, sans-serif";
+      c.font = '40px "Avenir Next","Segoe UI",system-ui,sans-serif';
       c.fillText(caption,74,341,1050);
       const line = (path,stroke=mint,width=8) => {
         c.strokeStyle=stroke;
@@ -66,7 +66,13 @@ try {
       } else if (slug==="speedrunner") {
         for (let i=0;i<=60;i++) c.fillRect(85+i*17,533-(i%5?44:104),6,i%5?44:104);
         dot(595,563,amber);
-      } else if (["burst","century"].includes(slug)) {
+      } else if (slug==="century") {
+        line("M94 488H780");
+        for (let i=0;i<10;i++) dot(94+i*76,488,i===9?amber:mint);
+        c.fillStyle=amber;
+        c.font='bold 128px "Avenir Next","Segoe UI",system-ui,sans-serif';
+        c.fillText("100",850,532,260);
+      } else if (slug==="burst") {
         line("M94 488H1106");
         for(const x of [94,406,490,574,658,742,1106]) dot(x,488,x===1106?amber:mint);
       } else if (["home","resident","flyer"].includes(slug)) {
@@ -137,7 +143,8 @@ location.replace(target.href);
   if (!pageHTML.includes(marker)) {
     const html = hosted ? pageHTML
       .replace(favicon,'<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">')
-      .replace(guideSlot,'<div class="local-guide"><a href="github-statistics/">How we count your GitHub statistics</a></div>') : pageHTML;
+      .replace("<!-- hosted coverage guide -->",'<div class="local-guide"><a href="github-statistics/#coverage" target="_blank" rel="noopener noreferrer">How coverage works ↗</a></div>')
+      .replace(guideSlot,'<div class="local-guide"><a href="github-statistics/">How we count</a></div>') : pageHTML;
     await writeFile(main, html.replace("</head>",marker + "\n</head>"));
   }
   console.log("Built",n,"static story previews");

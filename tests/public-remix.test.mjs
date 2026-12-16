@@ -97,8 +97,9 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   await remix.click();
   await page.getByRole("button", {name: "Cancel remix"}).click();
   await page.getByText("Remix cancelled.").waitFor();
-  await page.click("#post-toggle");
+  await page.click("#share-public");
   await page.locator("#post-text").fill("Preserve my edits");
+  await page.keyboard.press("Escape");
   await page.clock.install();
   await page.evaluate(() => {
     window.stall = false;
@@ -121,6 +122,7 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   assert.doesNotMatch(await page.evaluate(() => JSON.stringify(publicRecap.cards)), /bad.example|Ranked/);
   assert.doesNotMatch(await page.evaluate(() => JSON.stringify(publicRecap.original)), /calendar asked/);
   await page.locator("#share-public").click();
+  await page.click("#copy-link");
   const result = await page.evaluate(() => ({
     copied, requests, events, prompts, destroyed, created
   }));
@@ -136,7 +138,8 @@ test("an optional local edit can be replayed without AI and cannot change the fa
   assert.ok(result.events.some(e => e.event === "share link clicked" && e.properties.curation === "browser"));
   assert.ok(result.events.some(e => e.event === "browser curation" && e.properties.outcome === "ready"));
   await page.goto(cut);
-  await page.locator("#stage [data-evidence]").waitFor();
+  await page.locator("#stage [data-summary]").waitFor();
+  assert.equal(await page.locator("#stage [data-evidence]").count(),0);
   assert.doesNotMatch(await page.evaluate(() => JSON.stringify(publicRecap.cards)), /calendar asked/);
   await page.locator("#replay-public").click();
   await page.getByRole("img", {name: /rhythm/}).waitFor();

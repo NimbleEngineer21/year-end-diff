@@ -60,8 +60,10 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
   await page.locator("#share-public").click();
   const recapURL = base + "?u=test-author&y=2026";
   assert.equal(await page.locator("#post-preview").getAttribute("href"), recapURL);
-  assert.ok(await page.locator("#composer").isHidden());
-  await page.click("#post-toggle");
+  assert.ok(await page.locator("#composer").isVisible());
+  assert.ok(await page.locator("#share-facebook").isHidden());
+  await page.click("#networks summary");
+  await page.click("#native-link");
   const draft = page.locator("#post-text");
   assert.match(await draft.inputValue(), /2026 GitHub story/);
   const caption = "test-draft & 100% + new #ideas ✨";
@@ -97,6 +99,8 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
       await link.click();
     }
   }
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "share-public");
   await page.locator("#coffee-support a").click();
   assert.equal(await page.locator("#public-link").inputValue(), base + "?u=test-author&y=2026");
   const events = await page.evaluate(() => window.events);
@@ -122,6 +126,7 @@ test("public analytics keep campaign tags, share results and duet errors anonymo
   await page.addInitScript(() => Object.defineProperty(navigator, "doNotTrack", {value: "1"}));
   await page.goto(untagged + "&utm_campaign=ignored");
   await page.locator("#share-public").click();
+  await page.click("#composer .sheet-title button");
   const coffee = page.locator("#coffee-support a");
   assert.equal(await coffee.isVisible(), false);
   await page.locator("#replay-public").click();
@@ -172,19 +177,22 @@ test("phone visitors can recover from invalid links and share without clipboard 
     assert.equal(await page.locator("#share-public").count(),1);
   }
   await page.click("#share-public");
+  await page.click("#copy-link");
   await page.getByText(/Copy the selected link/).waitFor();
   const selected = () => page.evaluate(() => {
     const field = document.activeElement;
     return field.value.slice(field.selectionStart,field.selectionEnd);
   });
   assert.equal(await selected(),base+"?u=solo&y=2026");
+  await page.keyboard.press("Escape");
   await page.click("#share");
   assert.match(await page.locator("#stage svg").textContent(), /No public PR openings/);
-  await page.click("#post-toggle");
+  await page.click("#share-public");
   await page.fill("#post-text","My edited caption");
   await page.click("#copy-caption");
   await page.getByText(/Copy the selected caption/).waitFor();
   assert.equal(await selected(),"My edited caption");
+  await page.keyboard.press("Escape");
   await page.click("#make-yours");
   assert.equal(await page.locator("#github-username").inputValue(),"");
   assert.equal(await page.locator("#public-actions").isVisible(),false);

@@ -64,7 +64,7 @@ function publicStoryVariety(items, login, year) {
   if (quickestMergeSeconds >= 0 && quickestMergeSeconds <= 3600) {
     cards.push({id: "quick-merge", layout: "metric", title: "Blink and it’s merged",
       value: quickestMergeSeconds,
-      unit: `${quickestMergeSeconds === 1 ? "Second" : "Seconds"} from opening to merge on a sampled public PR`,
+      unit: `${quickestMergeSeconds === 1 ? "Second" : "Seconds"} to merge your fastest sampled public PR`,
       quip: quickestMergeSeconds < 10 ? "Did the button even have time to change color?" :
         quickestMergeSeconds < 60 ? "Your coffee was still too hot to drink." :
         quickestMergeSeconds < 300 ? "You could fit that merge into a single song." :

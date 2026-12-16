@@ -17,7 +17,7 @@
     access:"GitHub couldn’t confirm access. Check your organization’s SSO session and try again, change repositories or run locally.",
     large:"This beta supports up to 100 repositories across ten installations. Choose fewer repositories on GitHub or run locally.",
     busy:"GitHub is limiting requests. Please try again later.",
-    expired:"That sign-in expired or was cancelled. Sign in again to start a fresh recap.",
+    expired:"The last sign-in expired or was cancelled.",
     noData:"No PRs or matching commits were returned. Change repositories below or run locally with your own GitHub access.",
     empty:"No PRs opened or merged in the selected repositories in 2026. Check your selection or try your public recap.",
     connection:"The recap service couldn’t reach GitHub for sign-in. Please try again later.",
@@ -40,9 +40,10 @@
     $("install").hidden = $("returning").hidden = signingIn;
     $("returning").setAttribute("aria-expanded",String(signingIn));
     $("signin-panel").hidden = !signingIn;
-    $("gate-heading").textContent = signingIn ? "One step left." : headingText;
+    $("contents-note").hidden = false;
+    $("gate-heading").textContent = signingIn ? "Build your recap." : headingText;
     $("gate-copy").textContent = signingIn ?
-      "Step 2 of 2 · Sign in to read pull requests from the repositories you chose." : introText;
+      "Step 2 of 2 · Sign in to read PRs from your selected repositories." : introText;
     insights.checked = false;
   }
   $("returning").onclick = () => { selectStep(true); insights.focus(); };
@@ -81,6 +82,7 @@
   function failed(reason) {
     endActivity();
     selectStep(!["install","large","repositories"].includes(reason));
+    if (reason === "expired") $("gate-heading").textContent = "Sign in again.";
     $("gate-status").textContent = messages[reason] || messages.unavailable;
     insights.checked = false;
     $("gate-actions").hidden = false;
@@ -104,15 +106,58 @@
   $("clear").onclick = () => { clear(); location.replace("/"); };
   window.addEventListener("pagehide",clear);
   window.addEventListener("pageshow",event=>{ if (event.persisted) location.reload(); });
+  function showCoverage({coverage,opened,sampled}) {
+    const box = $("coverage");
+    const src = coverage?.sources;
+    const reasons = {access:"Access limited",limit:"GitHub rate limit",timeout:"Time limit",
+      partial:"Incomplete",budget:"Request cap",unverified:"No indexed matches"};
+    const row = (label,value,issue) => {
+      const line = document.createElement("div");
+      const count = document.createElement("strong");
+      count.textContent = value;
+      line.append(label,count);
+      if (issue) {
+        const note = document.createElement("small");
+        note.textContent = reasons[issue] || "Incomplete";
+        line.append(note);
+      }
+      box.append(line);
+    };
+    box.replaceChildren();
+    box.hidden = false;
+    row("PR timing",sampled+" of "+opened);
+    if (coverage) {
+      row("PR descriptions",coverage.descriptions+" of "+opened,src?.descriptionIssue);
+      row("Commit messages",coverage.commits+" distinct");
+      if (src) {
+        row("Public search",src.public,src.publicIssue);
+        if (src.groups) row("Private search",src.selected,src.selectedIssue);
+        row("Additional PR commits",src.pulls,src.pullIssue);
+      }
+    }
+    const missing = sampled < opened;
+    const issues = [src?.publicIssue,src?.selectedIssue,src?.descriptionIssue,src?.pullIssue].filter(Boolean);
+    $("retry-private").hidden = !missing && !issues.some(issue=>["limit","timeout","partial"].includes(issue));
+    const summary = src?.selectedIssue==="unverified" ? "Private search unverified" :
+      src?.publicIssue || src?.selectedIssue ? "Commit search incomplete" :
+      missing ? "PR timing incomplete" : src?.descriptionIssue ? "PR descriptions incomplete" :
+      src?.pullIssue ? "PR commit sample incomplete" : coverage?.partial ? "Partial results" : "History coverage";
+    $("coverage-info").querySelector("summary").textContent = summary;
+    $("timing").textContent = coverage ?
+      (src ? "Checked commit lists on "+src.checkedPulls+" of "+opened+" PRs. " : "") +
+      "Search covers indexed default branches. Each commit counts once. Missing credits don’t rule out AI use." :
+      "PRs from selected repositories only. Sign in with the AI credit check to include commits.";
+  }
   async function finish() {
     const code = params.get("code"), state = params.get("state");
     params.delete("code");
     params.delete("state");
     if (!code || !state) return failed("expired");
     $("gate-actions").hidden = true;
+    $("contents-note").hidden = true;
     $("gate-heading").textContent = "Building your recap.";
-    $("gate-copy").textContent = "Keep this tab open. Your cards will appear here automatically.";
-    activity.start("Collecting history from your selected repositories…");
+    $("gate-copy").textContent = "Keep this tab open.";
+    activity.start("Collecting history from GitHub…");
     try {
       const response = await fetch("/api/recap", {method:"POST",cache:"no-store",redirect:"error",
         headers:{"Content-Type":"application/json"},body:JSON.stringify({code,state})});
@@ -123,23 +168,10 @@
         if (result.coverage) return failed("noData");
         return failed("empty");
       }
-      if (result.coverage) {
-        const {descriptions,commits,partial,prFallback} = result.coverage;
-        $("coverage").hidden = false;
-        const counts = descriptions + " PR description" + (descriptions === 1 ? "" : "s") + " and " +
-          commits + " distinct commit message" + (commits === 1 ? "" : "s");
-        $("coverage").textContent = (partial ? "Partial results. " : "") + "Checked " + counts + ". " +
-          (prFallback ? "Includes commits from your PRs. " : "") +
-          "Search covers indexed default branches. Missing credits don’t rule out AI use.";
-      }
+      showCoverage(result);
       $("scope").textContent = result.repositories + (result.repositories === 1 ? " selected repo" : " selected repos") +
         " · " + result.privateRepositories + " private" +
         (result.installations > 1 ? " across " + result.installations + " installations" : "") + ".";
-      const limited = result.sampled < result.opened || result.coverage?.partial;
-      $("retry-private").hidden = !limited;
-      $("coverage-info").querySelector("summary").textContent = (limited ? "Partial results · " : "") +
-        (result.opened ? `Timing covers ${result.sampled} of ${result.opened} PRs` : "What’s included?");
-      $("timing").textContent = "PR totals cover the year. Timing uses the openings GitHub returned from the selected repositories.";
       endActivity();
       entry.hidden = true;
       $("private-result").hidden = player.hidden = false;
@@ -155,7 +187,14 @@
   if (retry) selectStep(true);
   if (path === "/callback") finish();
   if (path === "/installed") {
-    if (params.get("setup_action")==="request") return failed("install");
+    if (params.get("setup_action")==="request") {
+      $("gate-heading").textContent = "Waiting for approval.";
+      $("gate-copy").textContent = "Your organization needs to approve the installation before you can sign in.";
+      $("gate-status").textContent = "While approval is pending, you can run locally.";
+      $("install").textContent = "Choose another account ↗";
+      $("returning").textContent = "Sign in after approval";
+      return;
+    }
     selectStep(true);
   }
 })();

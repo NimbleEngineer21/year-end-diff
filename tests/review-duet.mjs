@@ -108,7 +108,8 @@ try {
   assert.equal(new URL(await creator.locator("#share-linkedin").getAttribute("href")).searchParams.get("url"), duetLink);
   assert.equal(evidenceCalls.filter(call => call.endsWith("/1/reviews")).length, 1, "Repeated PRs are sampled once");
   assert.ok(evidenceCalls.length <= 10);
-  await creator.getByRole("button", {name: "Share link"}).click();
+  await creator.click("#share-public");
+  await creator.click("#copy-link");
   await creator.waitForFunction(link => window.duetLinkCopied === link, duetLink);
   assert.equal(creator.url(), duetLink);
   await closePage(creator);

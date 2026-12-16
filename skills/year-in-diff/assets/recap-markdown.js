@@ -1,7 +1,7 @@
 // Both text views read only the current card presentation. Keep collection
 // records, URLs, draft posts and the unused cards in other mixes out of exports.
 function recapContext() {
-  if (deck.mode === "private") return "Selected repositories. Names are hidden. Counts and timing may be sensitive.";
+  if (deck.mode === "private") return "PRs from selected repos. Commit counts include public activity when checked. Names are hidden. Counts and timing may be sensitive.";
   if (publicRecap) {
     const partial = publicRecap.partial || publicRecap.openingsPartial || publicRecap.commitNotice;
     return (publicRecap.cut ? "Selected highlights from public GitHub activity." : "Public GitHub activity.") +

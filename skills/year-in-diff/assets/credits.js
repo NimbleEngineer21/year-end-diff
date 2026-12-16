@@ -35,7 +35,7 @@ function creditStories({counts, scanned, blank, overnight}) {
   const labels = ["PR descriptions", "Merge commits", "Other commits"];
   const card = {id: "ai-credits", layout: "list", title: "AI in the credits", theme: 1, motif: 11,
     unit: "Explicit AI credits in the sample",
-    quip: "Credits can be left out. They can’t tell us how much code AI wrote."};
+    quip: "Credits can be left out. They don’t measure code written by AI."};
   // Keep PR and commit samples separate. A single change can appear in both.
   const usePRs = counts[0] >= 2 && scanned[0] >= 3;
   const hits = usePRs ? counts[0] : counts[1] + counts[2];
@@ -43,7 +43,7 @@ function creditStories({counts, scanned, blank, overnight}) {
   if (hits >= 2 && total >= 3) {
     card.layout = "metric";
     card.value = Math.round(100 * hits / total) + "%";
-    card.unit = `${hits} of ${total} sampled ${usePRs ? "PR descriptions" : "commit messages"} explicitly credited AI`;
+    card.unit = `${hits} of ${total} sampled ${usePRs ? "PR descriptions" : "commit messages"} credited AI`;
   }
   // Show only sources that add information beyond the headline.
   const splitCommits = scanned[1] && scanned[2];

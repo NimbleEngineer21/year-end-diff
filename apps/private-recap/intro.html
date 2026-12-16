@@ -1,14 +1,14 @@
 <aside class="web-intro">
   <style>
     .private #source { color: #baf4dc }
-    .private:not(.ready) .web-intro { grid-column: 1/-1; max-width: 648px; margin: 0 auto 20px; }
+    .private:not(.ready) .web-intro { grid-column: 1/-1; max-width: 600px; width:100%; margin: 0 auto 20px; }
     .private .web-intro p { max-inline-size: 49ch; }
     .private h1 { font-size:clamp(3rem,6vw,5.2rem); }
     .private a { color:var(--ink); text-underline-offset:4px; }
     .private .cta { display:inline-flex; align-items:center; background:#baf4dc; color:#10241d;
-      font-weight:750; text-decoration:none; padding:15px 23px; border-radius:10px; margin-top:24px; }
+      font-weight:750; text-decoration:none; padding:15px 23px; border-radius:10px; margin-top:20px; }
     .private .cta:hover { background:#e3fff2; }
-    .private .web-intro .fine { font-size:.92rem; line-height:1.55; margin-top:16px; color:var(--muted); }
+    .private .web-intro .fine { font-size:.875rem; line-height:1.55; margin-top:16px; color:var(--muted); }
     .private .web-intro .fine small { font-size:inherit; }
     .private .web-intro .note { color:#ffe0ad; }
     .private #gate-status:empty { display:none; }
@@ -17,32 +17,36 @@
     .private details { margin-top:12px; }
     .private .fine summary { color:var(--ink); }
     .private #signin-panel { margin-top:20px; }
-    .private .export-note { text-align:center; color:var(--muted); font-size:.84rem; margin:14px auto 0; max-width:43ch; }
+    .private .export-note { text-align:center; color:var(--muted); font-size:.875rem; margin:14px auto 0; max-width:43ch; }
     .private .return { background:none; padding-inline:0; border:none; color:var(--ink); text-decoration:underline; text-underline-offset:4px; }
     .private #clear { margin-top:18px; }
-    .private #coverage-info { font-size:.91rem; }
+    .private #coverage > div { display:grid; grid-template-columns:1fr auto; gap:2px 10px;
+      padding:7px 0; border-bottom:1px solid #ffffff20; font-variant-numeric:tabular-nums }
+    .private #coverage strong { color:var(--ink) }
+    .private #coverage small { color:#ffe0ad; grid-column:1/-1 }
+    .private #coverage-info { font-size:.875rem; }
     .private #signin-panel .insights { margin:0 }
     .private #gate-actions .fine { margin-top:10px }
     .private #install { margin-right:16px }
     .private .accent { color:#baf4dc; }
     .private .insights { padding:16px; border:1px solid #baf4dc52; border-radius:16px;
-      background:#baf4dc09; display:flex; gap:12px; margin:24px 0 0; cursor:pointer; align-items:flex-start; }
+      background:#baf4dc09; display:flex; gap:12px; margin:20px 0 0; cursor:pointer; align-items:flex-start; }
     .private .insights input { width:20px; height:20px; flex:none; margin:2px 0 0; accent-color:#baf4dc; }
-    .private .insights small { display:block; font-size:.91rem; line-height:1.5; color:var(--muted); margin-top:5px; }
+    .private .insights small { display:block; font-size:.875rem; line-height:1.5; color:var(--muted); margin-top:5px; }
     .private .insights:focus-within { outline:2px solid #baf4dc; }
     .private #lock { margin-bottom:18px; width:104px; height:69px; }
     @media(max-width:759px) {
       .private #lock { width:80px; height:54px; margin-bottom:10px; }
-      .private:not(.ready) .web-intro { margin-top:18px; }
+      .private:not(.ready) .web-intro { margin-top:8px; }
       .private h1 { font-size:clamp(2.7rem,12vw,3.5rem); }
       .private.ready .web-intro { margin:0 auto 16px; }
       .private.ready .web-intro h1 { display:none; }
-      .private.ready .web-intro p { font-size:.85rem; margin-top:6px; }
+      .private.ready .web-intro p { font-size:.875rem; margin-top:6px; }
       .private.ready #private-result { display:grid; grid-template-columns:1fr auto; column-gap:8px; align-items:center; }
       .private.ready #clear { margin:0; grid-column:2; grid-row:1; }
       .private.ready #coverage-info { grid-column:1/-1; margin-top:0 }
       .private.ready #coverage-info summary { padding:8px 0 0 }
-      .private.ready #scope { margin:0; font-size:.91rem }
+      .private.ready #scope { margin:0; font-size:.875rem }
       .private.ready #coverage { line-height:1.45 }
     }
   </style>
@@ -53,35 +57,35 @@
       <g fill="#211933" stroke="#ba9cff"><circle cx="10" cy="10" r="7"/><circle cx="52" cy="10" r="7"/><circle cx="10" cy="60" r="7"/></g>
       <g stroke="#baf4dc"><path d="M68 33V22a13 13 0 0 1 26 0v11"/><rect x="60" y="33" width="42" height="33" rx="8"/><path d="M81 46v8"/></g>
     </svg>
-    <h1 id="gate-heading">Your year behind <br>the scenes.</h1>
-    <p id="gate-copy">Step 1 of 2 · Install the GitHub App on your account or organization and choose repositories. Your organization may require SSO or admin approval.</p>
+    <h1 id="gate-heading">Choose your repos.</h1>
+    <p id="gate-copy">Step 1 of 2 · Select which repositories the GitHub App can read.</p>
+    <p class="fine" id="contents-note">GitHub’s read-only Contents permission allows file access. Year-End Diff uses it only for optional commit history. We never request files or diffs.</p>
     <p role="status" class="note" id="gate-status" aria-atomic="true"></p>
     <div id="gate-actions">
       <a class="cta" id="install" rel="noreferrer" href="https://github.com/apps/__APP__/installations/new">Choose repositories on GitHub ↗</a>
       <button id="returning" class="return" type="button" aria-controls="signin-panel" aria-expanded="false">Already installed? Sign in</button>
       <div id="signin-panel" hidden>
       <label class="insights"><input id="insights" type="checkbox" autocomplete="off">
-        <span><strong>Check PR descriptions and commit messages for AI credits</strong>
-          <small>Optional for this sign-in only. Checks this year’s PR descriptions and indexed commits in selected repos. GitHub limits may leave gaps.</small>
+        <span><strong>Check for AI credits</strong>
+          <small>For this run only, read PR descriptions in selected repos and commit messages from those repos and all your public activity.</small>
         </span>
       </label>
       <a class="cta" id="sign-in" href="/start">Sign in with GitHub to build my recap</a>
       <button id="change-repos" type="button" class="return">Change repositories</button>
       </div>
-      <p class="fine"><strong>No tracking or database.</strong> We process activity in memory, request token revocation and never save or log your text, credentials or results. No AI services or public links.</p>
-      <details class="fine"><summary>Access, organizations and SSO</summary><p class="fine">GitHub keeps the installation until you <a href="https://github.com/settings/installations" rel="noreferrer">remove it</a>.</p>
-      <p class="fine" id="organizations">Using multiple organizations? Install once per account, then sign in once. Choose <strong>Only select repositories</strong> for up to 100 repos total across 10 installations. Access is read-only for pull requests and metadata. Your organization may require SSO or admin approval.</p></details>
+      <p class="fine"><strong>No tracking or saved results.</strong> We process your activity in memory. We never save or log your activity or sign-in tokens.</p>
+      <details class="fine"><summary>Privacy, permissions and SSO</summary><p class="fine">We request token revocation after the recap. No database, external AI services or public links.</p><p class="fine">GitHub keeps the installation until you <a href="https://github.com/settings/installations" rel="noreferrer">remove it</a>.</p>
+      <p class="fine" id="organizations">Using multiple organizations? Install once per account, then sign in once. Choose <strong>Only select repositories</strong> for up to 100 repos total across 10 installations. The app requests read-only Pull requests, Contents and metadata access. Your organization may require SSO or admin approval.</p></details>
     </div>
-    <p class="fine">GitHub · <a class="project-link" href="https://github.com/NimbleEngineer21/year-end-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally with your own tools <span aria-hidden="true">↗</span></a></p>
-    <p class="fine"><a href="https://yearenddiff.dev/" rel="noreferrer">Use a public username instead</a></p>
+    <p class="fine"><a class="project-link" href="https://github.com/NimbleEngineer21/year-end-diff#run-locally" target="_blank" rel="noopener noreferrer">Run locally <span aria-hidden="true">↗</span></a> &nbsp; · &nbsp; <a href="https://yearenddiff.dev/" rel="noreferrer">Public recap</a></p>
   </div>
   <div id="private-result" hidden>
     <h1>Your private<br>recap.</h1>
     <p id="scope"></p>
     <details id="coverage-info"><summary>What’s included?</summary>
-      <p class="fine" id="coverage" hidden></p>
+      <div class="fine" id="coverage" hidden></div>
       <p class="fine" id="timing"></p>
-      <p class="fine" id="retry-private" hidden>GitHub may need time to recover. <a href="/#retry" target="_blank" rel="noopener noreferrer">Sign in again for better coverage ↗</a> in a new tab. Your current recap stays here.</p>
+      <p class="fine" id="retry-private" hidden><a href="/#retry" target="_blank" rel="noopener noreferrer">Sign in again for better coverage ↗</a> in a new tab. Your current recap stays here.</p>
       <p class="fine">Only this tab has the deck. Clear it to start over.</p>
     </details>
     <button id="clear" type="button">Clear recap</button>

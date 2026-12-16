@@ -71,8 +71,7 @@ try {
         } else if (index === 1) {
           assert.match(await page.locator("#stage svg").getAttribute("aria-label"), /Jan 0\. Feb 4\. Mar 18\. Apr 1169/);
           assert.deepEqual(chart.sizes.slice(0,4).map(([,h]) => h), [0,14,14,352]);
-          assert.deepEqual(chart.labels, ["0","Jan","4","Feb","18","Mar","1169","Apr","10","May","100","Jun",
-            "80","Jul","400","Aug","90","Sep","204","Oct","12","Nov","30","Dec"]);
+          assert.deepEqual(chart.labels, ["Jan","Apr","Jul","Oct","Apr · 1,169"]);
         } else {
           assert.deepEqual(chart.sizes, [], "mixed units should be a list");
         }
@@ -81,6 +80,7 @@ try {
       renderedIDs.add(details.id);
       assert.notEqual(details.theme, lastTheme);
       lastTheme = details.theme;
+      if (!await page.locator("#file-options[open]").count()) await page.click("#file-options summary");
       const waiting = page.waitForEvent("download");
       await page.getByRole("button", { name: "Download PNG" }).click();
       const download = await waiting.catch(async error => {
@@ -144,6 +144,7 @@ try {
   assert.equal(await art.locator('path[data-mark="incorrect"]').count(), 1);
   await page.clock.runFor(8500);
   assert.ok(!(await quiz.isVisible()), "Autoplay should continue after a quiz answer");
+  await page.click("#file-options summary");
   assert.ok(await page.getByRole("button", { name: "Download PNG" }).isVisible());
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
 
@@ -213,6 +214,7 @@ try {
   assert.ok(!(await more.isVisible()));
   await siteShare.click();
   assert.equal(await site.locator("#counter").textContent(), `${extended} / ${extended}`);
+  await site.click("#file-options summary");
   const siteDownload = site.waitForEvent("download");
   await site.getByRole("button", { name: "Download PNG" }).click();
   assert.equal(await (await siteDownload).failure(), null);
@@ -343,9 +345,9 @@ try {
   assert.match(await publicStage.locator("svg").getAttribute("aria-label"), /3 sampled public PRs/);
   await creator.getByRole("button", {name: "Summary", exact: true}).click();
   await publicStage.getByRole("img", {name: "The Comeback Kid"}).waitFor();
-  assert.ok(await publicStage.getByText("131", {exact:true}).isVisible());
-  assert.ok(await publicStage.getByText("Aug 1", {exact:true}).isVisible());
-  assert.ok(await publicStage.getByText("Dec 10", {exact:true}).isVisible());
+  assert.match(await publicStage.locator("svg").getAttribute("aria-label"),/131 days.*Aug 1 to Dec 10/);
+  assert.equal(await publicStage.locator("[data-evidence]").count(),0,"summary should not repeat the opening chart");
+  assert.ok(await publicStage.getByText("PRs opened", {exact:true}).isVisible());
   assert.ok(await publicStage.getByText("PRs merged", {exact: true}).isVisible());
   assert.equal(await creator.locator("#counter").textContent(), "6 / 6");
   assert.equal(await profile.getAttribute("href"), "https://github.com/NimbleEngineer21");
@@ -356,9 +358,11 @@ try {
   const creatorShareEvent = creator.waitForResponse(response => response.url() === analyticsURL &&
     response.request().postDataJSON()?.event === "share link clicked");
   await creator.getByRole("button", {name: "Share my recap"}).click();
+  await creator.click("#copy-link");
   const sharedLink = `${publicSite}?u=nimbleengineer21&y=2026`;
   await creator.waitForFunction(link => window.copiedRecap === link, sharedLink);
   assert.equal(creator.url(), sharedLink);
+  await creator.click("#file-options summary");
   const publicPng = creator.waitForEvent("download");
   await creator.getByRole("button", {name: "Download PNG"}).click();
   const recapPng = await publicPng;
@@ -376,10 +380,12 @@ try {
   assert.equal(await recipientCoffee.isVisible(), false);
   assert.ok(await recipient.locator("#composer").isHidden());
   await recipient.locator("#deck-player #make-yours.primary").waitFor();
-  await recipient.locator("#post-toggle").click();
+  await recipient.locator("#share-public").click();
+  await recipient.click("#networks summary");
   await recipient.locator("#social-links").waitFor();
   assert.equal(await recipient.locator("#social-links a:visible").count(), 6);
   assert.equal(await recipient.evaluate(() => document.documentElement.scrollWidth), 390);
+  await recipient.keyboard.press("Escape");
   await recipient.getByRole("button", {name: "Replay recap"}).click();
   assert.equal(await recipient.locator("#counter").textContent(), "1 / 6");
   assert.equal(await recipient.getByRole("link", {name: "Buy me a coffee"}).isVisible(), false);
@@ -396,8 +402,8 @@ try {
   const recipientSummaryEvent = recipient.waitForResponse(response => response.url() === analyticsURL &&
     response.request().postDataJSON()?.properties.card === "public" && response.request().postDataJSON()?.properties.entry === "created");
   await recipient.getByRole("button", {name: "Summary", exact: true}).click();
-  assert.equal(await recipient.locator("#stage").getByText("Public PRs opened", {exact: true}).count(), 0);
-  assert.ok(await recipient.locator("#stage").getByText("Public PRs merged", {exact: true}).isVisible());
+  assert.equal(await recipient.locator("#stage").getByText("PRs opened", {exact: true}).count(), 0);
+  assert.ok(await recipient.locator("#stage").getByText("PRs merged", {exact: true}).isVisible());
   await recipientSummaryEvent;
   assert.ok(await recipientCoffee.isVisible(), "The new recap has reached its finale");
   await closePage(recipient);
@@ -430,6 +436,7 @@ try {
       ["recap card viewed", {...standard, card, position: i + 1, total_cards: 6, cards_seen: i + 1}]),
     ["recap card revisited", {...standard, card: "months", position: 4, total_cards: 6, cards_seen: 5}],
     ["recap card viewed", {...standard, card: "public", position: 6, total_cards: 6, cards_seen: 6}],
+    ["share sheet opened", standard],
     ["share link clicked", standard],
     ["share link result", {...standard, outcome: "copied"}],
     ["png download clicked", {...standard, card: "public"}]
@@ -438,6 +445,7 @@ try {
     ["recap requested", {entry: "shared"}],
     ["recap ready", {...sharedFields, partial: false}],
     ["recap card viewed", {...sharedFields, card: "public", position: 6, total_cards: 6, cards_seen: 1}],
+    ["share sheet opened", sharedFields],
     ["recap replay clicked", sharedFields],
     ["recap card viewed", {...sharedFields, card: "comeback", position: 1, total_cards: 6, cards_seen: 2}],
     ["make yours clicked", sharedFields],

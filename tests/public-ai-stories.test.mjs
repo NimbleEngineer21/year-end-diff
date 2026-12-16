@@ -107,8 +107,11 @@ test("AI cards distinguish credits, verified app PRs, and time to first approval
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
     if (process.env.YID_AI_PREVIEW) await svg.screenshot({path:path.join(process.env.YID_AI_PREVIEW,id+".png")});
   }
+  await page.click("#share-public");
+  await page.click("#file-options summary");
   const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);
   assert.equal(await download.failure(),null);
+  await page.keyboard.press("Escape");
   assert.equal(await page.locator("#post-preview").getAttribute("href"),link);
   const facts = await page.evaluate(() => numericCardFacts(cards));
   assert.ok(facts.every(f=>!Object.hasOwn(expected,f.id) && f.id!=="ai-credits"));
